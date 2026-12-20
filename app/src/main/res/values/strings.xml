@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Perihel Launcher</string>
+    <string name="search_hint">Search</string>
+    <string name="search_no_results">No apps found</string>
+    <string name="open_app_drawer">Open app drawer</string>
+    <string name="dock">Dock</string>
+    <string name="add_to_dock">Add to dock</string>
+    <string name="remove_from_dock">Remove from dock</string>
+    <string name="app_info">App info</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="dock_full">The dock is full</string>
+    <string name="app_not_available">This app can\'t be opened</string>
+    <string name="work_app">%1$s (work)</string>
+    <string name="alphabet_index">Jump to letter</string>
+</resources>

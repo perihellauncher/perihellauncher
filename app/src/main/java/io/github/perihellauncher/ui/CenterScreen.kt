@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.perihellauncher.ui
+
+import android.text.format.DateFormat
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.perihellauncher.R
+import io.github.perihellauncher.data.LoadedApp
+import io.github.perihellauncher.ui.theme.OnWallpaper
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+
+/**
+ * The middle screen: clock and date at the top, the dock on the right and the
+ * search bar at the bottom. Kept empty on purpose.
+ */
+@Composable
+fun CenterScreen(
+    dockApps: List<LoadedApp>,
+    onLaunch: (LoadedApp) -> Unit,
+    dockActionsFor: (LoadedApp) -> List<IconAction>,
+    onOpenDrawer: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onSwipeDown: () -> Unit,
+    onClockClick: () -> Unit,
+    onDateClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val swipeThresholdPx = with(LocalDensity.current) { SWIPE_THRESHOLD.toPx() }
+    Box(
+        modifier
+            .fillMaxSize()
+            .testTag("center_screen")
+            .pointerInput(Unit) {
+                var total = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { total = 0f },
+                    onVerticalDrag = { _, dy -> total += dy },
+                    onDragEnd = { if (total > swipeThresholdPx) onSwipeDown() },
+                )
+            }
+            .systemBarsPadding(),
+    ) {
+        ClockAndDate(
+            onClockClick = onClockClick,
+            onDateClick = onDateClick,
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 24.dp, top = 32.dp),
+        )
+        SideDock(
+            apps = dockApps,
+            onLaunch = onLaunch,
+            actionsFor = dockActionsFor,
+            onOpenDrawer = onOpenDrawer,
+            modifier = Modifier.align(Alignment.CenterEnd),
+        )
+        SearchBar(
+            onClick = onOpenSearch,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+        )
+    }
+}
+
+@Composable
+private fun ClockAndDate(onClockClick: () -> Unit, onDateClick: () -> Unit, modifier: Modifier = Modifier) {
+    val now = rememberMinuteTicker()
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    val time = remember(now, locale) { DateFormat.getTimeFormat(context).format(Date(now)) }
+    val date = remember(now, locale) {
+        SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEEdMMM"), locale).format(Date(now))
+    }
+    Column(modifier) {
+        Text(
+            text = time,
+            style = OnWallpaper.style(MaterialTheme.typography.displayLarge.copy(fontSize = 84.sp, fontWeight = FontWeight.Light)),
+            modifier = Modifier.testTag("clock").clickable(onClick = onClockClick),
+        )
+        Text(
+            text = date,
+            style = OnWallpaper.style(MaterialTheme.typography.headlineSmall),
+            modifier = Modifier.testTag("date").clickable(onClick = onDateClick),
+        )
+    }
+}
+
+/** The current time, refreshed at the start of every minute. */
+@Composable
+private fun rememberMinuteTicker(): Long {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(MINUTE_MS - now % MINUTE_MS)
+        }
+    }
+    return now
+}
+
+@Composable
+private fun SearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.88f),
+        modifier = modifier.testTag("search_bar").clickable(onClick = onClick),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Start,
+            modifier = Modifier.height(56.dp).padding(horizontal = 20.dp),
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_search),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(Modifier.width(16.dp))
+            Text(
+                text = stringResource(R.string.search_hint),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private val SWIPE_THRESHOLD = 48.dp
+private const val MINUTE_MS = 60_000L
