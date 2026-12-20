@@ -5,12 +5,17 @@ plugins {
 
 android {
     namespace = "io.github.perihellauncher"
-    compileSdk = 36
+    // Compose 2026.12 needs Android 17 QPR1 (API 37.1) to compile against.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "io.github.perihellauncher"
-        minSdk = 31
-        targetSdk = 36
+        minSdk { version = release(31) }
+        targetSdk { version = release(36) }
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
