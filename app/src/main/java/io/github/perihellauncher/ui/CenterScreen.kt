@@ -4,6 +4,7 @@ package io.github.perihellauncher.ui
 import android.text.format.DateFormat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,11 +14,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,19 +29,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.perihellauncher.R
@@ -61,9 +69,14 @@ fun CenterScreen(
     onSwipeDown: () -> Unit,
     onClockClick: () -> Unit,
     onDateClick: () -> Unit,
+    showDrawerButton: Boolean,
+    onSetDrawerButton: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val swipeThresholdPx = with(LocalDensity.current) { SWIPE_THRESHOLD.toPx() }
+    val haptics = LocalHapticFeedback.current
+    var menuAt by remember { mutableStateOf<DpOffset?>(null) }
+    val density = LocalDensity.current
     Box(
         modifier
             .fillMaxSize()
@@ -76,6 +89,15 @@ fun CenterScreen(
                     onDragEnd = { if (total > swipeThresholdPx) onSwipeDown() },
                 )
             }
+            // Long press on an empty spot: options for the screen itself.
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onLongPress = { at ->
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        menuAt = with(density) { DpOffset(at.x.toDp(), at.y.toDp()) }
+                    },
+                )
+            }
             .systemBarsPadding(),
     ) {
         ClockAndDate(
@@ -85,11 +107,30 @@ fun CenterScreen(
         )
         SideDock(
             apps = dockApps,
+            showDrawerButton = showDrawerButton,
             onLaunch = onLaunch,
             actionsFor = dockActionsFor,
             onOpenDrawer = onOpenDrawer,
+            onRemoveDrawerButton = { onSetDrawerButton(false) },
             modifier = Modifier.align(Alignment.CenterEnd),
         )
+        Box(Modifier.offset(x = menuAt?.x ?: 0.dp, y = menuAt?.y ?: 0.dp)) {
+            DropdownMenu(expanded = menuAt != null, onDismissRequest = { menuAt = null }) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                if (showDrawerButton) R.string.hide_drawer_button else R.string.show_drawer_button,
+                            ),
+                        )
+                    },
+                    onClick = {
+                        menuAt = null
+                        onSetDrawerButton(!showDrawerButton)
+                    },
+                )
+            }
+        }
         SearchBar(
             onClick = onOpenSearch,
             modifier = Modifier

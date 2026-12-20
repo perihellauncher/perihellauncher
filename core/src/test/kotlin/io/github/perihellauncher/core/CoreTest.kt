@@ -103,6 +103,22 @@ class DockPageTest {
     }
 
     @Test
+    fun insertNewAndMoveExisting() {
+        val page = DockPage(listOf(a, b))
+        assertEquals(listOf(a, c, b), page.withInserted(c, 1).apps)
+        assertEquals(listOf(b, a), page.withInserted(a, 5).apps)
+        assertEquals(listOf(b, a), page.withInserted(b, -1).apps)
+    }
+
+    @Test
+    fun insertRefusedWhenFullButMoveAllowed() {
+        val keys = (0 until DockPage.MAX_APPS).map { AppKey("p$it", "C", 0) }
+        val full = DockPage(keys)
+        assertEquals(full, full.withInserted(c, 0))
+        assertEquals(keys.last(), full.withInserted(keys.last(), 0).apps.first())
+    }
+
+    @Test
     fun keepOnlyInstalled() {
         assertEquals(listOf(b), DockPage(listOf(a, b)).keepOnly(setOf(b, c)).apps)
     }

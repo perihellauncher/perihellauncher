@@ -11,6 +11,18 @@ data class DockPage(val apps: List<AppKey>) {
 
     fun withRemoved(key: AppKey): DockPage = DockPage(apps - key)
 
+    /**
+     * Puts [key] at [index], as when an icon is dropped on the dock. An app that is
+     * already in the dock moves there; a new app is refused when the page is full.
+     */
+    fun withInserted(key: AppKey, index: Int): DockPage {
+        val rest = apps - key
+        if (key !in apps && isFull) return this
+        val list = rest.toMutableList()
+        list.add(index.coerceIn(0, list.size), key)
+        return DockPage(list)
+    }
+
     /** Moves the app at [from] to position [to]. Out-of-range positions are clamped. */
     fun withMoved(from: Int, to: Int): DockPage {
         if (from !in apps.indices) return this

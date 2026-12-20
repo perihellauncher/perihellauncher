@@ -5,7 +5,9 @@
     <string name="search_no_results">Geen apps gevonden</string>
     <string name="open_app_drawer">App-lade openen</string>
     <string name="dock">Dock</string>
-    <string name="add_to_dock">Aan dock toevoegen</string>
+    <string name="show_drawer_button">Ladeknop in dock tonen</string>
+    <string name="hide_drawer_button">Ladeknop verbergen</string>
+    <string name="drop_to_remove">Sleep hierheen om te verwijderen</string>
     <string name="remove_from_dock">Uit dock verwijderen</string>
     <string name="app_info">App-info</string>
     <string name="uninstall">Verwijderen</string>

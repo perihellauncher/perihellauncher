@@ -107,6 +107,7 @@ fun AppDrawer(
                         onClick = { onLaunch(app) },
                         actions = { actionsFor(app) },
                         showLabel = true,
+                        dragSource = DragSource.DRAWER,
                         modifier = Modifier.testTag("app_tile"),
                     )
                 }

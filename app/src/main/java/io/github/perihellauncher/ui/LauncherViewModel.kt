@@ -77,14 +77,24 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         dockStore.save(initial)
     }
 
+    val drawerButton: StateFlow<Boolean> = dockStore.drawerButton
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setDrawerButton(visible: Boolean) {
+        viewModelScope.launch { dockStore.setDrawerButton(visible) }
+    }
+
     fun isInDock(app: LoadedApp): Boolean = app.key in dockPage.value.apps
 
-    /** Returns false when the dock is full. */
-    fun addToDock(app: LoadedApp): Boolean {
+    /**
+     * Drops [app] at [index] in the dock; an app already there moves.
+     * Returns false when a new app does not fit because the dock is full.
+     */
+    fun dropOnDock(app: LoadedApp, index: Int): Boolean {
         val current = dockPage.value
-        if (app.key in current.apps) return true
-        if (current.isFull) return false
-        updateDock(current.withAdded(app.key))
+        val updated = current.withInserted(app.key, index)
+        if (updated == current) return app.key in current.apps
+        updateDock(updated)
         return true
     }
 
