@@ -105,16 +105,34 @@ private fun ClockAndDate(onClockClick: () -> Unit, onDateClick: () -> Unit, modi
     val now = rememberMinuteTicker()
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
-    val time = remember(now, locale) { DateFormat.getTimeFormat(context).format(Date(now)) }
+    val is24h = DateFormat.is24HourFormat(context)
+    // In 12-hour mode the AM/PM marker is drawn small next to the digits.
+    val (time, marker) = remember(now, locale, is24h) {
+        val skeleton = if (is24h) "Hm" else "hm"
+        val digits = DateFormat.getBestDateTimePattern(locale, skeleton).replace(Regex("\\s*a\\s*"), "")
+        val clock = SimpleDateFormat(digits, locale).format(Date(now))
+        clock to (if (is24h) "" else SimpleDateFormat("a", locale).format(Date(now)))
+    }
     val date = remember(now, locale) {
         SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEEdMMM"), locale).format(Date(now))
     }
     Column(modifier) {
-        Text(
-            text = time,
-            style = OnWallpaper.style(MaterialTheme.typography.displayLarge.copy(fontSize = 84.sp, fontWeight = FontWeight.Light)),
+        Row(
+            verticalAlignment = Alignment.Bottom,
             modifier = Modifier.testTag("clock").clickable(onClick = onClockClick),
-        )
+        ) {
+            Text(
+                text = time,
+                style = OnWallpaper.style(MaterialTheme.typography.displayLarge.copy(fontSize = 76.sp, fontWeight = FontWeight.Light)),
+            )
+            if (marker.isNotEmpty()) {
+                Text(
+                    text = marker,
+                    style = OnWallpaper.style(MaterialTheme.typography.titleLarge),
+                    modifier = Modifier.padding(start = 6.dp, bottom = 16.dp),
+                )
+            }
+        }
         Text(
             text = date,
             style = OnWallpaper.style(MaterialTheme.typography.headlineSmall),

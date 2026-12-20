@@ -23,7 +23,7 @@ fun PerihelTheme(content: @Composable () -> Unit) {
 /** Text drawn straight on the wallpaper: white with a soft shadow, readable on any image. */
 object OnWallpaper {
     val textColor = Color.White
-    private val shadow = Shadow(color = Color.Black.copy(alpha = 0.45f), offset = Offset(0f, 2f), blurRadius = 6f)
+    private val shadow = Shadow(color = Color.Black.copy(alpha = 0.7f), offset = Offset(0f, 2f), blurRadius = 10f)
 
     fun style(base: TextStyle): TextStyle = base.copy(color = textColor, shadow = shadow)
 }
