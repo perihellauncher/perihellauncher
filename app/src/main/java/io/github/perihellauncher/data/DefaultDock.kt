@@ -11,7 +11,7 @@ import io.github.perihellauncher.core.DockPage
 
 /**
  * The dock on first start: the phone's own default apps for calling, contacts,
- * messages, browsing and the camera, like the Lynx setup.
+ * messages, browsing and the camera.
  */
 object DefaultDock {
     fun build(context: Context, apps: List<LoadedApp>): DockPage {

@@ -15,7 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Guards against the Nova bug where the app drawer turned invisible after a few
+ * Guards against a bug known from other launchers, where the app drawer turned invisible after a few
  * openings: opens and closes the drawer many times, by button and by swipe, and
  * checks every time that the apps are really on screen.
  *

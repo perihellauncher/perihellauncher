@@ -53,7 +53,7 @@ import kotlinx.coroutines.launch
  * on the right edge to jump to a letter.
  *
  * The drawer is always composed and never faded in or out, so it cannot end up
- * invisible after opening it a few times (the Nova bug).
+ * invisible after opening it a few times, a bug seen in other launchers.
  */
 @Composable
 fun AppDrawer(

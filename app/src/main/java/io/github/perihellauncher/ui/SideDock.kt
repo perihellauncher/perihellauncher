@@ -41,7 +41,7 @@ import io.github.perihellauncher.R
 import io.github.perihellauncher.data.LoadedApp
 
 /**
- * The vertical dock against the right edge, as in Lynx: the dock apps from top to
+ * The vertical dock against the right edge: the dock apps from top to
  * bottom and, unless removed, a nine-dot button at the bottom that opens the drawer.
  *
  * Icons are added, reordered and removed by dragging. While an icon hovers over

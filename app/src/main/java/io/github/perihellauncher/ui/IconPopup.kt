@@ -58,7 +58,7 @@ data class IconAction(
 )
 
 /**
- * The long-press menu, as in Lynx: a row of buttons (app info, remove, ...) and
+ * The long-press menu: a row of buttons (app info, remove, ...) and
  * under it the app's own shortcuts. It opens beside the icon: to the left of a
  * dock icon, above or below an icon in the drawer.
  */
