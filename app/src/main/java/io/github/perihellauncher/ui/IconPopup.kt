@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import io.github.perihellauncher.R
 import io.github.perihellauncher.data.AppShortcut
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.data.Shortcuts
@@ -69,13 +71,19 @@ fun IconPopup(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    var shortcuts by remember(app.key) { mutableStateOf<List<AppShortcut>>(emptyList()) }
+    var result by remember(app.key) { mutableStateOf(Shortcuts.Result(emptyList())) }
     LaunchedEffect(app.key) {
-        shortcuts = withContext(Dispatchers.IO) { Shortcuts.load(context, app) }
+        result = withContext(Dispatchers.IO) { Shortcuts.load(context, app) }
+    }
+    val notice = when (result.problem) {
+        Shortcuts.Problem.NOT_DEFAULT_LAUNCHER -> stringResource(R.string.shortcuts_need_default)
+        Shortcuts.Problem.ERROR -> stringResource(R.string.shortcuts_unavailable)
+        null -> null
     }
     ButtonPopup(
         actions = actions,
-        shortcuts = shortcuts,
+        shortcuts = result.shortcuts,
+        notice = notice,
         onShortcut = { Shortcuts.start(context, it) },
         onDismiss = onDismiss,
     )
@@ -87,6 +95,7 @@ fun ButtonPopup(
     actions: List<IconAction>,
     onDismiss: () -> Unit,
     shortcuts: List<AppShortcut> = emptyList(),
+    notice: String? = null,
     onShortcut: (AppShortcut) -> Unit = {},
 ) {
     val gapPx = with(LocalDensity.current) { 8.dp.roundToPx() }
@@ -127,6 +136,14 @@ fun ButtonPopup(
                             )
                         }
                     }
+                }
+                if (notice != null) {
+                    Text(
+                        text = notice,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("shortcut_notice"),
+                    )
                 }
                 shortcuts.forEach { shortcut ->
                     Row(

@@ -9,6 +9,8 @@
     <string name="hide_drawer_button">Hide app drawer button</string>
     <string name="drop_to_remove">Drag here to remove</string>
     <string name="remove_from_dock">Remove from dock</string>
+    <string name="shortcuts_need_default">Set Perihel as the default home app to see app shortcuts</string>
+    <string name="shortcuts_unavailable">App shortcuts are not available</string>
     <string name="app_info">App info</string>
     <string name="uninstall">Uninstall</string>
     <string name="dock_full">The dock is full</string>

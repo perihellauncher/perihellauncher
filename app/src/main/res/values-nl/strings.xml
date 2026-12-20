@@ -9,6 +9,8 @@
     <string name="hide_drawer_button">Ladeknop verbergen</string>
     <string name="drop_to_remove">Sleep hierheen om te verwijderen</string>
     <string name="remove_from_dock">Uit dock verwijderen</string>
+    <string name="shortcuts_need_default">Stel Perihel in als standaard startscherm-app om snelkoppelingen te zien</string>
+    <string name="shortcuts_unavailable">Snelkoppelingen zijn niet beschikbaar</string>
     <string name="app_info">App-info</string>
     <string name="uninstall">Verwijderen</string>
     <string name="dock_full">Het dock is vol</string>

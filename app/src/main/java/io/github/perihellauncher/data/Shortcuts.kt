@@ -26,9 +26,14 @@ object Shortcuts {
     private const val MAX_SHORTCUTS = 4
     private const val ICON_SIZE_DP = 32
 
-    fun load(context: Context, app: LoadedApp): List<AppShortcut> {
+    /** Why no shortcuts could be read, to show in the menu instead of an empty list. */
+    enum class Problem { NOT_DEFAULT_LAUNCHER, ERROR }
+
+    data class Result(val shortcuts: List<AppShortcut>, val problem: Problem? = null)
+
+    fun load(context: Context, app: LoadedApp): Result {
         val launcherApps = context.getSystemService(LauncherApps::class.java)
-        if (!launcherApps.hasShortcutHostPermission()) return emptyList()
+        if (!launcherApps.hasShortcutHostPermission()) return Result(emptyList(), Problem.NOT_DEFAULT_LAUNCHER)
         val query = LauncherApps.ShortcutQuery()
             // By package, not by activity: many apps start from an activity alias that
             // is not the activity their shortcuts are registered on.
@@ -38,7 +43,7 @@ object Shortcuts {
             )
         val sizePx = (ICON_SIZE_DP * context.resources.displayMetrics.density).toInt()
         return try {
-            launcherApps.getShortcuts(query, app.user).orEmpty()
+            val list = launcherApps.getShortcuts(query, app.user).orEmpty()
                 .filter { it.isEnabled }
                 // Static shortcuts first, then by the order the app asks for.
                 .sortedWith(compareBy({ it.isDynamic }, { it.rank }))
@@ -53,13 +58,14 @@ object Shortcuts {
                         info = info,
                     )
                 }
+            Result(list)
         } catch (e: SecurityException) {
             Log.w(TAG, "No access to shortcuts of ${app.component}", e)
-            emptyList()
+            Result(emptyList(), Problem.ERROR)
         } catch (e: IllegalStateException) {
             // The user is locked, e.g. a paused work profile.
             Log.w(TAG, "Shortcuts unavailable for ${app.component}", e)
-            emptyList()
+            Result(emptyList(), Problem.ERROR)
         }
     }
 
