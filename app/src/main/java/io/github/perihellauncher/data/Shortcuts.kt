@@ -30,8 +30,9 @@ object Shortcuts {
         val launcherApps = context.getSystemService(LauncherApps::class.java)
         if (!launcherApps.hasShortcutHostPermission()) return emptyList()
         val query = LauncherApps.ShortcutQuery()
+            // By package, not by activity: many apps start from an activity alias that
+            // is not the activity their shortcuts are registered on.
             .setPackage(app.component.packageName)
-            .setActivity(app.component)
             .setQueryFlags(
                 LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC,
             )

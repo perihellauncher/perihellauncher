@@ -91,6 +91,10 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                 if (source == DragSource.DRAWER) scope.launch { pager.animateScrollToPage(Page.CENTER) }
             },
             onDrop = { d ->
+                if (d.source == DragSource.SEARCH) {
+                    searchOpen = false
+                    viewModel.searchQuery.value = ""
+                }
                 val app = d.app
                 when {
                     app == null -> Unit
@@ -123,9 +127,10 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
 
     LaunchedEffect(homePressed) { homePressed.collect { goToCenter(animate = true) } }
 
-    // Each time the drawer is closed, the next opening starts at the top.
-    LaunchedEffect(pager.settledPage) {
-        if (pager.settledPage == Page.CENTER) gridState.scrollToItem(0)
+    // Each time the drawer is closed, the next opening starts at the top. Not while
+    // an icon from the drawer is being dragged: scrolling would remove it mid-drag.
+    LaunchedEffect(pager.settledPage, drag.isDragging) {
+        if (pager.settledPage == Page.CENTER && !drag.isDragging) gridState.scrollToItem(0)
     }
 
     // A launcher never closes on back; handlers declared later take priority.

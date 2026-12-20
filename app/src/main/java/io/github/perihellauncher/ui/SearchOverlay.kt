@@ -31,10 +31,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -59,11 +61,17 @@ fun SearchOverlay(
     modifier: Modifier = Modifier,
 ) {
     val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    // While a result is dragged to the dock, the search turns invisible but stays
+    // in place, so the drag keeps going.
+    val drag = LocalDragController.current
+    val hidden = drag?.isDragging == true && drag.source == DragSource.SEARCH
     LaunchedEffect(Unit) { focus.requestFocus() }
 
     Box(
         modifier
             .fillMaxSize()
+            .alpha(if (hidden) 0f else 1f)
             .background(Color.Black.copy(alpha = 0.72f))
             .testTag("search_overlay")
             .combinedClickable(onClick = onDismiss, indication = null, interactionSource = null)
@@ -83,7 +91,7 @@ fun SearchOverlay(
                 modifier = Modifier.weight(1f, fill = false).testTag("search_results"),
             ) {
                 items(results, key = { it.key.serialize() }) { app ->
-                    SearchResultRow(app = app, onClick = { onLaunch(app) })
+                    SearchResultRow(app = app, onClick = { onLaunch(app) }, onDragStarted = { keyboard?.hide() })
                 }
             }
             TextField(
@@ -116,12 +124,13 @@ fun SearchOverlay(
 }
 
 @Composable
-private fun SearchResultRow(app: LoadedApp, onClick: () -> Unit) {
+private fun SearchResultRow(app: LoadedApp, onClick: () -> Unit, onDragStarted: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onClick)
+            .appDrag(app = app, source = DragSource.SEARCH, onDragStarted = onDragStarted)
             .padding(horizontal = 24.dp, vertical = 8.dp),
     ) {
         Image(bitmap = app.icon, contentDescription = null, modifier = Modifier.size(44.dp))
