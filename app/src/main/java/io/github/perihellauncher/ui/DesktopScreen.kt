@@ -104,8 +104,9 @@ fun DesktopScreen(
                 val p = drag.position
                 when {
                     p.y !in grid.bounds.top..grid.bounds.bottom -> 0
-                    p.x in grid.bounds.left..(grid.bounds.left + edgePx) -> -1
-                    p.x in (grid.bounds.right - edgePx)..grid.bounds.right -> 1
+                    // A thin band on each side of the grid edge, so the last column stays usable.
+                    p.x <= grid.bounds.left + edgePx -> -1
+                    p.x in (grid.bounds.right - edgePx)..(grid.bounds.right + edgePx) -> 1
                     else -> 0
                 }
             }
@@ -383,7 +384,7 @@ private fun PageDots(count: Int, current: Int, modifier: Modifier = Modifier) {
 
 private val SWIPE_THRESHOLD = 48.dp
 private val FOLDER_SWIPE = 32.dp
-private val EDGE_WIDTH = 28.dp
+private val EDGE_WIDTH = 14.dp
 private const val EDGE_DELAY_MS = 650L
 
 /** Room kept free on the right for the dock. */

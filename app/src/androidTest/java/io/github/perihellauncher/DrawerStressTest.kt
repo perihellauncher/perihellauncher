@@ -31,7 +31,10 @@ class DrawerStressTest {
             if (round % 2 == 0) {
                 rule.onNodeWithTag("dock_drawer_button").performClick()
             } else {
-                rule.onNodeWithTag("pager").performTouchInput { swipeLeft() }
+                // Swipe on the open middle screen, left of the dock, like a thumb would.
+                rule.onNodeWithTag("pager").performTouchInput {
+                    swipeLeft(startX = left + width * 0.7f, endX = left + width * 0.05f)
+                }
             }
             rule.waitForIdle()
             rule.waitUntil(LOAD_TIMEOUT_MS) {
