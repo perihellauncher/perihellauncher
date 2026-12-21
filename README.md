@@ -2,7 +2,7 @@
 
 An open-source Android launcher with a tabbed app drawer and a dock on the side of the screen.
 
-> Status: beta (0.4). Usable, but expect changes between versions.
+> Status: beta (0.5). Usable, but expect changes between versions.
 
 ## Features
 
@@ -16,6 +16,7 @@ An open-source Android launcher with a tabbed app drawer and a dock on the side 
 - **Left page:** swipe right from the middle screen. In the lower half, within thumb reach: your starred contacts (tap for the contact, or call and text in one tap) and your 12 most used apps, counted by Perihel itself.
 - **Search contacts and text messages:** besides apps, the search can find contacts and words in your text messages. Each source is a separate switch; contacts and messages are off until you turn them on and allow access. Everything stays on the phone.
 - **Notification badges:** optional, off by default. A dot or the number of notifications, in the corner you choose. Perihel only counts notifications per app and never reads them.
+- **Look:** follow the system or choose light or dark, with a Quick Settings tile and a switch in the middle screen's menu. Colours from the wallpaper (Material You) or your own colour, pure black for AMOLED screens, adjustable transparency for the dock, the drawer and folders/search, and an optional blur of the wallpaper behind the drawer, folders and search.
 - **Work profile:** work apps get their own "Work" tab with the work badge, unless you sort them into one of your tabs. Paused work apps turn grey; tapping one turns work apps back on.
 - Long-press menu with app info, uninstall and the app's own shortcuts.
 - Offline search through your apps. Accents and case are ignored, and initials work ("gm" finds Google Maps).
@@ -32,11 +33,13 @@ An open-source Android launcher with a tabbed app drawer and a dock on the side 
 | 0.2 ✓ | Drawer tabs (own, Unsorted, All apps), folders in the drawer, hide and rename apps |
 | 0.3 ✓ | Desktops below the middle screen: several pages, adjustable grid, drag and drop, folders |
 | 0.4 ✓ | Left page with most used apps and favourite contacts, search in contacts and SMS, notification dots, work profile tab |
-| 0.5 | All theme options (Material You or own colour, light/dark with a quick toggle, AMOLED pure black, transparency, blur), extra dock pages, dock on the left, automatic tabs, optional AI sorting, backup and restore. In search, a long press on an app shows the same menu as in the drawer (app info, uninstall, edit) |
+| 0.5 ✓ | All theme options: Material You or your own colour, light/dark (follow the system, or a quick switch in Quick Settings and on the middle screen), AMOLED pure black, transparency, blur. In search, a long press on an app shows the same menu as in the drawer (app info, uninstall, edit) |
 | 0.5.1 | Grid editor as in the [reference](docs/reference/nova-desktop-grid.png): a live preview of the grid with + and − for columns and rows, separately for desktops, drawer and dock, plus subgrid positioning (place icons on half cells). Endless scrolling of the dock (after the last dock page comes the first again), switchable on and off |
 | 0.5.2 | Icon gestures: tap opens the app, swiping up (or down) on the same icon runs an action you choose per icon, such as an app shortcut (for example a new WhatsApp chat), another app, or a folder that stays hidden behind the icon (cover folder). Works in the dock, on the desktops and in the drawer |
 | 0.5.3 | Screen gestures on the empty background, each with an action you choose: for example double tap to lock the screen (through an accessibility service, so fingerprint unlock keeps working), pinch for the settings, two-finger swipe down. Gestures on the dock: swipe up or down over the dock for brightness or volume, or to jump to the last desktop (an option, because the same swipe also scrolls between dock pages) |
 | 0.5.4 | Fast scroll in the A-Z drawer: slide your thumb over the letter bar, a big letter pops up and every new letter gives a subtle vibration (can be switched off) |
+| 0.5.5 | Extra dock pages, dock on the left |
+| 0.5.6 | Automatic tabs, optional AI sorting, backup and restore |
 | 0.6 | Widgets (also the clock), icon packs, Samsung Secure Folder, the app drawer button also as a widget, drop the odd "put back" menu |
 | 0.6.1 | Icons: size in % separately for every place (middle screen, dock, desktops, drawer, folders, left page, search). Icon shapes as in the [reference](docs/reference/nova-icon-shape.png): round, squircle, rounded square, flower, more shapes and a custom one; reshape legacy icons, icon shadow on or off, wiggle while dragging |
 | 0.6.2 | Fonts: choose the font for clock, labels and search. Two or three open fonts ship with Perihel; more come from an optional online catalogue with a live preview of every font, which downloads only the font you pick (open OFL fonts, straight from the public Google Fonts collection on GitHub, without Google Play services). Your own .ttf/.otf file works too. Or "follow the system font": Perihel uses the font chosen on the phone itself (for example the Samsung font style). This is the default. Size and weight adjustable |
