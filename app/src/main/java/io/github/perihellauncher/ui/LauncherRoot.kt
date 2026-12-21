@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -353,6 +354,8 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                 beyondViewportPageCount = 1,
                 // No page swiping while an icon is being dragged or the desktops are open.
                 userScrollEnabled = !drag.isDragging && !desktopVisible,
+                // A slow swipe over a quarter of the screen is enough to open the drawer.
+                flingBehavior = PagerDefaults.flingBehavior(state = pager, snapPositionalThreshold = 0.25f),
                 modifier = Modifier
                     .fillMaxSize()
                     .offset { IntOffset(0, (-desktopProgress.value * rootSize.height).roundToInt()) }
