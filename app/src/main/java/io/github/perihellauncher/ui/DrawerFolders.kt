@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -112,7 +113,8 @@ private fun FolderPreview(apps: List<LoadedApp>, modifier: Modifier = Modifier) 
 
 /**
  * An open folder: its apps in a card over the drawer. Tap outside or press back
- * to close it. Tapping the name renames the folder.
+ * to close it. Tapping the name renames the folder. Drag an app out to put it
+ * loose in the tab, on another app or folder, or via the Dock button on the dock.
  */
 @Composable
 fun FolderOverlay(
@@ -121,11 +123,14 @@ fun FolderOverlay(
     onLaunch: (LoadedApp) -> Unit,
     actionsFor: (LoadedApp) -> List<IconAction>,
     onRename: () -> Unit,
+    hidden: Boolean = false,
 ) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxSize()
+            // While an app is dragged out, the folder stays (the drag lives in it) but is invisible.
+            .alpha(if (hidden) 0f else 1f)
             .background(Color.Black.copy(alpha = 0.45f))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
             .testTag("folder_overlay"),
@@ -160,6 +165,7 @@ fun FolderOverlay(
                                 actions = { actionsFor(app) },
                                 showLabel = true,
                                 plainLabel = true,
+                                dragSource = DragSource.FOLDER,
                                 modifier = Modifier.weight(1f),
                             )
                         }

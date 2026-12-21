@@ -131,7 +131,11 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                             viewModel.dropOnApp(target.tabId, app.key, onApp)
                         }
                     }
+                    // Dragged out of a folder onto an empty spot: the app is loose in the tab again.
+                    d.source == DragSource.FOLDER && pager.currentPage == Page.DRAWER ->
+                        openFolderId?.let { viewModel.removeFromFolder(it, app.key) }
                 }
+                if (d.source == DragSource.FOLDER) openFolderId = null
             },
         )
     }
@@ -281,10 +285,12 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                         )
                     },
                     onRename = { renamingFolder = openFolder.folder },
+                    hidden = drag.isDragging && drag.source == DragSource.FOLDER,
                 )
             }
 
-            if (drag.isDragging && drag.source == DragSource.DRAWER && pager.currentPage == Page.DRAWER) {
+            val fromDrawer = drag.source == DragSource.DRAWER || drag.source == DragSource.FOLDER
+            if (drag.isDragging && fromDrawer && pager.currentPage == Page.DRAWER) {
                 ToDockTarget(drag, Modifier.align(Alignment.CenterStart))
             }
             if (drag.isDragging && drag.source == DragSource.DOCK) {

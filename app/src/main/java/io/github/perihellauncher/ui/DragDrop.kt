@@ -27,7 +27,7 @@ import io.github.perihellauncher.core.AppKey
 import io.github.perihellauncher.data.LoadedApp
 
 /** Where a dragged icon was picked up. */
-enum class DragSource { DRAWER, DOCK, SEARCH }
+enum class DragSource { DRAWER, DOCK, SEARCH, FOLDER }
 
 /** An app or folder tile in a drawer tab that an app can be dropped on. */
 data class DrawerTarget(
@@ -79,7 +79,7 @@ class DragController(
     /** The drawer tile under the finger, other than the dragged app itself. */
     val hoverTarget: DrawerTarget? by derivedStateOf {
         val dragged = app
-        if (dragged == null || source != DragSource.DRAWER) {
+        if (dragged == null || (source != DragSource.DRAWER && source != DragSource.FOLDER)) {
             null
         } else {
             drawerTargets.values.firstOrNull {
