@@ -69,6 +69,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "perihel-launcher-$VERSION.apk" \
-            --title "Perihel Launcher $VERSION" \
-            --generate-notes
+          apk="perihel-launcher-$VERSION.apk"
+          # The release may already exist when the tag was made from the Releases page.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$apk" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$apk" \
+              --title "Perihel Launcher $VERSION" \
+              --generate-notes
+          fi
