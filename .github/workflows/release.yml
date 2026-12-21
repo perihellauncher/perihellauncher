@@ -74,7 +74,10 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "$apk" --clobber
           else
+            # Versions before 1.0 are betas: published as pre-release.
+            prerelease=""
+            case "$VERSION" in 0.*) prerelease="--prerelease";; esac
             gh release create "$GITHUB_REF_NAME" "$apk" \
               --title "Perihel Launcher $VERSION" \
-              --generate-notes
+              --generate-notes $prerelease
           fi
