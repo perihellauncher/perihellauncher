@@ -6,7 +6,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.snapshotFlow
@@ -324,36 +323,31 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
     }
 }
 
-/** The strip at the drawer's left edge: hold a dragged app here to go to the dock. */
+/** The button at the drawer's left edge: hold a dragged app on it to go to the dock. */
 @Composable
 private fun ToDockTarget(drag: DragController, modifier: Modifier = Modifier) {
     val hovered = drag.isOverToDock()
-    Box(
-        contentAlignment = Alignment.CenterStart,
+    Surface(
+        shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
+        color = if (hovered) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+        // Only the visible button counts, so the first drawer column stays free for folders.
         modifier = modifier
-            .fillMaxHeight()
-            .width(TO_DOCK_WIDTH)
             .onGloballyPositioned { drag.toDockBounds = it.boundsInRoot() }
             .testTag("to_dock_target"),
     ) {
-        Surface(
-            shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
-            color = if (hovered) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 20.dp),
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 16.dp),
-            ) {
-                val tint = if (hovered) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                Image(
-                    painter = painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(tint),
-                    modifier = Modifier.size(24.dp),
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.dock), color = tint, style = MaterialTheme.typography.labelMedium)
-            }
+            val tint = if (hovered) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+            Image(
+                painter = painterResource(R.drawable.ic_arrow_back),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(tint),
+                modifier = Modifier.size(22.dp),
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.dock), color = tint, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -406,5 +400,4 @@ private fun DraggedIcon(drag: DragController) {
 }
 
 private val DRAGGED_ICON_SIZE = 56.dp
-private val TO_DOCK_WIDTH = 64.dp
-private const val TO_DOCK_DELAY_MS = 250L
+private const val TO_DOCK_DELAY_MS = 450L

@@ -5,6 +5,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -38,6 +41,7 @@ import io.github.perihellauncher.ui.theme.OnWallpaper
  * after the long press closes the menu and starts dragging the icon, when
  * [dragSource] is set. The actions are built when the menu opens.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun AppIcon(
     app: LoadedApp,
@@ -52,6 +56,7 @@ fun AppIcon(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val drag = LocalDragController.current
+    val haptics = LocalHapticFeedback.current
     val description = if (app.entry.isWorkProfile) stringResource(R.string.work_app, app.label) else app.label
     val beingDragged = drag != null && drag.app?.key == app.key && drag.source == dragSource
 
@@ -62,7 +67,17 @@ fun AppIcon(
                 .dropHighlight(highlighted)
                 .alpha(if (beingDragged) DRAGGED_ALPHA else 1f)
                 .semantics { contentDescription = description }
-                .clickable(onClick = onClick)
+                .then(
+                    if (dragSource == null) {
+                        // Not draggable (inside a folder): a plain long press opens the menu.
+                        Modifier.combinedClickable(onClick = onClick, onLongClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            menuOpen = true
+                        })
+                    } else {
+                        Modifier.clickable(onClick = onClick)
+                    },
+                )
                 .appDrag(
                     app = app,
                     source = dragSource,

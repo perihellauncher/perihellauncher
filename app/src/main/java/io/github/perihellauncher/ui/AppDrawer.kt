@@ -115,14 +115,16 @@ fun AppDrawer(
         }
 
         if (showTabBar) {
-            TabBar(
-                tabs = tabs,
-                pager = tabPager,
-                modifier = Modifier
+            // A dark band behind the tab names, so icons scrolling under them don't clash.
+            Box(
+                Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = bars.calculateBottomPadding())
-                    .height(TAB_BAR_HEIGHT),
-            )
+                    .fillMaxWidth()
+                    .background(Color.Black.copy(alpha = TAB_BAR_ALPHA))
+                    .padding(bottom = bars.calculateBottomPadding()),
+            ) {
+                TabBar(tabs = tabs, pager = tabPager, modifier = Modifier.height(TAB_BAR_HEIGHT))
+            }
         }
     }
 }
@@ -328,3 +330,4 @@ private fun AlphabetBar(
 private const val SCRIM_ALPHA = 0.62f
 private val ALPHABET_BAR_WIDTH = 28.dp
 private val TAB_BAR_HEIGHT = 52.dp
+private const val TAB_BAR_ALPHA = 0.55f
