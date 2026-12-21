@@ -17,12 +17,18 @@ import android.util.Log
 import android.widget.Toast
 import io.github.perihellauncher.R
 import io.github.perihellauncher.data.LoadedApp
+import io.github.perihellauncher.settings.SettingsActivity
 
 /** Everything that hands control to the system or another app. */
 object SystemActions {
     private const val TAG = "PerihelSystem"
 
     fun launch(context: Context, app: LoadedApp, sourceBounds: Rect? = null) {
+        // Perihel's own icon opens its settings.
+        if (app.component.packageName == context.packageName && !app.entry.isWorkProfile) {
+            context.startActivity(SettingsActivity.intent(context))
+            return
+        }
         try {
             context.getSystemService(LauncherApps::class.java)
                 .startMainActivity(app.component, app.user, sourceBounds, null)

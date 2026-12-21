@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.settings
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -26,24 +28,41 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import io.github.perihellauncher.MainActivity
 import io.github.perihellauncher.R
 import io.github.perihellauncher.system.SystemActions
 import io.github.perihellauncher.ui.theme.PerihelTheme
 
 /**
- * Opened from the Perihel icon in the app drawer. For now it shows whether
- * Perihel is the default home app and links to app info (to uninstall);
- * the real settings come in later versions.
+ * Behind the Perihel icon. Tapped inside Perihel, it shows the settings: for now
+ * whether Perihel is the default home app and a link to app info; the real
+ * settings come in later versions. Tapped in any other launcher, it just opens
+ * Perihel itself.
  */
 class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (!intent.getBooleanExtra(EXTRA_FROM_PERIHEL, false)) {
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            finish()
+            return
+        }
         setContent {
             PerihelTheme {
                 SettingsScreen()
             }
         }
+    }
+
+    companion object {
+        /** Set when Perihel opens this screen from its own icon. */
+        const val EXTRA_FROM_PERIHEL = "io.github.perihellauncher.extra.FROM_PERIHEL"
+
+        fun intent(context: Context): Intent =
+            Intent(context, SettingsActivity::class.java)
+                .putExtra(EXTRA_FROM_PERIHEL, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }
 
