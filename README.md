@@ -34,9 +34,12 @@ An open-source Android launcher with a tabbed app drawer and a dock on the side 
 | 0.4 ✓ | Left page with most used apps and favourite contacts, search in contacts and SMS, notification dots, work profile tab |
 | 0.5 | All theme options (Material You or own colour, light/dark, transparency, blur), extra dock pages, dock on the left, automatic tabs, optional AI sorting, backup and restore |
 | 0.6 | Polish, translations checked, ready for F-Droid |
+| 0.6.1 | Grid editor as in the [reference](docs/reference/nova-desktop-grid.png): a live preview of the grid with + and − for columns and rows, separately for desktops, drawer and dock, plus subgrid positioning (place icons on half cells). Endless scrolling of the dock (after the last dock page comes the first again), switchable on and off |
 | 0.7 | Widgets (also the clock), icon packs, Samsung Secure Folder, the app drawer button also as a widget, drop the odd "put back" menu |
+| 0.7.1 | Icons: size in % separately for every place (middle screen, dock, desktops, drawer, folders, left page, search). Icon shapes as in the [reference](docs/reference/nova-icon-shape.png): round, squircle, rounded square, flower, more shapes and a custom one; reshape legacy icons, icon shadow on or off, wiggle while dragging |
 | 0.8 | Wallpaper (to be explored): Perihel's own Muzei source "Sun of today" with NASA/SDO images of the sun, adjustable wavelength, a wink around the perihelion in early January; fallback through WallpaperManager without Muzei; dock and tab colours taken from the wallpaper |
 | 0.9 | Confirmation lock, switched on or off per widget: the first tap asks for a confirmation before it reaches the widget, for switches you don't want to hit by accident, such as a garage door. Per widget you choose how: hold (a ring fills up), slide, a Yes/No question, or fingerprint |
+| 0.9.1 | Wider search, inspired by the [reference](docs/reference/nova-search-integrations.png): calendar events, settings pages, files on the phone and app shortcuts, each source with its own switch and off by default. Search stays on the phone: no online services |
 
 The order can still change.
 
