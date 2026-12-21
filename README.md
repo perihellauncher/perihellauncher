@@ -34,8 +34,9 @@ An open-source Android launcher with a tabbed app drawer and a dock on the side 
 | 0.4 ✓ | Left page with most used apps and favourite contacts, search in contacts and SMS, notification dots, work profile tab |
 | 0.5 | All theme options (Material You or own colour, light/dark, transparency, blur), extra dock pages, dock on the left, automatic tabs, optional AI sorting, backup and restore |
 | 0.6 | Polish, translations checked, ready for F-Droid |
-| 0.7 | Icon packs, Samsung Secure Folder |
-| 0.8 | Widgets (also the clock), with an optional confirmation lock per widget: the first tap asks for a confirmation (hold or swipe) before it reaches the widget, for switches you don't want to hit by accident, such as a garage door |
+| 0.7 | Widgets (also the clock), icon packs, Samsung Secure Folder, the app drawer button also as a widget, drop the odd "put back" menu |
+| 0.8 | Wallpaper (to be explored): Perihel's own Muzei source "Sun of today" with NASA/SDO images of the sun, adjustable wavelength, a wink around the perihelion in early January; fallback through WallpaperManager without Muzei; dock and tab colours taken from the wallpaper |
+| 0.9 | Confirmation lock, switched on or off per widget: the first tap asks for a confirmation before it reaches the widget, for switches you don't want to hit by accident, such as a garage door. Per widget you choose how: hold (a ring fills up), slide, a Yes/No question, or fingerprint |
 
 The order can still change.
 
