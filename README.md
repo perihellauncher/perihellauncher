@@ -2,7 +2,7 @@
 
 An open-source Android launcher with a tabbed app drawer and a dock on the side of the screen.
 
-> Status: beta (0.2). Usable, but expect changes between versions.
+> Status: beta (0.3). Usable, but expect changes between versions.
 
 ## Features
 
@@ -12,6 +12,7 @@ An open-source Android launcher with a tabbed app drawer and a dock on the side 
 - **Tabs in the drawer:** make your own tabs, plus the built-in "Unsorted" (apps in none of your tabs) and "All apps" tabs. An app can be in several tabs. Swipe or tap the tab bar to switch; the drawer opens on the first tab or the one you used last.
 - **Folders in the drawer:** drop an app on another app to make a folder; drag apps in and out.
 - **Rename and hide apps:** the pencil in an app's menu renames it and picks its tabs; hidden apps are left out of the drawer and search.
+- **Desktops:** swipe up on the middle screen for your desktop pages, down to go back. Put apps anywhere on an adjustable grid (4 × 6 by default), make folders by dropping one app on another (swipe up on a folder opens its first app), and add pages by holding an icon at the right edge. While dragging from the drawer or search, hold the app on the "Desktop" button to get there.
 - Long-press menu with app info, uninstall and the app's own shortcuts.
 - Offline search through your apps. Accents and case are ignored, and initials work ("gm" finds Google Maps).
 - Work profile apps, marked with the briefcase badge.
@@ -25,7 +26,7 @@ An open-source Android launcher with a tabbed app drawer and a dock on the side 
 |---|---|
 | 0.1 ✓ | Middle screen with clock, dock on the right, A-Z drawer, app search, notifications swipe |
 | 0.2 ✓ | Drawer tabs (own, Unsorted, All apps), folders in the drawer, hide and rename apps |
-| 0.3 | Desktops below the middle screen: several pages, adjustable grid, drag and drop, folders |
+| 0.3 ✓ | Desktops below the middle screen: several pages, adjustable grid, drag and drop, folders |
 | 0.4 | Left page with most used apps and favourite contacts, search in contacts and SMS, notification dots, work profile tab |
 | 0.5 | All theme options (Material You or own colour, light/dark, transparency, blur), extra dock pages, dock on the left, automatic tabs, optional AI sorting, backup and restore |
 | 0.6 | Polish, translations checked, ready for F-Droid |

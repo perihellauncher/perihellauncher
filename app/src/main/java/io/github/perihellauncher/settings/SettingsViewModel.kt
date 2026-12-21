@@ -6,7 +6,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.perihellauncher.core.AlphabetIndex
 import io.github.perihellauncher.core.AppKey
+import io.github.perihellauncher.core.DesktopLayout
 import io.github.perihellauncher.core.DrawerConfig
+import io.github.perihellauncher.data.DesktopStore
 import io.github.perihellauncher.data.AppRepository
 import io.github.perihellauncher.data.DrawerStore
 import io.github.perihellauncher.data.LoadedApp
@@ -15,6 +17,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -23,6 +26,14 @@ import java.util.UUID
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = AppRepository(application, viewModelScope)
     private val store = DrawerStore(application)
+    private val desktopStore = DesktopStore(application)
+
+    /** Desktop grid size as (columns, rows). */
+    val desktopGrid: StateFlow<Pair<Int, Int>> = desktopStore.layout
+        .map { it.columns to it.rows }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, DesktopLayout.DEFAULT_COLUMNS to DesktopLayout.DEFAULT_ROWS)
+
+    fun setDesktopGrid(columns: Int, rows: Int) = launch { desktopStore.update { it.withGrid(columns, rows) } }
 
     val config: StateFlow<DrawerConfig> = store.config
         .stateIn(viewModelScope, SharingStarted.Eagerly, DrawerConfig())

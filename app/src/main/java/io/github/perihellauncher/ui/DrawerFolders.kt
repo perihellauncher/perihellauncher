@@ -92,7 +92,7 @@ fun FolderTile(
 }
 
 @Composable
-private fun FolderPreview(apps: List<LoadedApp>, modifier: Modifier = Modifier) {
+fun FolderPreview(apps: List<LoadedApp>, modifier: Modifier = Modifier) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier.background(
@@ -118,12 +118,14 @@ private fun FolderPreview(apps: List<LoadedApp>, modifier: Modifier = Modifier) 
  */
 @Composable
 fun FolderOverlay(
-    folder: UiItem.Folder,
+    name: String,
+    apps: List<LoadedApp>,
     onDismiss: () -> Unit,
     onLaunch: (LoadedApp) -> Unit,
     actionsFor: (LoadedApp) -> List<IconAction>,
     onRename: () -> Unit,
     hidden: Boolean = false,
+    dragSource: DragSource? = DragSource.FOLDER,
 ) {
     Box(
         contentAlignment = Alignment.Center,
@@ -147,7 +149,7 @@ fun FolderOverlay(
         ) {
             Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState())) {
                 Text(
-                    text = folder.folder.name,
+                    text = name,
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
@@ -156,7 +158,7 @@ fun FolderOverlay(
                         .clickable(onClick = onRename)
                         .padding(8.dp),
                 )
-                folder.apps.chunked(FOLDER_COLUMNS).forEach { row ->
+                apps.chunked(FOLDER_COLUMNS).forEach { row ->
                     Row(Modifier.fillMaxWidth()) {
                         row.forEach { app ->
                             AppIcon(
@@ -165,7 +167,7 @@ fun FolderOverlay(
                                 actions = { actionsFor(app) },
                                 showLabel = true,
                                 plainLabel = true,
-                                dragSource = DragSource.FOLDER,
+                                dragSource = dragSource,
                                 modifier = Modifier.weight(1f),
                             )
                         }

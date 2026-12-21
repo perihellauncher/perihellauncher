@@ -65,4 +65,16 @@
     <string name="tab_apps_title">Apps in %1$s</string>
     <string name="tab_app_count">Apps: %1$d</string>
     <string name="filter_apps">Filter apps</string>
+    <string name="desktop">Desktop</string>
+    <string name="add_page">Add page</string>
+    <string name="remove_page">Remove page</string>
+    <string name="remove_page_confirm">Remove this page and its icons? The apps stay installed.</string>
+    <string name="settings">Settings</string>
+    <string name="remove_from_desktop">Remove from desktop</string>
+    <string name="settings_desktops">Desktops</string>
+    <string name="settings_columns">Columns</string>
+    <string name="settings_rows">Rows</string>
+    <string name="decrease">Fewer</string>
+    <string name="increase">More</string>
+    <string name="page_indicator">Page %1$d of %2$d</string>
 </resources>

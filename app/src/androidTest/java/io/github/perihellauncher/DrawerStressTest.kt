@@ -2,7 +2,6 @@
 package io.github.perihellauncher
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -32,19 +31,30 @@ class DrawerStressTest {
             if (round % 2 == 0) {
                 rule.onNodeWithTag("dock_drawer_button").performClick()
             } else {
-                rule.onNodeWithTag("pager").performTouchInput { swipeLeft() }
+                // Swipe on the open middle screen, left of the dock, like a thumb would.
+                rule.onNodeWithTag("pager").performTouchInput {
+                    swipeLeft(startX = left + width * 0.7f, endX = left + width * 0.05f)
+                }
             }
             rule.waitForIdle()
             rule.waitUntil(LOAD_TIMEOUT_MS) {
                 rule.onAllNodesWithTag("app_tile").fetchSemanticsNodes().isNotEmpty()
             }
-            rule.onNodeWithTag("drawer_grid").assertIsDisplayed()
+            check(displayedCount("drawer_grid") >= 1) { "Drawer not on screen in round $round" }
             rule.onAllNodesWithTag("app_tile")[0].assertIsDisplayed()
 
             rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
             rule.waitForIdle()
-            rule.onNodeWithTag("drawer_grid").assertIsNotDisplayed()
+            check(displayedCount("drawer_grid") == 0) { "Drawer still on screen in round $round" }
             rule.onNodeWithTag("center_screen").assertIsDisplayed()
+        }
+    }
+
+    /** Tabs next to the one on screen are composed too, so count only the grids really shown. */
+    private fun displayedCount(tag: String): Int {
+        val nodes = rule.onAllNodesWithTag(tag)
+        return (0 until nodes.fetchSemanticsNodes().size).count { i ->
+            runCatching { nodes[i].assertIsDisplayed() }.isSuccess
         }
     }
 

@@ -24,10 +24,14 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import io.github.perihellauncher.core.AppKey
+import io.github.perihellauncher.core.Cell
 import io.github.perihellauncher.data.LoadedApp
 
 /** Where a dragged icon was picked up. */
-enum class DragSource { DRAWER, DOCK, SEARCH, FOLDER }
+enum class DragSource { DRAWER, DOCK, SEARCH, FOLDER, DESKTOP }
+
+/** The grid of the desktop page on screen, in root coordinates. */
+data class DesktopGrid(val bounds: Rect, val columns: Int, val rows: Int, val page: Int)
 
 /** An app or folder tile in a drawer tab that an app can be dropped on. */
 data class DrawerTarget(
@@ -57,6 +61,27 @@ class DragController(
         private set
     var position by mutableStateOf(Offset.Zero)
         private set
+
+    /** The desktop icon being moved, when [source] is [DragSource.DESKTOP]. */
+    var itemId by mutableStateOf<String?>(null)
+        private set
+
+    /** The grid of the desktop page on screen, set by the desktops while they are open. */
+    var desktopGrid by mutableStateOf<DesktopGrid?>(null)
+
+    /** The "Desktop" button shown while dragging from the drawer or search. */
+    var toDesktopBounds by mutableStateOf<Rect?>(null)
+
+    fun isOverToDesktop(): Boolean = toDesktopBounds?.contains(position) == true
+
+    /** The desktop cell under the finger, or null when the finger is not over the grid. */
+    fun desktopCell(): Cell? {
+        val grid = desktopGrid ?: return null
+        if (!grid.bounds.contains(position)) return null
+        val column = ((position.x - grid.bounds.left) / (grid.bounds.width / grid.columns)).toInt()
+        val row = ((position.y - grid.bounds.top) / (grid.bounds.height / grid.rows)).toInt()
+        return Cell(column.coerceIn(0, grid.columns - 1), row.coerceIn(0, grid.rows - 1))
+    }
 
     val isDragging: Boolean get() = app != null
 
@@ -90,9 +115,10 @@ class DragController(
 
     fun isOverToDock(): Boolean = toDockBounds?.contains(position) == true
 
-    fun start(app: LoadedApp, source: DragSource, at: Offset) {
+    fun start(app: LoadedApp, source: DragSource, at: Offset, itemId: String? = null) {
         this.app = app
         this.source = source
+        this.itemId = itemId
         position = at
         onStart(app, source)
     }
@@ -112,6 +138,8 @@ class DragController(
         app = null
         removeBounds = null
         toDockBounds = null
+        toDesktopBounds = null
+        itemId = null
     }
 
     /** True when the finger is over the dock, with some room around it for the thumb. */
@@ -153,6 +181,7 @@ fun Modifier.appDrag(
     source: DragSource?,
     onLongPress: () -> Unit = {},
     onDragStarted: () -> Unit = {},
+    itemId: String? = null,
 ): Modifier {
     val drag = LocalDragController.current
     if (drag == null || source == null) return this
@@ -164,7 +193,7 @@ fun Modifier.appDrag(
     val threshold = LocalViewConfiguration.current.touchSlop * 2
     return this
         .onGloballyPositioned { coordinates.value = it }
-        .pointerInput(source, drag) {
+        .pointerInput(source, drag, itemId) {
             var dragging = false
             var travelled = Offset.Zero
             try {
@@ -184,7 +213,7 @@ fun Modifier.appDrag(
                             if (!dragging && travelled.getDistance() > threshold) {
                                 dragging = true
                                 currentDragStarted()
-                                drag.start(currentApp, source, root)
+                                drag.start(currentApp, source, root, itemId)
                             }
                             if (dragging) drag.move(root)
                         }

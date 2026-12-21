@@ -7,6 +7,9 @@ import androidx.lifecycle.viewModelScope
 import io.github.perihellauncher.R
 import io.github.perihellauncher.core.AppKey
 import io.github.perihellauncher.core.AppSearch
+import io.github.perihellauncher.core.Cell
+import io.github.perihellauncher.core.DesktopItem
+import io.github.perihellauncher.core.DesktopLayout
 import io.github.perihellauncher.core.DockPage
 import io.github.perihellauncher.core.DrawerConfig
 import io.github.perihellauncher.core.DrawerFolder
@@ -16,6 +19,7 @@ import io.github.perihellauncher.core.DrawerTabs
 import io.github.perihellauncher.core.TabKind
 import io.github.perihellauncher.data.AppRepository
 import io.github.perihellauncher.data.DefaultDock
+import io.github.perihellauncher.data.DesktopStore
 import io.github.perihellauncher.data.DockStore
 import io.github.perihellauncher.data.DrawerStore
 import io.github.perihellauncher.data.LoadedApp
@@ -47,6 +51,19 @@ sealed interface UiItem {
 /** A header with the items under it. */
 data class UiSection(val letter: String, val items: List<UiItem>)
 
+/** An icon on a desktop page, ready to draw. */
+sealed interface UiDesktopItem {
+    val id: String
+    val cell: Cell
+
+    data class App(override val id: String, override val cell: Cell, val app: LoadedApp) : UiDesktopItem
+
+    data class Folder(override val id: String, override val cell: Cell, val name: String, val apps: List<LoadedApp>) : UiDesktopItem
+}
+
+/** The desktop pages with their grid size. */
+data class UiDesktop(val columns: Int, val rows: Int, val pages: List<List<UiDesktopItem>>)
+
 /** One drawer tab. [name] is null for the built-in tabs, which get a translated name. */
 data class UiTab(val id: String, val kind: TabKind, val name: String?, val sections: List<UiSection>)
 
@@ -54,6 +71,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val repository = AppRepository(application, viewModelScope)
     private val dockStore = DockStore(application)
     private val drawerStore = DrawerStore(application)
+    private val desktopStore = DesktopStore(application)
 
     val drawerConfig: StateFlow<DrawerConfig> = drawerStore.config
         .stateIn(viewModelScope, SharingStarted.Eagerly, DrawerConfig())
@@ -109,6 +127,25 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setLastTab(id: String) {
         viewModelScope.launch { drawerStore.setLastTab(id) }
     }
+
+    /** The desktops. Apps that are no longer installed are left out (and folders shrink). */
+    val desktop: StateFlow<UiDesktop> = combine(desktopStore.layout, appsByKey) { layout, byKey ->
+        val clean = if (byKey.isEmpty()) layout else layout.keepOnly(byKey.keys)
+        UiDesktop(
+            columns = clean.columns,
+            rows = clean.rows,
+            pages = clean.pages.map { page ->
+                page.items.mapNotNull { item ->
+                    when (item) {
+                        is DesktopItem.App -> byKey[item.key]?.let { UiDesktopItem.App(item.id, item.cell, it) }
+                        is DesktopItem.Folder -> UiDesktopItem.Folder(item.id, item.cell, item.name, item.apps.mapNotNull { byKey[it] })
+                    }
+                }
+            },
+        )
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, UiDesktop(DesktopLayout.DEFAULT_COLUMNS, DesktopLayout.DEFAULT_ROWS, listOf(emptyList())))
 
     private val dockPage = MutableStateFlow(DockPage.EMPTY)
 
@@ -193,6 +230,38 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun removeFolder(folderId: String) = updateDrawer { it.withFolderRemoved(folderId) }
+
+    // Desktops
+
+    private val folderName: String get() = getApplication<Application>().getString(R.string.folder_default_name)
+
+    private fun newId(): String = UUID.randomUUID().toString()
+
+    /** Puts [key] on [cell] of [page]; on an app it makes a folder, on a folder it joins it. */
+    fun dropOnDesktop(page: Int, cell: Cell, key: AppKey) = updateDesktop { it.withAppDropped(page, cell, key, newId(), folderName) }
+
+    fun moveOnDesktop(id: String, page: Int, cell: Cell) = updateDesktop { it.withMoved(id, page, cell, folderName) }
+
+    fun removeFromDesktop(id: String) = updateDesktop { it.withRemoved(id) }
+
+    fun removeFromDesktopFolder(folderId: String, key: AppKey) = updateDesktop { it.withRemovedFromFolder(folderId, key, newId()) }
+
+    fun renameDesktopFolder(folderId: String, name: String) {
+        if (name.isNotBlank()) updateDesktop { it.withFolderRenamed(folderId, name) }
+    }
+
+    fun dissolveDesktopFolder(folderId: String) = updateDesktop { it.withFolderDissolved(folderId) { newId() } }
+
+    fun addDesktopPage() = updateDesktop { it.withPageAdded() }
+
+    fun removeDesktopPage(index: Int) = updateDesktop { it.withPageRemoved(index) }
+
+    /** Empty pages disappear when the desktops are closed. */
+    fun cleanDesktopPages() = updateDesktop { it.withoutEmptyPages() }
+
+    private fun updateDesktop(change: (DesktopLayout) -> DesktopLayout) {
+        viewModelScope.launch { desktopStore.update(change) }
+    }
 
     private fun updateDrawer(change: (DrawerConfig) -> DrawerConfig) {
         viewModelScope.launch { drawerStore.update(change) }
