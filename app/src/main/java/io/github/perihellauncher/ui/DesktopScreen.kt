@@ -71,7 +71,8 @@ import kotlin.math.roundToInt
 
 /**
  * The desktops below the middle screen: pages of icons on a grid, swipe sideways
- * between pages and down to go back. The dock stays on the right.
+ * between pages and down to go back. The dock stays on the middle screen, so the grid
+ * fills the width.
  *
  * While an icon is dragged, holding it at the left or right edge of the grid turns
  * the page; past the last page an empty page waits, so dropping there adds a page.
@@ -104,10 +105,9 @@ fun DesktopScreen(
                 val p = drag.position
                 when {
                     p.y !in grid.bounds.top..grid.bounds.bottom -> 0
-                    // A thin band inside the grid, so the last column stays usable, and everything
-                    // beyond it up to the screen edge, except the dock panel itself.
+                    // A thin band inside the grid, so the outer columns stay usable, up to the screen edge.
                     p.x <= grid.bounds.left + edgePx -> -1
-                    p.x >= grid.bounds.right - edgePx && drag.dockBounds?.contains(p) != true -> 1
+                    p.x >= grid.bounds.right - edgePx -> 1
                     else -> 0
                 }
             }
@@ -279,13 +279,13 @@ private fun DesktopPageGrid(
     }
 }
 
-/** The room around the grid: status bar on top, page dots below, the dock on the right. */
+/** The room around the grid: status bar on top, page dots below. */
 @Composable
 private fun Modifier.gridPadding(): Modifier {
     val bars = WindowInsets.systemBars.asPaddingValues()
     return padding(
         start = 8.dp,
-        end = DOCK_SPACE,
+        end = 8.dp,
         top = bars.calculateTopPadding() + 16.dp,
         bottom = bars.calculateBottomPadding() + 40.dp,
     )
@@ -388,5 +388,3 @@ private val FOLDER_SWIPE = 32.dp
 private val EDGE_WIDTH = 14.dp
 private const val EDGE_DELAY_MS = 650L
 
-/** Room kept free on the right for the dock. */
-private val DOCK_SPACE = 84.dp

@@ -148,8 +148,8 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                 val target = d.hoverTarget
                 val desktopOpen = isDesktopOpen()
                 val movedItem = if (d.source == DragSource.DESKTOP) desktopItem(d.itemId) else null
-                // On the desktops the grid comes right up to the dock, so only the dock itself counts there.
-                val overDock = if (desktopOpen) d.dockBounds?.contains(d.position) == true else d.isOverDock(hoverMarginPx)
+                // The dock is not on the desktops; a desktop icon reaches it through the "Dock" button.
+                val overDock = !desktopOpen && d.isOverDock(hoverMarginPx)
                 val cell = if (desktopOpen) d.desktopCell() else null
                 val grid = d.desktopGrid
                 when {
@@ -171,6 +171,8 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                             viewModel.moveOnDesktop(id, grid.page, cell)
                         } else {
                             viewModel.dropOnDesktop(grid.page, cell, app.key)
+                            // A dock icon moved to the desktop leaves the dock.
+                            if (d.source == DragSource.DOCK) viewModel.removeFromDock(app)
                         }
                     }
                     pager.currentPage == Page.DRAWER && target != null -> {
@@ -257,6 +259,8 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
     LaunchedEffect(overToDock) {
         if (overToDock) {
             delay(TO_DOCK_DELAY_MS)
+            // From the desktops: back to the middle screen, where the dock is.
+            if (desktopProgress.value > 0f || desktopProgress.isRunning) closeDesktop()
             pager.animateScrollToPage(Page.CENTER)
         }
     }
@@ -383,7 +387,8 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                 }
             }
 
-            if (desktopVisible) {
+            // Kept while a desktop icon is dragged to the dock, because its page holds the drag.
+            if (desktopVisible || (drag.isDragging && drag.source == DragSource.DESKTOP)) {
                 DesktopScreen(
                     desktop = desktop,
                     pagerState = desktopPager,
@@ -399,7 +404,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                 )
             }
 
-            // The dock: on the middle screen and the desktops, sliding away with the middle screen.
+            // The dock: on the middle screen only, sliding away with it to the drawer and the desktops.
             SideDock(
                 apps = dock,
                 showDrawerButton = showDrawerButton,
@@ -410,13 +415,11 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                     scope.launch { pager.animateScrollToPage(Page.DRAWER) }
                 },
                 onRemoveDrawerButton = { viewModel.setDrawerButton(false) },
-                // On the desktops the grid reaches up to the dock, so only the dock itself is a target there.
-                hoverMargin = if (desktopVisible) 0.dp else 24.dp,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .offset {
                         val shift = pager.currentPage + pager.currentPageOffsetFraction
-                        IntOffset((-shift * rootSize.width).roundToInt(), 0)
+                        IntOffset((-shift * rootSize.width).roundToInt(), (-desktopProgress.value * rootSize.height).roundToInt())
                     }
                     .systemBarsPadding(),
             )
@@ -468,7 +471,8 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
 
             val fromDrawer = drag.source == DragSource.DRAWER || drag.source == DragSource.FOLDER
             val showToDock = drag.isDragging && fromDrawer && pager.currentPage == Page.DRAWER
-            val showToDesktop = drag.isDragging && (fromDrawer || drag.source == DragSource.SEARCH) && !desktopVisible
+            val showToDesktop = drag.isDragging &&
+                (fromDrawer || drag.source == DragSource.SEARCH || drag.source == DragSource.DOCK) && !desktopVisible
             if (showToDock || showToDesktop) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -495,7 +499,32 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                 }
             }
             if (drag.isDragging && (drag.source == DragSource.DOCK || drag.source == DragSource.DESKTOP)) {
-                RemoveTarget(drag, Modifier.align(Alignment.TopCenter))
+                // A desktop app (not a folder) can go to the dock through this button.
+                val toDock = drag.source == DragSource.DESKTOP && desktopVisible &&
+                    desktopItem(drag.itemId) is UiDesktopItem.App
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 16.dp),
+                ) {
+                    if (toDock) {
+                        TopTarget(
+                            label = stringResource(R.string.dock),
+                            icon = R.drawable.ic_arrow_back,
+                            hovered = drag.isOverToDock(),
+                            danger = false,
+                            onBounds = { drag.toDockBounds = it },
+                            modifier = Modifier.testTag("to_dock_target"),
+                        )
+                    }
+                    TopTarget(
+                        label = stringResource(R.string.drop_to_remove),
+                        icon = R.drawable.ic_close,
+                        hovered = drag.isOverRemove(),
+                        danger = true,
+                        onBounds = { drag.removeBounds = it },
+                        modifier = Modifier.testTag("remove_target"),
+                    )
+                }
             }
             DraggedIcon(drag)
 
@@ -584,32 +613,37 @@ private fun EdgeButton(
     }
 }
 
-/** The "Remove" bar at the top while a dock icon is dragged. */
+/** A drop target at the top while a dock or desktop icon is dragged: "Remove", or "Dock" on the desktops. */
 @Composable
-private fun RemoveTarget(drag: DragController, modifier: Modifier = Modifier) {
-    val hovered = drag.isOverRemove()
+private fun TopTarget(
+    label: String,
+    @DrawableRes icon: Int,
+    hovered: Boolean,
+    danger: Boolean,
+    onBounds: (Rect) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val hoverColor = if (danger) scheme.errorContainer else scheme.primaryContainer
+    val onHover = if (danger) scheme.onErrorContainer else scheme.onPrimaryContainer
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = if (hovered) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
-        modifier = modifier
-            .statusBarsPadding()
-            .padding(top = 16.dp)
-            .testTag("remove_target")
-            .onGloballyPositioned { drag.removeBounds = it.boundsInRoot() },
+        color = if (hovered) hoverColor else scheme.surfaceContainerHighest,
+        modifier = modifier.onGloballyPositioned { onBounds(it.boundsInRoot()) },
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
         ) {
-            val tint = if (hovered) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface
+            val tint = if (hovered) onHover else scheme.onSurface
             Image(
-                painter = painterResource(R.drawable.ic_close),
+                painter = painterResource(icon),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(tint),
                 modifier = Modifier.size(24.dp),
             )
             Spacer(Modifier.width(12.dp))
-            Text(stringResource(R.string.drop_to_remove), color = tint, style = MaterialTheme.typography.titleSmall)
+            Text(label, color = tint, style = MaterialTheme.typography.titleSmall)
         }
     }
 }
