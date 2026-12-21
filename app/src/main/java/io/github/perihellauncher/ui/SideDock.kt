@@ -36,6 +36,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.R
 import io.github.perihellauncher.data.LoadedApp
@@ -56,6 +57,7 @@ fun SideDock(
     onOpenDrawer: () -> Unit,
     onRemoveDrawerButton: () -> Unit,
     modifier: Modifier = Modifier,
+    hoverMargin: Dp = HOVER_MARGIN,
 ) {
     val drag = LocalDragController.current
     val dragging = drag?.isDragging == true
@@ -63,7 +65,7 @@ fun SideDock(
     // An empty dock stays out of sight, except as a drop target while dragging.
     if (apps.isEmpty() && !showDrawerButton && !dragging) return
 
-    val hoverMarginPx = with(LocalDensity.current) { HOVER_MARGIN.toPx() }
+    val hoverMarginPx = with(LocalDensity.current) { hoverMargin.toPx() }
     val lineIndex = if (drag != null && dragging && drag.isOverDock(hoverMarginPx)) {
         drag.dockLineIndex(apps.map { it.key })
     } else {

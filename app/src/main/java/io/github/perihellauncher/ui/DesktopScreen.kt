@@ -32,6 +32,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -63,6 +66,7 @@ import io.github.perihellauncher.core.Cell
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.ui.theme.OnWallpaper
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
@@ -107,11 +111,28 @@ fun DesktopScreen(
             }
         }
     }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(edge) {
-        while (edge != 0) {
+        val direction = edge
+        while (direction != 0) {
             delay(EDGE_DELAY_MS)
-            val target = pagerState.currentPage + edge
-            if (target in 0 until pagerState.pageCount) pagerState.animateScrollToPage(target) else break
+            if (pagerState.isScrollInProgress) continue
+            val target = pagerState.currentPage + direction
+            if (target !in 0 until pagerState.pageCount) break
+            // Started outside this effect, so the page turn always finishes.
+            scope.launch { pagerState.animateScrollToPage(target) }
+        }
+    }
+
+    // The grid sits at the same place on every page; it is measured once, outside the pager,
+    // so it does not move while the pages slide.
+    var gridBounds by remember { mutableStateOf<Rect?>(null) }
+    val gridPage = pagerState.currentPage
+    SideEffect {
+        val bounds = gridBounds
+        if (drag != null) {
+            val grid = bounds?.let { DesktopGrid(it, desktop.columns, desktop.rows, gridPage) }
+            if (drag.desktopGrid != grid) drag.desktopGrid = grid
         }
     }
 
@@ -146,6 +167,12 @@ fun DesktopScreen(
                 emptySpotActions = { emptySpotActions(page) },
             )
         }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .gridPadding()
+                .onGloballyPositioned { gridBounds = it.boundsInRoot() },
+        )
         PageDots(
             count = pagerState.pageCount,
             current = pagerState.currentPage,
@@ -171,20 +198,10 @@ private fun DesktopPageGrid(
 ) {
     val drag = LocalDragController.current
     val haptics = LocalHapticFeedback.current
-    val bars = WindowInsets.systemBars.asPaddingValues()
     val currentItems by rememberUpdatedState(items)
     var menuAt by remember { mutableStateOf<Offset?>(null) }
 
-    BoxWithConstraints(
-        Modifier
-            .fillMaxSize()
-            .padding(
-                start = 8.dp,
-                end = DOCK_SPACE,
-                top = bars.calculateTopPadding() + 16.dp,
-                bottom = bars.calculateBottomPadding() + 40.dp,
-            ),
-    ) {
+    BoxWithConstraints(Modifier.fillMaxSize().gridPadding()) {
         val cellW = maxWidth / columns
         val cellH = maxHeight / rows
         val hoverCell = if (drag != null && drag.isDragging && isCurrent()) drag.desktopCell() else null
@@ -193,12 +210,6 @@ private fun DesktopPageGrid(
             Modifier
                 .fillMaxSize()
                 .testTag("desktop_grid")
-                .onGloballyPositioned { coords ->
-                    if (drag != null && isCurrent()) {
-                        val grid = DesktopGrid(coords.boundsInRoot(), columns, rows, page)
-                        if (drag.desktopGrid != grid) drag.desktopGrid = grid
-                    }
-                }
                 // Long press on an empty spot: page options.
                 .pointerInput(columns, rows) {
                     detectTapGestures(
@@ -261,6 +272,18 @@ private fun DesktopPageGrid(
             }
         }
     }
+}
+
+/** The room around the grid: status bar on top, page dots below, the dock on the right. */
+@Composable
+private fun Modifier.gridPadding(): Modifier {
+    val bars = WindowInsets.systemBars.asPaddingValues()
+    return padding(
+        start = 8.dp,
+        end = DOCK_SPACE,
+        top = bars.calculateTopPadding() + 16.dp,
+        bottom = bars.calculateBottomPadding() + 40.dp,
+    )
 }
 
 private fun Modifier.cellWidth(width: Dp): Modifier = this.width(width).padding(horizontal = 2.dp)

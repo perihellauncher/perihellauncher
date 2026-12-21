@@ -210,7 +210,8 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
     fun goToCenter(animate: Boolean) {
         closeSearch()
         openFolderId = null
-        if (desktopVisible) closeDesktop()
+        // Read the live value: this runs from the home-button listener started at first composition.
+        if (desktopProgress.value > 0f || desktopProgress.isRunning) closeDesktop()
         scope.launch { if (animate) pager.animateScrollToPage(Page.CENTER) else pager.scrollToPage(Page.CENTER) }
     }
 
@@ -406,6 +407,8 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                     scope.launch { pager.animateScrollToPage(Page.DRAWER) }
                 },
                 onRemoveDrawerButton = { viewModel.setDrawerButton(false) },
+                // On the desktops the grid reaches up to the dock, so only the dock itself is a target there.
+                hoverMargin = if (desktopVisible) 0.dp else 24.dp,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .offset {
