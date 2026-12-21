@@ -574,6 +574,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                     messages = otherResults.messages,
                     onQueryChange = { viewModel.searchQuery.value = it },
                     onLaunch = ::launch,
+                    appActions = drawerActions,
                     onOpenContact = { closeSearch(); SystemActions.openContact(context, it.uri) },
                     onCall = { c -> c.number?.let { closeSearch(); SystemActions.dial(context, it) } },
                     onMessage = { number -> closeSearch(); SystemActions.message(context, number) },

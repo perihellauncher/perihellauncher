@@ -28,7 +28,10 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -62,6 +65,7 @@ fun SearchOverlay(
     messages: List<MessageHit>,
     onQueryChange: (String) -> Unit,
     onLaunch: (LoadedApp) -> Unit,
+    appActions: (LoadedApp) -> List<IconAction>,
     onOpenContact: (Contact) -> Unit,
     onCall: (Contact) -> Unit,
     onMessage: (number: String) -> Unit,
@@ -101,7 +105,12 @@ fun SearchOverlay(
                 // Reversed: the first item sits at the bottom, next to the field, and a header
                 // comes after the items it stands above.
                 items(results, key = { it.key.serialize() }) { app ->
-                    SearchResultRow(app = app, onClick = { onLaunch(app) }, onDragStarted = { keyboard?.hide() })
+                    SearchResultRow(
+                        app = app,
+                        onClick = { onLaunch(app) },
+                        actions = { appActions(app) },
+                        onHideKeyboard = { keyboard?.hide() },
+                    )
                 }
                 val others = contacts.isNotEmpty() || messages.isNotEmpty()
                 if (others && results.isNotEmpty()) item(key = "h_apps") { ResultHeader(stringResource(R.string.search_apps)) }
@@ -147,16 +156,32 @@ fun SearchOverlay(
 }
 
 @Composable
-private fun SearchResultRow(app: LoadedApp, onClick: () -> Unit, onDragStarted: () -> Unit) {
+private fun SearchResultRow(app: LoadedApp, onClick: () -> Unit, actions: () -> List<IconAction>, onHideKeyboard: () -> Unit) {
+    // Long press shows the same menu as in the drawer; moving on drags the app instead.
+    var menuOpen by remember { mutableStateOf(false) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onClick)
-            .appDrag(app = app, source = DragSource.SEARCH, onDragStarted = onDragStarted)
+            .appDrag(
+                app = app,
+                source = DragSource.SEARCH,
+                onLongPress = {
+                    // The keyboard would cover the menu.
+                    onHideKeyboard()
+                    menuOpen = true
+                },
+                onDragStarted = {
+                    menuOpen = false
+                    onHideKeyboard()
+                },
+            )
+            .testTag("search_result")
             .padding(horizontal = 24.dp, vertical = 8.dp),
     ) {
         AppIconImage(app, 44.dp)
+        if (menuOpen) IconPopup(app = app, actions = actions(), onDismiss = { menuOpen = false })
         Spacer(Modifier.width(16.dp))
         Text(
             text = if (app.entry.isWorkProfile) stringResource(R.string.work_app, app.label) else app.label,
