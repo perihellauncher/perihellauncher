@@ -17,6 +17,7 @@ import io.github.perihellauncher.core.DrawerItem
 import io.github.perihellauncher.core.DrawerTab
 import io.github.perihellauncher.core.DrawerTabs
 import io.github.perihellauncher.core.TabKind
+import io.github.perihellauncher.data.LeftLayout
 import io.github.perihellauncher.data.AppRepository
 import io.github.perihellauncher.data.BadgeOptions
 import io.github.perihellauncher.data.Contact
@@ -105,6 +106,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val favourites: StateFlow<List<Contact>> = canReadContacts
         .flatMapLatest { allowed -> if (allowed) contacts.starred() else flowOf(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** What the left page shows, and in which order. */
+    val leftLayout: StateFlow<LeftLayout> = optionsStore.leftLayout
+        .stateIn(viewModelScope, SharingStarted.Eagerly, LeftLayout.CONTACTS_FIRST)
 
     val badgeOptions: StateFlow<BadgeOptions> = optionsStore.badges
         .stateIn(viewModelScope, SharingStarted.Eagerly, BadgeOptions())

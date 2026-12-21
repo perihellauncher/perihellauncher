@@ -68,6 +68,7 @@ import io.github.perihellauncher.core.DesktopLayout
 import io.github.perihellauncher.core.DrawerTab
 import io.github.perihellauncher.data.BadgeCorner
 import io.github.perihellauncher.data.BadgeStyle
+import io.github.perihellauncher.data.LeftLayout
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.system.Badges
 import io.github.perihellauncher.system.SystemActions
@@ -164,6 +165,7 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
     val grid by viewModel.desktopGrid.collectAsStateWithLifecycle()
     val sources by viewModel.searchSources.collectAsStateWithLifecycle()
     val badges by viewModel.badges.collectAsStateWithLifecycle()
+    val leftLayout by viewModel.leftLayout.collectAsStateWithLifecycle()
     var badgeAccess by remember { mutableStateOf(Badges.hasAccess(context)) }
     LifecycleResumeEffect(Unit) {
         badgeAccess = Badges.hasAccess(context)
@@ -266,6 +268,15 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
                 onChange = { viewModel.setDesktopGrid(grid.first, it) },
                 modifier = Modifier.testTag("setting_rows"),
             )
+        }
+        item { SectionHeader(stringResource(R.string.settings_left_page)) }
+        listOf(
+            LeftLayout.CONTACTS_FIRST to R.string.left_contacts_first,
+            LeftLayout.APPS_FIRST to R.string.left_apps_first,
+            LeftLayout.CONTACTS_ONLY to R.string.left_contacts_only,
+            LeftLayout.APPS_ONLY to R.string.left_apps_only,
+        ).forEach { (layout, label) ->
+            item { RadioRow(stringResource(label), leftLayout == layout) { viewModel.setLeftLayout(layout) } }
         }
         item { SectionHeader(stringResource(R.string.settings_search)) }
         item {

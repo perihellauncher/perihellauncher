@@ -110,4 +110,10 @@
     <string name="corner_top_start">Linksboven</string>
     <string name="corner_bottom_end">Rechtsonder</string>
     <string name="corner_bottom_start">Linksonder</string>
+    <string name="settings_left_page">Linkerpagina</string>
+    <string name="left_contacts_first">Contacten boven, apps onder</string>
+    <string name="left_apps_first">Apps boven, contacten onder</string>
+    <string name="left_contacts_only">Alleen favoriete contacten</string>
+    <string name="left_apps_only">Alleen meest gebruikte apps</string>
+    <string name="most_used_apps">Meest gebruikte apps</string>
 </resources>

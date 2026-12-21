@@ -108,6 +108,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
     val favourites by viewModel.favourites.collectAsStateWithLifecycle()
     val contactsAllowed by viewModel.contactsAllowed.collectAsStateWithLifecycle()
     val mostUsed by viewModel.mostUsed.collectAsStateWithLifecycle()
+    val leftLayout by viewModel.leftLayout.collectAsStateWithLifecycle()
     val badgeOptions by viewModel.badgeOptions.collectAsStateWithLifecycle()
     val badgeCounts by viewModel.badgeCounts.collectAsStateWithLifecycle()
     val badges = remember(badgeOptions, badgeCounts) { BadgeState(badgeOptions, badgeCounts) }
@@ -389,6 +390,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
             ) { page ->
                 when (page) {
                     Page.LEFT -> LeftScreen(
+                        layout = leftLayout,
                         contacts = favourites,
                         contactsAllowed = contactsAllowed,
                         mostUsed = mostUsed,

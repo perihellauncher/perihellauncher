@@ -110,4 +110,10 @@
     <string name="corner_top_start">Top left</string>
     <string name="corner_bottom_end">Bottom right</string>
     <string name="corner_bottom_start">Bottom left</string>
+    <string name="settings_left_page">Left page</string>
+    <string name="left_contacts_first">Contacts on top, apps below</string>
+    <string name="left_apps_first">Apps on top, contacts below</string>
+    <string name="left_contacts_only">Only favourite contacts</string>
+    <string name="left_apps_only">Only most used apps</string>
+    <string name="most_used_apps">Most used apps</string>
 </resources>
