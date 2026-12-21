@@ -2,6 +2,20 @@
 package io.github.perihellauncher.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import io.github.perihellauncher.core.TabKind
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -49,32 +63,30 @@ import io.github.perihellauncher.ui.theme.OnWallpaper
 import kotlinx.coroutines.launch
 
 /**
- * The app drawer: a vertical A-Z list with letter headers and an alphabet bar
- * on the right edge to jump to a letter.
+ * The app drawer: one page per tab, each a vertical A-Z list with letter headers
+ * and an alphabet bar on the right edge. The tab names sit in a bar at the bottom;
+ * swipe sideways or tap a name to switch tabs.
  *
  * The drawer is always composed and never faded in or out, so it cannot end up
  * invisible after opening it a few times, a bug seen in other launchers.
  */
 @Composable
 fun AppDrawer(
-    sections: List<DrawerSection>,
-    gridState: LazyGridState,
+    tabs: List<UiTab>,
+    tabPager: PagerState,
+    gridStateFor: (String) -> LazyGridState,
     onLaunch: (LoadedApp) -> Unit,
-    actionsFor: (LoadedApp) -> List<IconAction>,
+    appActions: (LoadedApp) -> List<IconAction>,
+    folderActions: (UiItem.Folder) -> List<IconAction>,
+    onOpenFolder: (UiItem.Folder) -> Unit,
     modifier: Modifier = Modifier,
     columns: Int = 4,
 ) {
-    // Index of each header in the grid, for the alphabet bar.
-    val headerIndex = remember(sections) {
-        var index = 0
-        sections.associate { section ->
-            val at = index
-            index += 1 + section.apps.size
-            section.letter to at
-        }
-    }
     val bars = WindowInsets.systemBars.asPaddingValues()
-    val layoutDirection = LocalLayoutDirection.current
+    val drag = LocalDragController.current
+    val showTabBar = tabs.size > 1
+    val currentTabId = tabs.getOrNull(tabPager.currentPage)?.id
+    SideEffect { drag?.currentTabId = currentTabId }
 
     Box(
         modifier
@@ -82,6 +94,84 @@ fun AppDrawer(
             .background(Color.Black.copy(alpha = SCRIM_ALPHA))
             .testTag("drawer"),
     ) {
+        HorizontalPager(
+            state = tabPager,
+            key = { index -> tabs.getOrNull(index)?.id ?: index },
+            // No tab swiping while an icon is being dragged.
+            userScrollEnabled = drag?.isDragging != true,
+            modifier = Modifier.fillMaxSize().testTag("tab_pager"),
+        ) { page ->
+            val tab = tabs.getOrNull(page) ?: return@HorizontalPager
+            TabGrid(
+                tab = tab,
+                gridState = gridStateFor(tab.id),
+                bottomExtra = if (showTabBar) TAB_BAR_HEIGHT else 0.dp,
+                columns = columns,
+                onLaunch = onLaunch,
+                appActions = appActions,
+                folderActions = folderActions,
+                onOpenFolder = onOpenFolder,
+            )
+        }
+
+        if (showTabBar) {
+            // A dark band behind the tab names, so icons scrolling under them don't clash.
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(Color.Black.copy(alpha = TAB_BAR_ALPHA))
+                    .padding(bottom = bars.calculateBottomPadding()),
+            ) {
+                TabBar(tabs = tabs, pager = tabPager, modifier = Modifier.height(TAB_BAR_HEIGHT))
+            }
+        }
+    }
+}
+
+/** The name a tab shows: the user's name, or the translated name of a built-in tab. */
+@Composable
+fun tabTitle(tab: UiTab): String = when (tab.kind) {
+    TabKind.OWN -> tab.name.orEmpty()
+    TabKind.UNSORTED -> stringResource(R.string.tab_unsorted)
+    TabKind.ALL -> stringResource(R.string.tab_all)
+}
+
+@Composable
+private fun TabGrid(
+    tab: UiTab,
+    gridState: LazyGridState,
+    bottomExtra: Dp,
+    columns: Int,
+    onLaunch: (LoadedApp) -> Unit,
+    appActions: (LoadedApp) -> List<IconAction>,
+    folderActions: (UiItem.Folder) -> List<IconAction>,
+    onOpenFolder: (UiItem.Folder) -> Unit,
+) {
+    val sections = tab.sections
+    // Index of each header in the grid, for the alphabet bar.
+    val headerIndex = remember(sections) {
+        var index = 0
+        sections.associate { section ->
+            val at = index
+            index += 1 + section.items.size
+            section.letter to at
+        }
+    }
+    val bars = WindowInsets.systemBars.asPaddingValues()
+    val layoutDirection = LocalLayoutDirection.current
+    val drag = LocalDragController.current
+    val hover = drag?.hoverTarget
+
+    Box(Modifier.fillMaxSize()) {
+        if (sections.isEmpty()) {
+            Text(
+                text = stringResource(R.string.tab_empty),
+                style = OnWallpaper.style(MaterialTheme.typography.bodyLarge),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.Center).padding(32.dp).testTag("tab_empty"),
+            )
+        }
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             state = gridState,
@@ -89,7 +179,7 @@ fun AppDrawer(
                 start = 12.dp + bars.calculateStartPadding(layoutDirection),
                 end = ALPHABET_BAR_WIDTH + bars.calculateEndPadding(layoutDirection),
                 top = 16.dp + bars.calculateTopPadding(),
-                bottom = 16.dp + bars.calculateBottomPadding(),
+                bottom = 16.dp + bars.calculateBottomPadding() + bottomExtra,
             ),
             modifier = Modifier.fillMaxSize().testTag("drawer_grid"),
         ) {
@@ -101,15 +191,30 @@ fun AppDrawer(
                         modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 4.dp),
                     )
                 }
-                items(section.apps, key = { it.key.serialize() }, contentType = { "app" }) { app ->
-                    AppIcon(
-                        app = app,
-                        onClick = { onLaunch(app) },
-                        actions = { actionsFor(app) },
-                        showLabel = true,
-                        dragSource = DragSource.DRAWER,
-                        modifier = Modifier.testTag("app_tile"),
-                    )
+                items(section.items, key = { it.id }, contentType = { if (it is UiItem.Folder) "folder" else "app" }) { item ->
+                    val highlighted = hover != null && hover.tabId == tab.id && hover.itemId == item.id
+                    when (item) {
+                        is UiItem.App -> AppIcon(
+                            app = item.app,
+                            onClick = { onLaunch(item.app) },
+                            actions = { appActions(item.app) },
+                            showLabel = true,
+                            dragSource = DragSource.DRAWER,
+                            highlighted = highlighted,
+                            modifier = Modifier
+                                .drawerDropTarget(tab.id, item.id, app = item.app.key)
+                                .testTag("app_tile"),
+                        )
+                        is UiItem.Folder -> FolderTile(
+                            folder = item,
+                            onClick = { onOpenFolder(item) },
+                            actions = { folderActions(item) },
+                            highlighted = highlighted,
+                            modifier = Modifier
+                                .drawerDropTarget(tab.id, item.id, folderId = item.folder.id)
+                                .testTag("folder_tile"),
+                        )
+                    }
                 }
             }
         }
@@ -123,11 +228,45 @@ fun AppDrawer(
                     .align(Alignment.CenterEnd)
                     .padding(
                         top = 16.dp + bars.calculateTopPadding(),
-                        bottom = 16.dp + bars.calculateBottomPadding(),
+                        bottom = 16.dp + bars.calculateBottomPadding() + bottomExtra,
                         end = bars.calculateEndPadding(layoutDirection),
                     )
                     .fillMaxHeight()
                     .width(ALPHABET_BAR_WIDTH),
+            )
+        }
+    }
+}
+
+/** The tab names at the bottom of the drawer. The current tab is highlighted. */
+@Composable
+private fun TabBar(tabs: List<UiTab>, pager: PagerState, modifier: Modifier = Modifier) {
+    val scope = rememberCoroutineScope()
+    val selected = pager.currentPage
+    val rowState = rememberLazyListState()
+    LaunchedEffect(selected) { if (selected in tabs.indices) rowState.animateScrollToItem(selected) }
+    LazyRow(
+        state = rowState,
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        modifier = modifier.fillMaxWidth().testTag("tab_bar"),
+    ) {
+        itemsIndexed(tabs, key = { _, tab -> tab.id }) { index, tab ->
+            val active = index == selected
+            Text(
+                text = tabTitle(tab),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal),
+                color = if (active) MaterialTheme.colorScheme.onPrimaryContainer else OnWallpaper.textColor,
+                maxLines = 1,
+                modifier = Modifier
+                    .background(
+                        if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                        RoundedCornerShape(50),
+                    )
+                    .clickable { scope.launch { pager.animateScrollToPage(index) } }
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .testTag("tab_${tab.id}"),
             )
         }
     }
@@ -190,3 +329,5 @@ private fun AlphabetBar(
 
 private const val SCRIM_ALPHA = 0.62f
 private val ALPHABET_BAR_WIDTH = 28.dp
+private val TAB_BAR_HEIGHT = 52.dp
+private const val TAB_BAR_ALPHA = 0.55f

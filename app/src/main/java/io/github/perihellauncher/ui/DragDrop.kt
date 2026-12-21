@@ -3,7 +3,9 @@ package io.github.perihellauncher.ui
 
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
@@ -17,6 +19,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -24,12 +27,21 @@ import io.github.perihellauncher.core.AppKey
 import io.github.perihellauncher.data.LoadedApp
 
 /** Where a dragged icon was picked up. */
-enum class DragSource { DRAWER, DOCK, SEARCH }
+enum class DragSource { DRAWER, DOCK, SEARCH, FOLDER }
+
+/** An app or folder tile in a drawer tab that an app can be dropped on. */
+data class DrawerTarget(
+    val tabId: String,
+    val itemId: String,
+    val bounds: Rect,
+    val app: AppKey? = null,
+    val folderId: String? = null,
+)
 
 /**
  * Tracks one icon being dragged across the launcher, like in other launchers:
- * long-press an icon and move it to drop it on the dock, reorder the dock, or
- * drag a dock icon onto "Remove".
+ * long-press an icon and move it to drop it on the dock, reorder the dock,
+ * drag a dock icon onto "Remove", or drop a drawer app on another one to make a folder.
  *
  * All positions are in root coordinates, so the drop zones and the finger can be
  * compared even while the pages slide.
@@ -57,6 +69,27 @@ class DragController(
     /** The "Remove" target shown while a dock icon is dragged. */
     var removeBounds by mutableStateOf<Rect?>(null)
 
+    /** The strip at the drawer's left edge that leads to the dock. */
+    var toDockBounds by mutableStateOf<Rect?>(null)
+
+    /** The drawer tab on screen, and the tiles in the drawer, by "tabId|itemId". */
+    var currentTabId by mutableStateOf<String?>(null)
+    val drawerTargets = mutableStateMapOf<String, DrawerTarget>()
+
+    /** The drawer tile under the finger, other than the dragged app itself. */
+    val hoverTarget: DrawerTarget? by derivedStateOf {
+        val dragged = app
+        if (dragged == null || (source != DragSource.DRAWER && source != DragSource.FOLDER)) {
+            null
+        } else {
+            drawerTargets.values.firstOrNull {
+                it.tabId == currentTabId && it.app != dragged.key && it.bounds.contains(position)
+            }
+        }
+    }
+
+    fun isOverToDock(): Boolean = toDockBounds?.contains(position) == true
+
     fun start(app: LoadedApp, source: DragSource, at: Offset) {
         this.app = app
         this.source = source
@@ -78,12 +111,14 @@ class DragController(
     private fun clear() {
         app = null
         removeBounds = null
+        toDockBounds = null
     }
 
     /** True when the finger is over the dock, with some room around it for the thumb. */
     fun isOverDock(marginPx: Float): Boolean {
         val bounds = dockBounds ?: return false
         return position.x >= bounds.left - 2 * marginPx &&
+            position.x <= bounds.right + 2 * marginPx &&
             position.y >= bounds.top - 2 * marginPx &&
             position.y <= bounds.bottom + 2 * marginPx
     }
@@ -168,4 +203,21 @@ fun Modifier.appDrag(
                 if (dragging) drag.cancel()
             }
         }
+}
+
+/**
+ * Registers a drawer tile as a drop target, so an app dragged onto it makes or
+ * fills a folder. The tile is unregistered when it leaves the screen.
+ */
+@Composable
+fun Modifier.drawerDropTarget(tabId: String, itemId: String, app: AppKey? = null, folderId: String? = null): Modifier {
+    val drag = LocalDragController.current ?: return this
+    val id = "$tabId|$itemId"
+    DisposableEffect(drag, id) {
+        onDispose { drag.drawerTargets.remove(id) }
+    }
+    return onGloballyPositioned { coords ->
+        val target = DrawerTarget(tabId, itemId, coords.boundsInRoot(), app, folderId)
+        if (drag.drawerTargets[id] != target) drag.drawerTargets[id] = target
+    }
 }

@@ -15,8 +15,11 @@ object AlphabetIndex {
     const val OTHER = "#"
 
     /** The header an app belongs under. */
-    fun sectionOf(entry: AppEntry): String {
-        val first = entry.normalizedLabel.firstOrNull() ?: return OTHER
+    fun sectionOf(entry: AppEntry): String = sectionOfNormalized(entry.normalizedLabel)
+
+    /** The header for a label that went through [TextNormalizer.normalize]. */
+    fun sectionOfNormalized(normalized: String): String {
+        val first = normalized.firstOrNull() ?: return OTHER
         return if (first.isLetter()) first.toString().uppercase(Locale.ROOT) else OTHER
     }
 
@@ -39,5 +42,5 @@ object AlphabetIndex {
             .groupBy { sectionOf(it) }
             .map { (letter, list) -> AppSection(letter, list) }
 
-    private fun sectionRank(letter: String): Int = if (letter == OTHER) 0 else 1
+    internal fun sectionRank(letter: String): Int = if (letter == OTHER) 0 else 1
 }

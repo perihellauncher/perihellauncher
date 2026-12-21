@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.perihellauncher.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import io.github.perihellauncher.core.DrawerConfig
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+private val Context.drawerDataStore by preferencesDataStore(name = "drawer")
+
+/**
+ * Saves the drawer setup on the device: tabs, folders, hidden and renamed apps,
+ * and the drawer options. The launcher and the settings screen share it, so a
+ * change in one shows up in the other right away.
+ */
+class DrawerStore(context: Context) {
+    private val store = context.applicationContext.drawerDataStore
+    private val configKey = stringPreferencesKey("config")
+    private val showUnsortedKey = booleanPreferencesKey("show_unsorted")
+    private val showAllKey = booleanPreferencesKey("show_all")
+    private val openOnLastKey = booleanPreferencesKey("open_on_last_tab")
+    private val lastTabKey = stringPreferencesKey("last_tab")
+
+    val config: Flow<DrawerConfig> = store.data.map { DrawerConfig.parse(it[configKey]) }.distinctUntilChanged()
+
+    /** Reads, changes and saves the config in one step, so two quick changes never undo each other. */
+    suspend fun update(change: (DrawerConfig) -> DrawerConfig) {
+        store.edit { prefs -> prefs[configKey] = change(DrawerConfig.parse(prefs[configKey])).serialize() }
+    }
+
+    val showUnsorted: Flow<Boolean> = store.data.map { it[showUnsortedKey] ?: true }.distinctUntilChanged()
+    val showAll: Flow<Boolean> = store.data.map { it[showAllKey] ?: false }.distinctUntilChanged()
+
+    /** True: the drawer opens on the tab used last. False: always on the first tab. */
+    val openOnLastTab: Flow<Boolean> = store.data.map { it[openOnLastKey] ?: true }.distinctUntilChanged()
+    val lastTab: Flow<String?> = store.data.map { it[lastTabKey] }.distinctUntilChanged()
+
+    suspend fun setShowUnsorted(value: Boolean) = store.edit { it[showUnsortedKey] = value }
+    suspend fun setShowAll(value: Boolean) = store.edit { it[showAllKey] = value }
+    suspend fun setOpenOnLastTab(value: Boolean) = store.edit { it[openOnLastKey] = value }
+    suspend fun setLastTab(id: String) = store.edit { it[lastTabKey] = id }
+}
