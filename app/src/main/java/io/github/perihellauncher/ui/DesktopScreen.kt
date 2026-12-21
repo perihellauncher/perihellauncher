@@ -104,9 +104,10 @@ fun DesktopScreen(
                 val p = drag.position
                 when {
                     p.y !in grid.bounds.top..grid.bounds.bottom -> 0
-                    // A thin band on each side of the grid edge, so the last column stays usable.
+                    // A thin band inside the grid, so the last column stays usable, and everything
+                    // beyond it up to the screen edge, except the dock panel itself.
                     p.x <= grid.bounds.left + edgePx -> -1
-                    p.x in (grid.bounds.right - edgePx)..(grid.bounds.right + edgePx) -> 1
+                    p.x >= grid.bounds.right - edgePx && drag.dockBounds?.contains(p) != true -> 1
                     else -> 0
                 }
             }
