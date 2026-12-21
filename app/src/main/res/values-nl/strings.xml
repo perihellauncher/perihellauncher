@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Perihel Launcher</string>
+    <!-- Short name under the icon in the app drawer. -->
+    <string name="launcher_label">Perihel</string>
+    <string name="search_hint">Zoeken</string>
+    <string name="search_no_results">Geen apps gevonden</string>
+    <string name="open_app_drawer">App-lade openen</string>
+    <string name="dock">Dock</string>
+    <string name="show_drawer_button">Ladeknop in dock tonen</string>
+    <string name="hide_drawer_button">Ladeknop verbergen</string>
+    <string name="drop_to_remove">Sleep hierheen om te verwijderen</string>
+    <string name="remove_from_dock">Uit dock verwijderen</string>
+    <string name="shortcuts_need_default">Stel Perihel in als standaard startscherm-app om snelkoppelingen te zien</string>
+    <string name="shortcuts_unavailable">Snelkoppelingen zijn niet beschikbaar</string>
+    <string name="app_info">App-info</string>
+    <string name="uninstall">Verwijderen</string>
+    <string name="dock_full">Het dock is vol</string>
+    <string name="app_not_available">Deze app kan niet geopend worden</string>
+    <string name="work_app">%1$s (werk)</string>
+    <string name="alphabet_index">Naar letter springen</string>
+    <string name="settings_title">Perihel-instellingen</string>
+    <string name="settings_default_home">Standaard startscherm-app</string>
+    <string name="settings_default_yes">Perihel is je standaard startscherm-app</string>
+    <string name="settings_default_no">Perihel is nog niet je standaard startscherm-app. Tik om het in te stellen.</string>
+    <string name="settings_version">Versie %1$s</string>
+    <string name="settings_more_soon">Meer instellingen volgen in latere versies.</string>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Perihel Launcher</string>
+    <!-- Short name under the icon in the app drawer. -->
+    <string name="launcher_label">Perihel</string>
+    <string name="search_hint">Search</string>
+    <string name="search_no_results">No apps found</string>
+    <string name="open_app_drawer">Open app drawer</string>
+    <string name="dock">Dock</string>
+    <string name="show_drawer_button">Show app drawer button in dock</string>
+    <string name="hide_drawer_button">Hide app drawer button</string>
+    <string name="drop_to_remove">Drag here to remove</string>
+    <string name="remove_from_dock">Remove from dock</string>
+    <string name="shortcuts_need_default">Set Perihel as the default home app to see app shortcuts</string>
+    <string name="shortcuts_unavailable">App shortcuts are not available</string>
+    <string name="app_info">App info</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="dock_full">The dock is full</string>
+    <string name="app_not_available">This app can\'t be opened</string>
+    <string name="work_app">%1$s (work)</string>
+    <string name="alphabet_index">Jump to letter</string>
+    <string name="settings_title">Perihel settings</string>
+    <string name="settings_default_home">Default home app</string>
+    <string name="settings_default_yes">Perihel is your default home app</string>
+    <string name="settings_default_no">Perihel is not your default home app yet. Tap to choose it.</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_more_soon">More settings follow in later versions.</string>
+</resources>

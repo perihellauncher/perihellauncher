@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.perihellauncher.ui
+
+import android.text.format.DateFormat
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.perihellauncher.R
+import io.github.perihellauncher.data.LoadedApp
+import io.github.perihellauncher.ui.theme.OnWallpaper
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+
+/**
+ * The middle screen: clock and date at the top, the dock on the right and the
+ * search bar at the bottom. Kept empty on purpose.
+ */
+@Composable
+fun CenterScreen(
+    dockApps: List<LoadedApp>,
+    onLaunch: (LoadedApp) -> Unit,
+    dockActionsFor: (LoadedApp) -> List<IconAction>,
+    onOpenDrawer: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onSwipeDown: () -> Unit,
+    onClockClick: () -> Unit,
+    onDateClick: () -> Unit,
+    showDrawerButton: Boolean,
+    onSetDrawerButton: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val swipeThresholdPx = with(LocalDensity.current) { SWIPE_THRESHOLD.toPx() }
+    val haptics = LocalHapticFeedback.current
+    var menuAt by remember { mutableStateOf<DpOffset?>(null) }
+    val density = LocalDensity.current
+    Box(
+        modifier
+            .fillMaxSize()
+            .testTag("center_screen")
+            .pointerInput(Unit) {
+                var total = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { total = 0f },
+                    onVerticalDrag = { _, dy -> total += dy },
+                    onDragEnd = { if (total > swipeThresholdPx) onSwipeDown() },
+                )
+            }
+            // Long press on an empty spot: options for the screen itself.
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onLongPress = { at ->
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        menuAt = with(density) { DpOffset(at.x.toDp(), at.y.toDp()) }
+                    },
+                )
+            }
+            .systemBarsPadding(),
+    ) {
+        ClockAndDate(
+            onClockClick = onClockClick,
+            onDateClick = onDateClick,
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 24.dp, top = 32.dp),
+        )
+        SideDock(
+            apps = dockApps,
+            showDrawerButton = showDrawerButton,
+            onLaunch = onLaunch,
+            actionsFor = dockActionsFor,
+            onOpenDrawer = onOpenDrawer,
+            onRemoveDrawerButton = { onSetDrawerButton(false) },
+            modifier = Modifier.align(Alignment.CenterEnd),
+        )
+        Box(Modifier.offset(x = menuAt?.x ?: 0.dp, y = menuAt?.y ?: 0.dp)) {
+            DropdownMenu(expanded = menuAt != null, onDismissRequest = { menuAt = null }) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                if (showDrawerButton) R.string.hide_drawer_button else R.string.show_drawer_button,
+                            ),
+                        )
+                    },
+                    onClick = {
+                        menuAt = null
+                        onSetDrawerButton(!showDrawerButton)
+                    },
+                )
+            }
+        }
+        SearchBar(
+            onClick = onOpenSearch,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+        )
+    }
+}
+
+@Composable
+private fun ClockAndDate(onClockClick: () -> Unit, onDateClick: () -> Unit, modifier: Modifier = Modifier) {
+    val now = rememberMinuteTicker()
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    val is24h = DateFormat.is24HourFormat(context)
+    // In 12-hour mode the AM/PM marker is drawn small next to the digits.
+    val (time, marker) = remember(now, locale, is24h) {
+        val skeleton = if (is24h) "Hm" else "hm"
+        val digits = DateFormat.getBestDateTimePattern(locale, skeleton).replace(Regex("\\s*a\\s*"), "")
+        val clock = SimpleDateFormat(digits, locale).format(Date(now))
+        clock to (if (is24h) "" else SimpleDateFormat("a", locale).format(Date(now)))
+    }
+    val date = remember(now, locale) {
+        SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEEdMMM"), locale).format(Date(now))
+    }
+    Column(modifier) {
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            modifier = Modifier.testTag("clock").clickable(onClick = onClockClick),
+        ) {
+            Text(
+                text = time,
+                style = OnWallpaper.style(MaterialTheme.typography.displayLarge.copy(fontSize = 76.sp, fontWeight = FontWeight.Light)),
+            )
+            if (marker.isNotEmpty()) {
+                Text(
+                    text = marker,
+                    style = OnWallpaper.style(MaterialTheme.typography.titleLarge),
+                    modifier = Modifier.padding(start = 6.dp, bottom = 16.dp),
+                )
+            }
+        }
+        Text(
+            text = date,
+            style = OnWallpaper.style(MaterialTheme.typography.headlineSmall),
+            modifier = Modifier.testTag("date").clickable(onClick = onDateClick),
+        )
+    }
+}
+
+/** The current time, refreshed at the start of every minute. */
+@Composable
+private fun rememberMinuteTicker(): Long {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(MINUTE_MS - now % MINUTE_MS)
+        }
+    }
+    return now
+}
+
+@Composable
+private fun SearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.88f),
+        modifier = modifier.testTag("search_bar").clickable(onClick = onClick),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Start,
+            modifier = Modifier.height(56.dp).padding(horizontal = 20.dp),
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_search),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(Modifier.width(16.dp))
+            Text(
+                text = stringResource(R.string.search_hint),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private val SWIPE_THRESHOLD = 48.dp
+private const val MINUTE_MS = 60_000L

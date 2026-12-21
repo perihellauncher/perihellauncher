@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.perihellauncher.data
+
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.LauncherActivityInfo
+import android.content.pm.LauncherApps
+import android.os.Handler
+import android.os.Looper
+import android.os.Process
+import android.os.UserHandle
+import android.os.UserManager
+import android.util.DisplayMetrics
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
+import io.github.perihellauncher.core.AppEntry
+import io.github.perihellauncher.core.AppKey
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** An installed app with everything the UI needs to draw and open it. */
+data class LoadedApp(
+    val entry: AppEntry,
+    val component: ComponentName,
+    val user: UserHandle,
+    val icon: ImageBitmap,
+) {
+    val key: AppKey get() = entry.key
+    val label: String get() = entry.label
+}
+
+/**
+ * Keeps the list of launchable apps for every profile (personal and work) up to date,
+ * using the official LauncherApps API.
+ */
+class AppRepository(
+    context: Context,
+    private val scope: CoroutineScope,
+) {
+    private val appContext = context.applicationContext
+    private val launcherApps = appContext.getSystemService(LauncherApps::class.java)
+    private val userManager = appContext.getSystemService(UserManager::class.java)
+    private val iconSizePx = (ICON_SIZE_DP * appContext.resources.displayMetrics.density).toInt()
+
+    private val _apps = MutableStateFlow<List<LoadedApp>>(emptyList())
+    val apps: StateFlow<List<LoadedApp>> = _apps.asStateFlow()
+
+    private val _loaded = MutableStateFlow(false)
+
+    /** False until the first full load is done, so the UI can tell "empty" from "loading". */
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
+
+    private var reloadJob: Job? = null
+
+    private val packageCallback = object : LauncherApps.Callback() {
+        override fun onPackageRemoved(packageName: String, user: UserHandle) = requestReload()
+        override fun onPackageAdded(packageName: String, user: UserHandle) = requestReload()
+        override fun onPackageChanged(packageName: String, user: UserHandle) = requestReload()
+        override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) =
+            requestReload()
+
+        override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) =
+            requestReload()
+
+        override fun onPackagesSuspended(packageNames: Array<out String>, user: UserHandle) = requestReload()
+        override fun onPackagesUnsuspended(packageNames: Array<out String>, user: UserHandle) = requestReload()
+    }
+
+    /** Work profile added, removed, paused or resumed, or the language changed. */
+    private val systemReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = requestReload()
+    }
+
+    fun start() {
+        launcherApps.registerCallback(packageCallback, Handler(Looper.getMainLooper()))
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_MANAGED_PROFILE_ADDED)
+            addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED)
+            addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
+            addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
+            addAction(Intent.ACTION_LOCALE_CHANGED)
+        }
+        appContext.registerReceiver(systemReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        requestReload(debounce = false)
+    }
+
+    fun stop() {
+        launcherApps.unregisterCallback(packageCallback)
+        appContext.unregisterReceiver(systemReceiver)
+        reloadJob?.cancel()
+    }
+
+    /** Several package events often arrive together; wait a moment and load once. */
+    fun requestReload(debounce: Boolean = true) {
+        reloadJob?.cancel()
+        reloadJob = scope.launch {
+            if (debounce) delay(RELOAD_DEBOUNCE_MS)
+            _apps.value = loadAll()
+            _loaded.value = true
+        }
+    }
+
+    fun userFor(key: AppKey): UserHandle? = userManager.getUserForSerialNumber(key.userSerial)
+
+    private suspend fun loadAll(): List<LoadedApp> = withContext(Dispatchers.IO) {
+        val me = Process.myUserHandle()
+        userManager.userProfiles.flatMap { user ->
+            val serial = userManager.getSerialNumberForUser(user)
+            // Perihel itself is listed too: its icon opens the settings.
+            launcherApps.getActivityList(null, user)
+                .map { load(it, serial, isWork = user != me) }
+        }
+    }
+
+    private fun load(info: LauncherActivityInfo, serial: Long, isWork: Boolean): LoadedApp {
+        val component = info.componentName
+        val key = AppKey(component.packageName, component.className, serial)
+        // getBadgedIcon adds the briefcase to work-profile apps.
+        val drawable = info.getBadgedIcon(DisplayMetrics.DENSITY_XXXHIGH)
+        return LoadedApp(
+            entry = AppEntry(key, info.label.toString(), isWork),
+            component = component,
+            user = info.user,
+            icon = drawable.toBitmap(iconSizePx, iconSizePx).asImageBitmap(),
+        )
+    }
+
+    private companion object {
+        const val ICON_SIZE_DP = 56
+        const val RELOAD_DEBOUNCE_MS = 300L
+    }
+}
