@@ -24,7 +24,7 @@ sealed interface DrawerItem {
 /** A letter header with the items under it. */
 data class ItemSection(val letter: String, val items: List<DrawerItem>)
 
-enum class TabKind { OWN, UNSORTED, ALL }
+enum class TabKind { OWN, WORK, UNSORTED, ALL }
 
 /** One tab as the drawer shows it. [name] is null for the built-in tabs. */
 data class TabContent(
@@ -40,7 +40,9 @@ data class TabContent(
 object DrawerTabs {
     /**
      * [apps] are the installed apps with the user's names already applied.
-     * Order: own tabs, then "Unsorted", then "All apps". Hidden apps are left out.
+     * Order: own tabs, then "Work", then "Unsorted", then "All apps". Hidden apps are left out.
+     * "Work" appears by itself when there are work-profile apps; like "Unsorted" it only
+     * holds the apps that are in none of the own tabs, and those apps then leave "Unsorted".
      * When no tab would be left, everything is shown in a single "All apps" tab.
      */
     fun build(
@@ -58,8 +60,12 @@ object DrawerTabs {
             val members = tab.apps.mapNotNull { byKey[it] }
             result += TabContent(tab.id, TabKind.OWN, tab.name, sections(tab.id, members, config))
         }
+        val work = visible.filter { it.isWorkProfile && it.key !in inOwnTab }
+        if (work.isNotEmpty()) {
+            result += TabContent(DrawerConfig.WORK, TabKind.WORK, null, sections(DrawerConfig.WORK, work, config))
+        }
         if (showUnsorted) {
-            val members = visible.filter { it.key !in inOwnTab }
+            val members = visible.filter { it.key !in inOwnTab && !it.isWorkProfile }
             result += TabContent(DrawerConfig.UNSORTED, TabKind.UNSORTED, null, sections(DrawerConfig.UNSORTED, members, config))
         }
         if (showAll || result.isEmpty()) {

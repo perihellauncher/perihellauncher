@@ -35,6 +35,8 @@ data class LoadedApp(
     val component: ComponentName,
     val user: UserHandle,
     val icon: ImageBitmap,
+    /** True while the work profile this app belongs to is paused. */
+    val paused: Boolean = false,
 ) {
     val key: AppKey get() = entry.key
     val label: String get() = entry.label
@@ -117,9 +119,10 @@ class AppRepository(
         val me = Process.myUserHandle()
         userManager.userProfiles.flatMap { user ->
             val serial = userManager.getSerialNumberForUser(user)
+            val paused = user != me && userManager.isQuietModeEnabled(user)
             // Perihel itself is listed too: its icon opens the settings.
             launcherApps.getActivityList(null, user)
-                .map { load(it, serial, isWork = user != me) }
+                .map { load(it, serial, isWork = user != me).copy(paused = paused) }
         }
     }
 

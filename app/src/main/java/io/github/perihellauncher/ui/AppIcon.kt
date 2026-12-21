@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
@@ -89,7 +88,7 @@ fun AppIcon(
                 )
                 .padding(vertical = 6.dp),
         ) {
-            Image(bitmap = app.icon, contentDescription = null, modifier = Modifier.size(iconSize))
+            AppIconImage(app, iconSize)
             if (showLabel) {
                 Spacer(Modifier.height(6.dp))
                 Text(

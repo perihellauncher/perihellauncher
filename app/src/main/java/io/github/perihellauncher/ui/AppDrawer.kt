@@ -133,6 +133,7 @@ fun AppDrawer(
 @Composable
 fun tabTitle(tab: UiTab): String = when (tab.kind) {
     TabKind.OWN -> tab.name.orEmpty()
+    TabKind.WORK -> stringResource(R.string.tab_work)
     TabKind.UNSORTED -> stringResource(R.string.tab_unsorted)
     TabKind.ALL -> stringResource(R.string.tab_all)
 }

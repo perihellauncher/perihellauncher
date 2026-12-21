@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.LauncherApps
 import android.graphics.Rect
 import android.net.Uri
+import android.os.UserManager
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.provider.Settings
@@ -27,6 +28,16 @@ object SystemActions {
         // Perihel's own icon opens its settings.
         if (app.component.packageName == context.packageName && !app.entry.isWorkProfile) {
             context.startActivity(SettingsActivity.intent(context))
+            return
+        }
+        if (app.paused) {
+            // A paused work profile: ask Android to turn work apps back on (it asks the user).
+            try {
+                context.getSystemService(UserManager::class.java).requestQuietModeEnabled(false, app.user)
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Cannot resume work profile", e)
+                Toast.makeText(context, R.string.work_paused, Toast.LENGTH_SHORT).show()
+            }
             return
         }
         try {
@@ -53,6 +64,34 @@ object SystemActions {
             .putExtra(Intent.EXTRA_USER, app.user)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startSafely(context, intent)
+    }
+
+    /** The contact's page in the contacts app. */
+    fun openContact(context: Context, contactUri: Uri) {
+        startSafely(context, Intent(Intent.ACTION_VIEW, contactUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** Opens the phone app with [number] filled in; one more tap calls. */
+    fun dial(context: Context, number: String) {
+        startSafely(context, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** Opens the conversation with [number] in the messaging app. */
+    fun message(context: Context, number: String) {
+        startSafely(context, Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** The system screen where notification access for Perihel is allowed. */
+    fun openNotificationAccess(context: Context) {
+        val component = android.content.ComponentName(context, BadgeService::class.java)
+        val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+            .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component.flattenToString())
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(detail)
+        } catch (e: ActivityNotFoundException) {
+            startSafely(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
     }
 
     fun openAlarms(context: Context) {

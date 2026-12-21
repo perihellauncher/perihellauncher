@@ -5,6 +5,10 @@
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <!-- "Uninstall" in the long-press menu asks the system to remove an app. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Favourite contacts on the left page and contacts in the search, only after the user allows it. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Text messages in the search, only when the user turns that on and allows it. -->
+    <uses-permission android:name="android.permission.READ_SMS" />
 
     <!-- A launcher needs to see every launchable app; this is the documented exception. -->
     <queries>
@@ -29,6 +33,10 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="vnd.android.cursor.dir/contact" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="vnd.android.cursor.item/contact" />
         </intent>
     </queries>
 
@@ -71,5 +79,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Counts notifications per app for the badges, once the user allows notification access. -->
+        <service
+            android:name=".system.BadgeService"
+            android:exported="true"
+            android:label="@string/badge_service_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

@@ -41,9 +41,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.R
+import io.github.perihellauncher.data.Contact
 import io.github.perihellauncher.data.LoadedApp
+import io.github.perihellauncher.data.MessageHit
 import io.github.perihellauncher.ui.theme.OnWallpaper
 
 /**
@@ -55,8 +58,13 @@ import io.github.perihellauncher.ui.theme.OnWallpaper
 fun SearchOverlay(
     query: String,
     results: List<LoadedApp>,
+    contacts: List<Contact>,
+    messages: List<MessageHit>,
     onQueryChange: (String) -> Unit,
     onLaunch: (LoadedApp) -> Unit,
+    onOpenContact: (Contact) -> Unit,
+    onCall: (Contact) -> Unit,
+    onMessage: (number: String) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -79,7 +87,7 @@ fun SearchOverlay(
             .imePadding(),
     ) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
-            if (query.isNotBlank() && results.isEmpty()) {
+            if (query.isNotBlank() && results.isEmpty() && contacts.isEmpty() && messages.isEmpty()) {
                 Text(
                     text = stringResource(R.string.search_no_results),
                     style = OnWallpaper.style(MaterialTheme.typography.bodyLarge),
@@ -90,9 +98,24 @@ fun SearchOverlay(
                 reverseLayout = true,
                 modifier = Modifier.weight(1f, fill = false).testTag("search_results"),
             ) {
+                // Reversed: the first item sits at the bottom, next to the field, and a header
+                // comes after the items it stands above.
                 items(results, key = { it.key.serialize() }) { app ->
                     SearchResultRow(app = app, onClick = { onLaunch(app) }, onDragStarted = { keyboard?.hide() })
                 }
+                val others = contacts.isNotEmpty() || messages.isNotEmpty()
+                if (others && results.isNotEmpty()) item(key = "h_apps") { ResultHeader(stringResource(R.string.search_apps)) }
+                items(contacts, key = { "c" + it.id }) { contact ->
+                    ContactRow(
+                        contact = contact,
+                        onOpen = { onOpenContact(contact) },
+                        onCall = { onCall(contact) },
+                        onMessage = { contact.number?.let(onMessage) },
+                    )
+                }
+                if (contacts.isNotEmpty()) item(key = "h_contacts") { ResultHeader(stringResource(R.string.search_contacts)) }
+                items(messages, key = { "m" + it.id }) { hit -> MessageRow(hit, onClick = { onMessage(hit.address) }) }
+                if (messages.isNotEmpty()) item(key = "h_messages") { ResultHeader(stringResource(R.string.search_messages)) }
             }
             TextField(
                 value = query,
@@ -133,11 +156,46 @@ private fun SearchResultRow(app: LoadedApp, onClick: () -> Unit, onDragStarted: 
             .appDrag(app = app, source = DragSource.SEARCH, onDragStarted = onDragStarted)
             .padding(horizontal = 24.dp, vertical = 8.dp),
     ) {
-        Image(bitmap = app.icon, contentDescription = null, modifier = Modifier.size(44.dp))
+        AppIconImage(app, 44.dp)
         Spacer(Modifier.width(16.dp))
         Text(
             text = if (app.entry.isWorkProfile) stringResource(R.string.work_app, app.label) else app.label,
             style = OnWallpaper.style(MaterialTheme.typography.titleMedium),
+        )
+    }
+}
+
+@Composable
+private fun ResultHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 4.dp),
+    )
+}
+
+/** A text message that matched: who it is with, and the text. Tap opens the conversation. */
+@Composable
+private fun MessageRow(hit: MessageHit, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .combinedClickable(onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 8.dp)
+            .testTag("message_row"),
+    ) {
+        Text(
+            text = hit.name ?: hit.address,
+            style = OnWallpaper.style(MaterialTheme.typography.titleSmall),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = hit.body,
+            style = OnWallpaper.style(MaterialTheme.typography.bodyMedium),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

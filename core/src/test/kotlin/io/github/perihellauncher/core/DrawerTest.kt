@@ -40,6 +40,26 @@ class DrawerTabsTest {
     }
 
     @Test
+    fun workAppsGetTheirOwnTabUntilSortedIntoAnother() {
+        val workMail = AppEntry(AppKey("mail", "mail.Main", 10), "Mail", isWorkProfile = true)
+        val workDocs = AppEntry(AppKey("docs", "docs.Main", 10), "Docs", isWorkProfile = true)
+        val apps = all + workMail + workDocs
+        val config = DrawerConfig().withTabAdded("office", "Office").withAppTabs(workDocs.key, setOf("office"))
+        val tabs = DrawerTabs.build(config, apps, showUnsorted = true, showAll = true)
+        assertEquals(listOf("office", DrawerConfig.WORK, DrawerConfig.UNSORTED, DrawerConfig.ALL), tabs.map { it.id })
+        assertEquals(listOf("Docs"), config.labels(tabs[0]))
+        assertEquals(listOf("Mail"), config.labels(tabs[1]))
+        assertEquals(listOf("Chrome", "Gmail", "Maps", "Zoom"), config.labels(tabs[2]))
+        assertEquals(6, config.labels(tabs[3]).size)
+    }
+
+    @Test
+    fun noWorkTabWithoutWorkApps() {
+        val tabs = DrawerTabs.build(DrawerConfig(), all, showUnsorted = true, showAll = false)
+        assertTrue(tabs.none { it.kind == TabKind.WORK })
+    }
+
+    @Test
     fun noTabsLeftFallsBackToAll() {
         val tabs = DrawerTabs.build(DrawerConfig(), all, showUnsorted = false, showAll = false)
         assertEquals(listOf(DrawerConfig.ALL), tabs.map { it.id })
