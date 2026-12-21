@@ -2,19 +2,40 @@
 
 An open-source Android launcher with a tabbed app drawer and a dock on the side of the screen.
 
-> Status: early development (0.1). Not ready for daily use yet.
+> Status: beta (0.2). Usable, but expect changes between versions.
 
-## Features in 0.1
+## Features
 
 - A calm middle screen: clock, date, a search bar at the bottom and nothing else.
-- A vertical dock against the right edge with up to 9 apps and a button that opens the app drawer.
+- A vertical dock against the right edge with up to 9 apps. Drag apps onto it from the drawer, a folder or the search results; long-press a dock icon for its menu. The app drawer button can be hidden.
 - An app drawer to the right of the middle screen: an A-Z list with letter headers and an alphabet bar.
+- **Tabs in the drawer:** make your own tabs, plus the built-in "Unsorted" (apps in none of your tabs) and "All apps" tabs. An app can be in several tabs. Swipe or tap the tab bar to switch; the drawer opens on the first tab or the one you used last.
+- **Folders in the drawer:** drop an app on another app to make a folder; drag apps in and out.
+- **Rename and hide apps:** the pencil in an app's menu renames it and picks its tabs; hidden apps are left out of the drawer and search.
+- Long-press menu with app info, uninstall and the app's own shortcuts.
 - Offline search through your apps. Accents and case are ignored, and initials work ("gm" finds Google Maps).
 - Work profile apps, marked with the briefcase badge.
 - Swipe down on the middle screen to open the notifications.
+- Settings behind the Perihel icon in the drawer.
 - English and Dutch.
 
-See the design document for what comes next: tabs in the drawer, desktops, a page with your most used apps and contacts, themes and more.
+## Roadmap
+
+| Version | Content |
+|---|---|
+| 0.1 ✓ | Middle screen with clock, dock on the right, A-Z drawer, app search, notifications swipe |
+| 0.2 ✓ | Drawer tabs (own, Unsorted, All apps), folders in the drawer, hide and rename apps |
+| 0.3 | Desktops below the middle screen: several pages, adjustable grid, drag and drop, folders |
+| 0.4 | Left page with most used apps and favourite contacts, search in contacts and SMS, notification dots, work profile tab |
+| 0.5 | All theme options (Material You or own colour, light/dark, transparency, blur), extra dock pages, dock on the left, automatic tabs, optional AI sorting, backup and restore |
+| 0.6 | Polish, translations checked, ready for F-Droid |
+| 0.7 | Widgets (also the clock), icon packs, Samsung Secure Folder |
+
+The order can still change.
+
+## Releases
+
+Signed APKs are on the [Releases](../../releases) page. Versions before 1.0 are published as pre-release (beta). Debug builds from the Actions tab are called "Perihel-debug" and install next to a release, so both can be on one phone.
 
 ## Building
 
@@ -29,7 +50,7 @@ The APK ends up in `app/build/outputs/apk/debug/`. Every push to GitHub also bui
 Tests:
 
 ```
-./gradlew :core:test                      # logic: sorting, search, dock
+./gradlew :core:test                      # logic: sorting, search, dock, tabs, folders
 ./gradlew connectedDebugAndroidTest       # on an emulator or phone
 ```
 
