@@ -34,7 +34,8 @@ An open-source Android launcher with a tabbed app drawer and a dock on the side 
 | 0.4 ✓ | Left page with most used apps and favourite contacts, search in contacts and SMS, notification dots, work profile tab |
 | 0.5 | All theme options (Material You or own colour, light/dark, transparency, blur), extra dock pages, dock on the left, automatic tabs, optional AI sorting, backup and restore |
 | 0.6 | Polish, translations checked, ready for F-Droid |
-| 0.7 | Widgets (also the clock), icon packs, Samsung Secure Folder |
+| 0.7 | Icon packs, Samsung Secure Folder |
+| 0.8 | Widgets (also the clock), with an optional confirmation lock per widget: the first tap asks for a confirmation (hold or swipe) before it reaches the widget, for switches you don't want to hit by accident, such as a garage door |
 
 The order can still change.
 
