@@ -53,12 +53,14 @@ fun AppIcon(
     dragSource: DragSource? = null,
     highlighted: Boolean = false,
     plainLabel: Boolean = false,
+    itemId: String? = null,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val drag = LocalDragController.current
     val haptics = LocalHapticFeedback.current
     val description = if (app.entry.isWorkProfile) stringResource(R.string.work_app, app.label) else app.label
-    val beingDragged = drag != null && drag.app?.key == app.key && drag.source == dragSource
+    val beingDragged = drag != null && drag.app?.key == app.key && drag.source == dragSource &&
+        (itemId == null || drag.itemId == itemId)
 
     Box(modifier) {
         Column(
@@ -83,6 +85,7 @@ fun AppIcon(
                     source = dragSource,
                     onLongPress = { menuOpen = true },
                     onDragStarted = { menuOpen = false },
+                    itemId = itemId,
                 )
                 .padding(vertical = 6.dp),
         ) {

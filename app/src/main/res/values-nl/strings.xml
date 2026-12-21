@@ -65,4 +65,16 @@
     <string name="tab_apps_title">Apps in %1$s</string>
     <string name="tab_app_count">Apps: %1$d</string>
     <string name="filter_apps">Apps filteren</string>
+    <string name="desktop">Desktop</string>
+    <string name="add_page">Pagina toevoegen</string>
+    <string name="remove_page">Pagina verwijderen</string>
+    <string name="remove_page_confirm">Deze pagina en haar iconen verwijderen? De apps blijven geïnstalleerd.</string>
+    <string name="settings">Instellingen</string>
+    <string name="remove_from_desktop">Van desktop verwijderen</string>
+    <string name="settings_desktops">Desktops</string>
+    <string name="settings_columns">Kolommen</string>
+    <string name="settings_rows">Rijen</string>
+    <string name="decrease">Minder</string>
+    <string name="increase">Meer</string>
+    <string name="page_indicator">Pagina %1$d van %2$d</string>
 </resources>

@@ -2,6 +2,16 @@
 package io.github.perihellauncher.ui
 
 import android.widget.Toast
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import io.github.perihellauncher.settings.SettingsActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -99,9 +109,31 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
     var editing by remember { mutableStateOf<LoadedApp?>(null) }
     var renamingFolder by remember { mutableStateOf<DrawerFolder?>(null) }
 
+    // The desktops slide up from below the middle screen: 0 = closed, 1 = open.
+    val desktop by viewModel.desktop.collectAsStateWithLifecycle()
+    val currentDesktop by rememberUpdatedState(desktop)
+    val desktopProgress = remember { Animatable(0f) }
+    val desktopVisible = desktopProgress.value > 0f || desktopProgress.isRunning
+    var desktopFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var renamingDesktopFolder by remember { mutableStateOf<UiDesktopItem.Folder?>(null) }
+    var confirmRemovePage by remember { mutableStateOf<Int?>(null) }
+    var showNewPage by remember { mutableStateOf(false) }
+    var rootSize by remember { mutableStateOf(IntSize.Zero) }
+
     val dockFull = stringResource(R.string.dock_full)
     val hoverMarginPx = with(LocalDensity.current) { 24.dp.toPx() }
     val currentDock by rememberUpdatedState(dock)
+
+    fun isDesktopOpen() = desktopProgress.value > 0.99f
+
+    fun desktopItem(id: String?): UiDesktopItem? =
+        id?.let { wanted -> currentDesktop.pages.asSequence().flatten().firstOrNull { it.id == wanted } }
+
+    // While dragging, an extra empty page waits after the last one: dropping there adds a page.
+    val draggingForPages = remember { mutableStateOf(false) }
+    val desktopPager = rememberPagerState(initialPage = 0) {
+        currentDesktop.pages.size + if (draggingForPages.value) 1 else 0
+    }
 
     val drag = remember {
         DragController(
@@ -113,15 +145,33 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                 }
                 val app = d.app
                 val target = d.hoverTarget
+                val desktopOpen = isDesktopOpen()
+                val movedItem = if (d.source == DragSource.DESKTOP) desktopItem(d.itemId) else null
+                // On the desktops the grid comes right up to the dock, so only the dock itself counts there.
+                val overDock = if (desktopOpen) d.dockBounds?.contains(d.position) == true else d.isOverDock(hoverMarginPx)
+                val cell = if (desktopOpen) d.desktopCell() else null
+                val grid = d.desktopGrid
                 when {
                     app == null -> Unit
-                    pager.currentPage == Page.CENTER && d.isOverDock(hoverMarginPx) -> {
+                    pager.currentPage == Page.CENTER && overDock && movedItem !is UiDesktopItem.Folder -> {
                         val index = d.dockIndex(currentDock.map { it.key })
                         if (!viewModel.dropOnDock(app, index)) {
                             Toast.makeText(context, dockFull, Toast.LENGTH_SHORT).show()
+                        } else if (movedItem != null) {
+                            // A desktop icon moved to the dock leaves the desktop.
+                            viewModel.removeFromDesktop(movedItem.id)
                         }
                     }
                     d.source == DragSource.DOCK && d.isOverRemove() -> viewModel.removeFromDock(app)
+                    d.source == DragSource.DESKTOP && d.isOverRemove() -> d.itemId?.let { viewModel.removeFromDesktop(it) }
+                    desktopOpen && cell != null && grid != null -> {
+                        val id = d.itemId
+                        if (d.source == DragSource.DESKTOP && id != null) {
+                            viewModel.moveOnDesktop(id, grid.page, cell)
+                        } else {
+                            viewModel.dropOnDesktop(grid.page, cell, app.key)
+                        }
+                    }
                     pager.currentPage == Page.DRAWER && target != null -> {
                         val folderId = target.folderId
                         val onApp = target.app
@@ -145,9 +195,22 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
         viewModel.searchQuery.value = ""
     }
 
+    fun openDesktop() {
+        scope.launch { desktopProgress.animateTo(1f) }
+    }
+
+    fun closeDesktop() {
+        desktopFolderId = null
+        scope.launch {
+            desktopProgress.animateTo(0f)
+            viewModel.cleanDesktopPages()
+        }
+    }
+
     fun goToCenter(animate: Boolean) {
         closeSearch()
         openFolderId = null
+        if (desktopVisible) closeDesktop()
         scope.launch { if (animate) pager.animateScrollToPage(Page.CENTER) else pager.scrollToPage(Page.CENTER) }
     }
 
@@ -155,6 +218,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
         SystemActions.launch(context, app)
         closeSearch()
         openFolderId = null
+        desktopFolderId = null
     }
 
     LaunchedEffect(homePressed) { homePressed.collect { goToCenter(animate = true) } }
@@ -194,11 +258,30 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
             pager.animateScrollToPage(Page.CENTER)
         }
     }
+    // Holding it on the Desktop button opens the desktops.
+    val overToDesktop = drag.isDragging && drag.isOverToDesktop()
+    LaunchedEffect(overToDesktop) {
+        if (overToDesktop) {
+            delay(TO_DOCK_DELAY_MS)
+            this.launch { pager.animateScrollToPage(Page.CENTER) }
+            desktopProgress.animateTo(1f)
+        }
+    }
+    LaunchedEffect(drag.isDragging) { draggingForPages.value = drag.isDragging }
+    // A page added from the menu is shown right away.
+    LaunchedEffect(desktop.pages.size) {
+        if (showNewPage) {
+            desktopPager.animateScrollToPage(desktop.pages.lastIndex)
+            showNewPage = false
+        }
+    }
 
     // A launcher never closes on back; handlers declared later take priority.
     BackHandler(enabled = true) { }
     BackHandler(enabled = pager.currentPage != Page.CENTER) { goToCenter(animate = true) }
+    BackHandler(enabled = desktopVisible) { closeDesktop() }
     BackHandler(enabled = openFolderId != null) { openFolderId = null }
+    BackHandler(enabled = desktopFolderId != null) { desktopFolderId = null }
     BackHandler(enabled = searchOpen) { closeSearch() }
 
     val removeFromDock = stringResource(R.string.remove_from_dock)
@@ -230,25 +313,55 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
         )
     }
 
+    val removeFromDesktop = stringResource(R.string.remove_from_desktop)
+    val addPage = stringResource(R.string.add_page)
+    val removePage = stringResource(R.string.remove_page)
+    val settings = stringResource(R.string.settings)
+    val desktopAppActions: (UiDesktopItem.App) -> List<IconAction> = { item ->
+        listOf(
+            IconAction(edit, R.drawable.ic_edit) { editing = item.app },
+            IconAction(appInfo, R.drawable.ic_info) { SystemActions.openAppInfo(context, item.app) },
+            IconAction(removeFromDesktop, R.drawable.ic_close) { viewModel.removeFromDesktop(item.id) },
+        )
+    }
+    val desktopFolderActions: (UiDesktopItem.Folder) -> List<IconAction> = { folder ->
+        listOf(
+            IconAction(renameFolder, R.drawable.ic_edit) { renamingDesktopFolder = folder },
+            IconAction(removeFolder, R.drawable.ic_close) { viewModel.dissolveDesktopFolder(folder.id) },
+        )
+    }
+    val emptySpotActions: (Int) -> List<IconAction> = { page ->
+        listOf(
+            IconAction(addPage, R.drawable.ic_add) {
+                showNewPage = true
+                viewModel.addDesktopPage()
+            },
+            IconAction(removePage, R.drawable.ic_delete) {
+                if (currentDesktop.pages.getOrNull(page).isNullOrEmpty()) viewModel.removeDesktopPage(page) else confirmRemovePage = page
+            },
+            IconAction(settings, R.drawable.ic_settings) { context.startActivity(SettingsActivity.intent(context)) },
+        )
+    }
+
     CompositionLocalProvider(LocalDragController provides drag) {
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().onSizeChanged { rootSize = it }) {
             HorizontalPager(
                 state = pager,
                 // Keep the drawer composed while on the middle screen, so opening it never
                 // starts from an empty or half-drawn state.
                 beyondViewportPageCount = 1,
-                // No page swiping while an icon is being dragged.
-                userScrollEnabled = !drag.isDragging,
-                modifier = Modifier.fillMaxSize().testTag("pager"),
+                // No page swiping while an icon is being dragged or the desktops are open.
+                userScrollEnabled = !drag.isDragging && !desktopVisible,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .offset { IntOffset(0, (-desktopProgress.value * rootSize.height).roundToInt()) }
+                    .testTag("pager"),
             ) { page ->
                 when (page) {
                     Page.CENTER -> CenterScreen(
-                        dockApps = dock,
-                        onLaunch = ::launch,
-                        dockActionsFor = dockActions,
-                        onOpenDrawer = { scope.launch { pager.animateScrollToPage(Page.DRAWER) } },
                         onOpenSearch = { searchOpen = true },
                         onSwipeDown = { SystemActions.expandNotifications(context) },
+                        onSwipeUp = ::openDesktop,
                         onClockClick = { SystemActions.openAlarms(context) },
                         onDateClick = { SystemActions.openCalendar(context) },
                         showDrawerButton = showDrawerButton,
@@ -266,13 +379,71 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                 }
             }
 
+            if (desktopVisible) {
+                DesktopScreen(
+                    desktop = desktop,
+                    pagerState = desktopPager,
+                    onLaunch = ::launch,
+                    appActions = desktopAppActions,
+                    folderActions = desktopFolderActions,
+                    onOpenFolder = { desktopFolderId = it.id },
+                    onClose = ::closeDesktop,
+                    emptySpotActions = emptySpotActions,
+                    modifier = Modifier.offset {
+                        IntOffset(0, ((1f - desktopProgress.value) * rootSize.height).roundToInt())
+                    },
+                )
+            }
+
+            // The dock: on the middle screen and the desktops, sliding away with the middle screen.
+            SideDock(
+                apps = dock,
+                showDrawerButton = showDrawerButton,
+                onLaunch = ::launch,
+                actionsFor = dockActions,
+                onOpenDrawer = {
+                    if (desktopVisible) closeDesktop()
+                    scope.launch { pager.animateScrollToPage(Page.DRAWER) }
+                },
+                onRemoveDrawerButton = { viewModel.setDrawerButton(false) },
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .offset {
+                        val shift = pager.currentPage + pager.currentPageOffsetFraction
+                        IntOffset((-shift * rootSize.width).roundToInt(), 0)
+                    }
+                    .systemBarsPadding(),
+            )
+
+            val desktopFolder = desktopItem(desktopFolderId) as? UiDesktopItem.Folder
+            if (desktopFolder != null) {
+                FolderOverlay(
+                    name = desktopFolder.name,
+                    apps = desktopFolder.apps,
+                    onDismiss = { desktopFolderId = null },
+                    onLaunch = ::launch,
+                    actionsFor = { app ->
+                        listOf(
+                            IconAction(edit, R.drawable.ic_edit) { editing = app },
+                            IconAction(removeFromFolder, R.drawable.ic_close) {
+                                viewModel.removeFromDesktopFolder(desktopFolder.id, app.key)
+                            },
+                            IconAction(appInfo, R.drawable.ic_info) { SystemActions.openAppInfo(context, app) },
+                        )
+                    },
+                    onRename = { renamingDesktopFolder = desktopFolder },
+                    dragSource = null,
+                )
+            }
+
             val openFolder = openFolderId?.let { id ->
                 tabs.asSequence().flatMap { it.sections }.flatMap { it.items }
                     .filterIsInstance<UiItem.Folder>().firstOrNull { it.folder.id == id }
             }
             if (openFolder != null) {
                 FolderOverlay(
-                    folder = openFolder,
+                    name = openFolder.folder.name,
+                    apps = openFolder.apps,
                     onDismiss = { openFolderId = null },
                     onLaunch = ::launch,
                     actionsFor = { app ->
@@ -290,10 +461,34 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
             }
 
             val fromDrawer = drag.source == DragSource.DRAWER || drag.source == DragSource.FOLDER
-            if (drag.isDragging && fromDrawer && pager.currentPage == Page.DRAWER) {
-                ToDockTarget(drag, Modifier.align(Alignment.CenterStart))
+            val showToDock = drag.isDragging && fromDrawer && pager.currentPage == Page.DRAWER
+            val showToDesktop = drag.isDragging && (fromDrawer || drag.source == DragSource.SEARCH) && !desktopVisible
+            if (showToDock || showToDesktop) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.align(Alignment.CenterStart),
+                ) {
+                    if (showToDock) {
+                        EdgeButton(
+                            label = stringResource(R.string.dock),
+                            icon = R.drawable.ic_arrow_back,
+                            hovered = drag.isOverToDock(),
+                            onBounds = { drag.toDockBounds = it },
+                            modifier = Modifier.testTag("to_dock_target"),
+                        )
+                    }
+                    if (showToDesktop) {
+                        EdgeButton(
+                            label = stringResource(R.string.desktop),
+                            icon = R.drawable.ic_desktop,
+                            hovered = drag.isOverToDesktop(),
+                            onBounds = { drag.toDesktopBounds = it },
+                            modifier = Modifier.testTag("to_desktop_target"),
+                        )
+                    }
+                }
             }
-            if (drag.isDragging && drag.source == DragSource.DOCK) {
+            if (drag.isDragging && (drag.source == DragSource.DOCK || drag.source == DragSource.DESKTOP)) {
                 RemoveTarget(drag, Modifier.align(Alignment.TopCenter))
             }
             DraggedIcon(drag)
@@ -318,6 +513,28 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                 onDismiss = { editing = null },
             )
         }
+        renamingDesktopFolder?.let { folder ->
+            NameDialog(
+                title = renameFolder,
+                initial = folder.name,
+                onConfirm = { viewModel.renameDesktopFolder(folder.id, it) },
+                onDismiss = { renamingDesktopFolder = null },
+            )
+        }
+        confirmRemovePage?.let { page ->
+            AlertDialog(
+                onDismissRequest = { confirmRemovePage = null },
+                title = { Text(removePage) },
+                text = { Text(stringResource(R.string.remove_page_confirm)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        viewModel.removeDesktopPage(page)
+                        confirmRemovePage = null
+                    }) { Text(stringResource(R.string.delete)) }
+                },
+                dismissButton = { TextButton(onClick = { confirmRemovePage = null }) { Text(stringResource(R.string.cancel)) } },
+            )
+        }
         renamingFolder?.let { folder ->
             NameDialog(
                 title = renameFolder,
@@ -329,17 +546,20 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
     }
 }
 
-/** The button at the drawer's left edge: hold a dragged app on it to go to the dock. */
+/** A button at the left edge while dragging: hold the app on it to go to the dock or the desktops. */
 @Composable
-private fun ToDockTarget(drag: DragController, modifier: Modifier = Modifier) {
-    val hovered = drag.isOverToDock()
+private fun EdgeButton(
+    label: String,
+    @DrawableRes icon: Int,
+    hovered: Boolean,
+    onBounds: (Rect) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Surface(
         shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
         color = if (hovered) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
         // Only the visible button counts, so the first drawer column stays free for folders.
-        modifier = modifier
-            .onGloballyPositioned { drag.toDockBounds = it.boundsInRoot() }
-            .testTag("to_dock_target"),
+        modifier = modifier.onGloballyPositioned { onBounds(it.boundsInRoot()) },
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -347,13 +567,13 @@ private fun ToDockTarget(drag: DragController, modifier: Modifier = Modifier) {
         ) {
             val tint = if (hovered) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
             Image(
-                painter = painterResource(R.drawable.ic_arrow_back),
+                painter = painterResource(icon),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(tint),
                 modifier = Modifier.size(22.dp),
             )
             Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.dock), color = tint, style = MaterialTheme.typography.labelSmall)
+            Text(label, color = tint, style = MaterialTheme.typography.labelSmall)
         }
     }
 }

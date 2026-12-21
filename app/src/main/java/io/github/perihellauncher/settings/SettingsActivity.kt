@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -58,6 +59,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.perihellauncher.MainActivity
 import io.github.perihellauncher.R
 import io.github.perihellauncher.core.AppSearch
+import io.github.perihellauncher.core.DesktopLayout
 import io.github.perihellauncher.core.DrawerTab
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.system.SystemActions
@@ -150,6 +152,7 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
     val showUnsorted by viewModel.showUnsorted.collectAsStateWithLifecycle()
     val showAll by viewModel.showAll.collectAsStateWithLifecycle()
     val openOnLast by viewModel.openOnLastTab.collectAsStateWithLifecycle()
+    val grid by viewModel.desktopGrid.collectAsStateWithLifecycle()
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 16.dp)) {
         item {
@@ -218,6 +221,25 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
                 onClick = onOpenHidden,
                 chevron = true,
                 modifier = Modifier.testTag("setting_hidden"),
+            )
+        }
+        item { SectionHeader(stringResource(R.string.settings_desktops)) }
+        item {
+            StepperRow(
+                title = stringResource(R.string.settings_columns),
+                value = grid.first,
+                range = DesktopLayout.MIN_SIZE..DesktopLayout.MAX_COLUMNS,
+                onChange = { viewModel.setDesktopGrid(it, grid.second) },
+                modifier = Modifier.testTag("setting_columns"),
+            )
+        }
+        item {
+            StepperRow(
+                title = stringResource(R.string.settings_rows),
+                value = grid.second,
+                range = DesktopLayout.MIN_SIZE..DesktopLayout.MAX_ROWS,
+                onChange = { viewModel.setDesktopGrid(grid.first, it) },
+                modifier = Modifier.testTag("setting_rows"),
             )
         }
         item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
@@ -500,6 +522,25 @@ private fun SwitchRow(title: String, summary: String, checked: Boolean, onChange
         }
         Spacer(Modifier.width(16.dp))
         Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+/** A number with minus and plus buttons, such as the desktop rows. */
+@Composable
+private fun StepperRow(title: String, value: Int, range: IntRange, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        IconButtonRes(R.drawable.ic_remove, stringResource(R.string.decrease), enabled = value > range.first) { onChange(value - 1) }
+        Text(
+            text = value.toString(),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.width(32.dp),
+            textAlign = TextAlign.Center,
+        )
+        IconButtonRes(R.drawable.ic_add, stringResource(R.string.increase), enabled = value < range.last) { onChange(value + 1) }
     }
 }
 

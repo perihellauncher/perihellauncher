@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.perihellauncher.core
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+
+private fun key(name: String) = AppKey(name, "$name.Main", 0)
+
+class DesktopLayoutTest {
+    private val a = key("a")
+    private val b = key("b")
+    private val c = key("c")
+
+    @Test
+    fun dropOnEmptyCellThenOnAppMakesFolder() {
+        val layout = DesktopLayout()
+            .withAppDropped(0, Cell(1, 2), a, "1", "Folder")
+            .withAppDropped(0, Cell(1, 2), b, "2", "Folder")
+        val folder = assertIs<DesktopItem.Folder>(layout.pages[0].itemAt(Cell(1, 2)))
+        assertEquals(listOf(a, b), folder.apps)
+        val more = layout.withAppDropped(0, Cell(1, 2), c, "3", "Folder")
+        assertEquals(listOf(a, b, c), (more.pages[0].itemAt(Cell(1, 2)) as DesktopItem.Folder).apps)
+    }
+
+    @Test
+    fun droppingPastTheLastPageAddsAPage() {
+        val layout = DesktopLayout().withAppDropped(0, Cell(0, 0), a, "1", "F").withAppDropped(1, Cell(0, 0), b, "2", "F")
+        assertEquals(2, layout.pages.size)
+        assertEquals(layout, layout.withAppDropped(5, Cell(0, 0), c, "3", "F"))
+    }
+
+    @Test
+    fun moveLeavesNoEmptyPages() {
+        val layout = DesktopLayout()
+            .withAppDropped(0, Cell(0, 0), a, "1", "F")
+            .withAppDropped(1, Cell(0, 0), b, "2", "F")
+            .withMoved("2", 0, Cell(3, 5), "F")
+        assertEquals(1, layout.pages.size)
+        assertEquals(b, (layout.pages[0].itemAt(Cell(3, 5)) as DesktopItem.App).key)
+    }
+
+    @Test
+    fun movingAnAppOntoAnAppMakesAFolderAndAFolderCannotLandOnAnIcon() {
+        val layout = DesktopLayout()
+            .withAppDropped(0, Cell(0, 0), a, "1", "F")
+            .withAppDropped(0, Cell(1, 0), b, "2", "F")
+            .withMoved("2", 0, Cell(0, 0), "F")
+        assertIs<DesktopItem.Folder>(layout.pages[0].itemAt(Cell(0, 0)))
+        assertNull(layout.pages[0].itemAt(Cell(1, 0)))
+        val withC = layout.withAppDropped(0, Cell(2, 2), c, "3", "F")
+        val folderId = withC.pages[0].itemAt(Cell(0, 0))!!.id
+        assertEquals(withC, withC.withMoved(folderId, 0, Cell(2, 2), "F"))
+    }
+
+    @Test
+    fun takingAnAppOutOfATwoAppFolderLeavesAnApp() {
+        val layout = DesktopLayout()
+            .withAppDropped(0, Cell(0, 0), a, "1", "F")
+            .withAppDropped(0, Cell(0, 0), b, "2", "F")
+        val folderId = layout.pages[0].itemAt(Cell(0, 0))!!.id
+        val out = layout.withRemovedFromFolder(folderId, a, "9")
+        assertEquals(b, (out.pages[0].itemAt(Cell(0, 0)) as DesktopItem.App).key)
+        assertEquals(a, (out.pages[0].itemAt(Cell(1, 0)) as DesktopItem.App).key)
+    }
+
+    @Test
+    fun dissolveSpreadsTheApps() {
+        val layout = DesktopLayout()
+            .withAppDropped(0, Cell(2, 2), a, "1", "F")
+            .withAppDropped(0, Cell(2, 2), b, "2", "F")
+            .withAppDropped(0, Cell(2, 2), c, "3", "F")
+        val folderId = layout.pages[0].itemAt(Cell(2, 2))!!.id
+        val out = layout.withFolderDissolved(folderId) { "n$it" }
+        assertEquals(setOf(a, b, c), out.pages[0].items.map { (it as DesktopItem.App).key }.toSet())
+        assertEquals(a, (out.pages[0].itemAt(Cell(2, 2)) as DesktopItem.App).key)
+    }
+
+    @Test
+    fun smallerGridMovesIconsInside() {
+        val layout = DesktopLayout().withAppDropped(0, Cell(3, 5), a, "1", "F").withGrid(3, 4)
+        val item = layout.pages[0].items.single()
+        assertEquals(Cell(0, 0), item.cell)
+        assertEquals(3, layout.columns)
+        assertEquals(4, layout.rows)
+    }
+
+    @Test
+    fun uninstalledAppsDisappear() {
+        val layout = DesktopLayout()
+            .withAppDropped(0, Cell(0, 0), a, "1", "F")
+            .withAppDropped(0, Cell(0, 0), b, "2", "F")
+            .withAppDropped(0, Cell(1, 1), c, "3", "F")
+            .keepOnly(setOf(a))
+        assertEquals(listOf<DesktopItem>(DesktopItem.App("2", Cell(0, 0), a)), layout.pages[0].items)
+    }
+
+    @Test
+    fun pagesAddAndRemove() {
+        val layout = DesktopLayout().withPageAdded().withPageAdded()
+        assertEquals(3, layout.pages.size)
+        assertEquals(1, layout.withPageRemoved(0).withPageRemoved(0).withPageRemoved(0).pages.size)
+        assertEquals(1, layout.withoutEmptyPages().pages.size)
+    }
+
+    @Test
+    fun storageRoundTrip() {
+        val layout = DesktopLayout(5, 7)
+            .withAppDropped(0, Cell(4, 6), a, "1", "F")
+            .withAppDropped(1, Cell(0, 0), b, "2", "My\tfolder")
+            .withAppDropped(1, Cell(0, 0), c, "3", "My\tfolder")
+            .withPageAdded()
+        val parsed = DesktopLayout.parse(layout.serialize())
+        assertEquals(layout.copy(pages = layout.pages.map { p -> p.copy(items = p.items.map { if (it is DesktopItem.Folder) it.copy(name = "My folder") else it }) }), parsed)
+        assertEquals(DesktopLayout(), DesktopLayout.parse("garbage\napp\t0"))
+    }
+}

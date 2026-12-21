@@ -1,0 +1,364 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.perihellauncher.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import io.github.perihellauncher.R
+import io.github.perihellauncher.core.Cell
+import io.github.perihellauncher.data.LoadedApp
+import io.github.perihellauncher.ui.theme.OnWallpaper
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
+
+/**
+ * The desktops below the middle screen: pages of icons on a grid, swipe sideways
+ * between pages and down to go back. The dock stays on the right.
+ *
+ * While an icon is dragged, holding it at the left or right edge of the grid turns
+ * the page; past the last page an empty page waits, so dropping there adds a page.
+ */
+@Composable
+fun DesktopScreen(
+    desktop: UiDesktop,
+    pagerState: PagerState,
+    onLaunch: (LoadedApp) -> Unit,
+    appActions: (UiDesktopItem.App) -> List<IconAction>,
+    folderActions: (UiDesktopItem.Folder) -> List<IconAction>,
+    onOpenFolder: (UiDesktopItem.Folder) -> Unit,
+    onClose: () -> Unit,
+    emptySpotActions: (page: Int) -> List<IconAction>,
+    modifier: Modifier = Modifier,
+) {
+    val drag = LocalDragController.current
+    val dragging = drag?.isDragging == true
+    val swipeThresholdPx = with(LocalDensity.current) { SWIPE_THRESHOLD.toPx() }
+    val edgePx = with(LocalDensity.current) { EDGE_WIDTH.toPx() }
+    DisposableEffect(drag) { onDispose { drag?.desktopGrid = null } }
+
+    // -1 or 1 while a dragged icon is held at the left or right edge of the grid.
+    val edge by remember(drag) {
+        derivedStateOf {
+            val grid = drag?.desktopGrid
+            if (drag == null || !drag.isDragging || grid == null) {
+                0
+            } else {
+                val p = drag.position
+                when {
+                    p.y !in grid.bounds.top..grid.bounds.bottom -> 0
+                    p.x in grid.bounds.left..(grid.bounds.left + edgePx) -> -1
+                    p.x in (grid.bounds.right - edgePx)..grid.bounds.right -> 1
+                    else -> 0
+                }
+            }
+        }
+    }
+    LaunchedEffect(edge) {
+        while (edge != 0) {
+            delay(EDGE_DELAY_MS)
+            val target = pagerState.currentPage + edge
+            if (target in 0 until pagerState.pageCount) pagerState.animateScrollToPage(target) else break
+        }
+    }
+
+    Box(
+        modifier
+            .fillMaxSize()
+            .testTag("desktop")
+            .pointerInput(Unit) {
+                var total = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { total = 0f },
+                    onVerticalDrag = { _, dy -> total += dy },
+                    onDragEnd = { if (total > swipeThresholdPx) onClose() },
+                )
+            },
+    ) {
+        HorizontalPager(
+            state = pagerState,
+            userScrollEnabled = !dragging,
+            modifier = Modifier.fillMaxSize().testTag("desktop_pager"),
+        ) { page ->
+            DesktopPageGrid(
+                page = page,
+                items = desktop.pages.getOrNull(page).orEmpty(),
+                columns = desktop.columns,
+                rows = desktop.rows,
+                isCurrent = { pagerState.currentPage == page },
+                onLaunch = onLaunch,
+                appActions = appActions,
+                folderActions = folderActions,
+                onOpenFolder = onOpenFolder,
+                emptySpotActions = { emptySpotActions(page) },
+            )
+        }
+        PageDots(
+            count = pagerState.pageCount,
+            current = pagerState.currentPage,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() + 12.dp),
+        )
+    }
+}
+
+@Composable
+private fun DesktopPageGrid(
+    page: Int,
+    items: List<UiDesktopItem>,
+    columns: Int,
+    rows: Int,
+    isCurrent: () -> Boolean,
+    onLaunch: (LoadedApp) -> Unit,
+    appActions: (UiDesktopItem.App) -> List<IconAction>,
+    folderActions: (UiDesktopItem.Folder) -> List<IconAction>,
+    onOpenFolder: (UiDesktopItem.Folder) -> Unit,
+    emptySpotActions: () -> List<IconAction>,
+) {
+    val drag = LocalDragController.current
+    val haptics = LocalHapticFeedback.current
+    val bars = WindowInsets.systemBars.asPaddingValues()
+    val currentItems by rememberUpdatedState(items)
+    var menuAt by remember { mutableStateOf<Offset?>(null) }
+
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .padding(
+                start = 8.dp,
+                end = DOCK_SPACE,
+                top = bars.calculateTopPadding() + 16.dp,
+                bottom = bars.calculateBottomPadding() + 40.dp,
+            ),
+    ) {
+        val cellW = maxWidth / columns
+        val cellH = maxHeight / rows
+        val hoverCell = if (drag != null && drag.isDragging && isCurrent()) drag.desktopCell() else null
+
+        Box(
+            Modifier
+                .fillMaxSize()
+                .testTag("desktop_grid")
+                .onGloballyPositioned { coords ->
+                    if (drag != null && isCurrent()) {
+                        val grid = DesktopGrid(coords.boundsInRoot(), columns, rows, page)
+                        if (drag.desktopGrid != grid) drag.desktopGrid = grid
+                    }
+                }
+                // Long press on an empty spot: page options.
+                .pointerInput(columns, rows) {
+                    detectTapGestures(
+                        onLongPress = { at ->
+                            val cell = Cell(
+                                (at.x / (size.width.toFloat() / columns)).toInt().coerceIn(0, columns - 1),
+                                (at.y / (size.height.toFloat() / rows)).toInt().coerceIn(0, rows - 1),
+                            )
+                            if (currentItems.none { it.cell == cell }) {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                menuAt = at
+                            }
+                        },
+                    )
+                },
+        ) {
+            if (hoverCell != null) {
+                Box(
+                    Modifier
+                        .offset(cellW * hoverCell.column, cellH * hoverCell.row)
+                        .size(cellW, cellH)
+                        .padding(4.dp)
+                        .background(Color.White.copy(alpha = 0.18f), RoundedCornerShape(16.dp)),
+                )
+            }
+            items.forEach { item ->
+                val highlighted = hoverCell == item.cell && drag?.itemId != item.id
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .offset(cellW * item.cell.column, cellH * item.cell.row)
+                        .size(cellW, cellH),
+                ) {
+                    when (item) {
+                        is UiDesktopItem.App -> AppIcon(
+                            app = item.app,
+                            onClick = { onLaunch(item.app) },
+                            actions = { appActions(item) },
+                            showLabel = true,
+                            dragSource = DragSource.DESKTOP,
+                            itemId = item.id,
+                            highlighted = highlighted,
+                            modifier = Modifier.cellWidth(cellW).testTag("desktop_app"),
+                        )
+                        is UiDesktopItem.Folder -> DesktopFolderTile(
+                            folder = item,
+                            onClick = { onOpenFolder(item) },
+                            onSwipeUp = { item.apps.firstOrNull()?.let(onLaunch) },
+                            actions = { folderActions(item) },
+                            highlighted = highlighted,
+                            modifier = Modifier.cellWidth(cellW).testTag("desktop_folder"),
+                        )
+                    }
+                }
+            }
+            menuAt?.let { at ->
+                Box(Modifier.offset { IntOffset(at.x.roundToInt(), at.y.roundToInt()) }.size(1.dp)) {
+                    ButtonPopup(actions = emptySpotActions(), onDismiss = { menuAt = null })
+                }
+            }
+        }
+    }
+}
+
+private fun Modifier.cellWidth(width: Dp): Modifier = this.width(width).padding(horizontal = 2.dp)
+
+/**
+ * A folder on the desktop. Tap opens it, swipe up opens its first app, long press
+ * shows its menu, and moving after the long press drags it.
+ */
+@Composable
+private fun DesktopFolderTile(
+    folder: UiDesktopItem.Folder,
+    onClick: () -> Unit,
+    onSwipeUp: () -> Unit,
+    actions: () -> List<IconAction>,
+    highlighted: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val drag = LocalDragController.current
+    val first = folder.apps.firstOrNull() ?: return
+    val swipePx = with(LocalDensity.current) { FOLDER_SWIPE.toPx() }
+    val currentSwipeUp by rememberUpdatedState(onSwipeUp)
+    val beingDragged = drag?.isDragging == true && drag.itemId == folder.id
+    Box(modifier) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .dropHighlight(highlighted)
+                .alpha(if (beingDragged) 0.3f else 1f)
+                .semantics { contentDescription = folder.name }
+                // A quick upward swipe opens the first app. Downward swipes are left to the desktop.
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        var total = 0f
+                        var claimed = false
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                if (claimed && total < -swipePx) currentSwipeUp()
+                                break
+                            }
+                            if (change.isConsumed && !claimed) break
+                            total += change.position.y - change.previousPosition.y
+                            if (!claimed && total < -viewConfiguration.touchSlop) claimed = true
+                            if (claimed) change.consume()
+                        }
+                    }
+                }
+                .clickable(onClick = onClick)
+                .appDrag(
+                    app = first,
+                    source = DragSource.DESKTOP,
+                    onLongPress = { menuOpen = true },
+                    onDragStarted = { menuOpen = false },
+                    itemId = folder.id,
+                )
+                .padding(vertical = 6.dp),
+        ) {
+            FolderPreview(folder.apps, Modifier.size(52.dp))
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = folder.name,
+                style = OnWallpaper.style(MaterialTheme.typography.labelMedium),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (menuOpen) ButtonPopup(actions = actions(), onDismiss = { menuOpen = false })
+    }
+}
+
+/** Small dots under the desktop showing which page is on screen. */
+@Composable
+private fun PageDots(count: Int, current: Int, modifier: Modifier = Modifier) {
+    if (count < 2) return
+    val description = stringResource(R.string.page_indicator, current + 1, count)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.semantics { contentDescription = description }.testTag("page_dots"),
+    ) {
+        repeat(count) { index ->
+            Box(
+                Modifier
+                    .size(if (index == current) 8.dp else 6.dp)
+                    .background(Color.White.copy(alpha = if (index == current) 0.95f else 0.5f), CircleShape),
+            )
+        }
+    }
+}
+
+private val SWIPE_THRESHOLD = 48.dp
+private val FOLDER_SWIPE = 32.dp
+private val EDGE_WIDTH = 28.dp
+private const val EDGE_DELAY_MS = 650L
+
+/** Room kept free on the right for the dock. */
+private val DOCK_SPACE = 84.dp

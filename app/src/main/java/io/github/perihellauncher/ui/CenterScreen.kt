@@ -49,24 +49,21 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.perihellauncher.R
-import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.ui.theme.OnWallpaper
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 
 /**
- * The middle screen: clock and date at the top, the dock on the right and the
- * search bar at the bottom. Kept empty on purpose.
+ * The middle screen: clock and date at the top and the search bar at the bottom.
+ * Kept empty on purpose; the dock is drawn over it by the launcher. Swipe down
+ * for the notifications, up for the desktops.
  */
 @Composable
 fun CenterScreen(
-    dockApps: List<LoadedApp>,
-    onLaunch: (LoadedApp) -> Unit,
-    dockActionsFor: (LoadedApp) -> List<IconAction>,
-    onOpenDrawer: () -> Unit,
     onOpenSearch: () -> Unit,
     onSwipeDown: () -> Unit,
+    onSwipeUp: () -> Unit,
     onClockClick: () -> Unit,
     onDateClick: () -> Unit,
     showDrawerButton: Boolean,
@@ -86,7 +83,9 @@ fun CenterScreen(
                 detectVerticalDragGestures(
                     onDragStart = { total = 0f },
                     onVerticalDrag = { _, dy -> total += dy },
-                    onDragEnd = { if (total > swipeThresholdPx) onSwipeDown() },
+                    onDragEnd = {
+                        if (total > swipeThresholdPx) onSwipeDown() else if (total < -swipeThresholdPx) onSwipeUp()
+                    },
                 )
             }
             // Long press on an empty spot: options for the screen itself.
@@ -104,15 +103,6 @@ fun CenterScreen(
             onClockClick = onClockClick,
             onDateClick = onDateClick,
             modifier = Modifier.align(Alignment.TopStart).padding(start = 24.dp, top = 32.dp),
-        )
-        SideDock(
-            apps = dockApps,
-            showDrawerButton = showDrawerButton,
-            onLaunch = onLaunch,
-            actionsFor = dockActionsFor,
-            onOpenDrawer = onOpenDrawer,
-            onRemoveDrawerButton = { onSetDrawerButton(false) },
-            modifier = Modifier.align(Alignment.CenterEnd),
         )
         Box(Modifier.offset(x = menuAt?.x ?: 0.dp, y = menuAt?.y ?: 0.dp)) {
             DropdownMenu(expanded = menuAt != null, onDismissRequest = { menuAt = null }) {
