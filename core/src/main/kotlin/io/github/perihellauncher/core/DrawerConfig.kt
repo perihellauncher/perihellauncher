@@ -150,6 +150,9 @@ data class DrawerConfig(
         /** Built-in tab with the apps that are in none of the own tabs. */
         const val UNSORTED = "_unsorted"
 
+        /** Built-in tab with the work-profile apps that are in none of the own tabs. */
+        const val WORK = "_work"
+
         /** Built-in tab with every app. */
         const val ALL = "_all"
 

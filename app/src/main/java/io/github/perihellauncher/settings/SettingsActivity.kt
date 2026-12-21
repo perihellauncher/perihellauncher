@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.settings
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.DrawableRes
@@ -61,7 +66,10 @@ import io.github.perihellauncher.R
 import io.github.perihellauncher.core.AppSearch
 import io.github.perihellauncher.core.DesktopLayout
 import io.github.perihellauncher.core.DrawerTab
+import io.github.perihellauncher.data.BadgeCorner
+import io.github.perihellauncher.data.BadgeStyle
 import io.github.perihellauncher.data.LoadedApp
+import io.github.perihellauncher.system.Badges
 import io.github.perihellauncher.system.SystemActions
 import io.github.perihellauncher.ui.NameDialog
 import io.github.perihellauncher.ui.theme.PerihelTheme
@@ -154,6 +162,22 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
     val showAll by viewModel.showAll.collectAsStateWithLifecycle()
     val openOnLast by viewModel.openOnLastTab.collectAsStateWithLifecycle()
     val grid by viewModel.desktopGrid.collectAsStateWithLifecycle()
+    val sources by viewModel.searchSources.collectAsStateWithLifecycle()
+    val badges by viewModel.badges.collectAsStateWithLifecycle()
+    var badgeAccess by remember { mutableStateOf(Badges.hasAccess(context)) }
+    LifecycleResumeEffect(Unit) {
+        badgeAccess = Badges.hasAccess(context)
+        onPauseOrDispose { }
+    }
+    // A source that needs a permission is only turned on once Android grants it.
+    val deniedText = stringResource(R.string.permission_denied)
+    val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) viewModel.setSearchContacts(true) else Toast.makeText(context, deniedText, Toast.LENGTH_LONG).show()
+    }
+    val messagesPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) viewModel.setSearchMessages(true) else Toast.makeText(context, deniedText, Toast.LENGTH_LONG).show()
+    }
+    fun granted(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 16.dp)) {
         item {
@@ -242,6 +266,81 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
                 onChange = { viewModel.setDesktopGrid(grid.first, it) },
                 modifier = Modifier.testTag("setting_rows"),
             )
+        }
+        item { SectionHeader(stringResource(R.string.settings_search)) }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.settings_search_apps),
+                summary = stringResource(R.string.settings_search_apps_summary),
+                checked = sources.apps,
+                onChange = viewModel::setSearchApps,
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.settings_search_contacts),
+                summary = stringResource(R.string.settings_search_contacts_summary),
+                checked = sources.contacts,
+                onChange = { on ->
+                    when {
+                        !on -> viewModel.setSearchContacts(false)
+                        granted(Manifest.permission.READ_CONTACTS) -> viewModel.setSearchContacts(true)
+                        else -> contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+                    }
+                },
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.settings_search_messages),
+                summary = stringResource(R.string.settings_search_messages_summary),
+                checked = sources.messages,
+                onChange = { on ->
+                    when {
+                        !on -> viewModel.setSearchMessages(false)
+                        granted(Manifest.permission.READ_SMS) -> viewModel.setSearchMessages(true)
+                        else -> messagesPermission.launch(Manifest.permission.READ_SMS)
+                    }
+                },
+            )
+        }
+        item { SectionHeader(stringResource(R.string.settings_badges)) }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.settings_badges_on),
+                summary = stringResource(R.string.settings_badges_on_summary),
+                checked = badges.enabled,
+                onChange = { on ->
+                    viewModel.setBadges(on)
+                    if (on && !badgeAccess) SystemActions.openNotificationAccess(context)
+                },
+            )
+        }
+        if (badges.enabled && !badgeAccess) {
+            item {
+                SettingRow(
+                    title = stringResource(R.string.settings_badges_access),
+                    summary = stringResource(R.string.settings_badges_access_summary),
+                    onClick = { SystemActions.openNotificationAccess(context) },
+                    highlight = true,
+                    chevron = true,
+                )
+            }
+        }
+        if (badges.enabled) {
+            item { SubTitle(stringResource(R.string.settings_badge_style)) }
+            item { RadioRow(stringResource(R.string.badge_dot), badges.style == BadgeStyle.DOT) { viewModel.setBadgeStyle(BadgeStyle.DOT) } }
+            item { RadioRow(stringResource(R.string.badge_count), badges.style == BadgeStyle.COUNT) { viewModel.setBadgeStyle(BadgeStyle.COUNT) } }
+            item { SubTitle(stringResource(R.string.settings_badge_corner)) }
+            val corners = listOf(
+                BadgeCorner.TOP_END to R.string.corner_top_end,
+                BadgeCorner.TOP_START to R.string.corner_top_start,
+                BadgeCorner.BOTTOM_END to R.string.corner_bottom_end,
+                BadgeCorner.BOTTOM_START to R.string.corner_bottom_start,
+            )
+            corners.forEach { (corner, label) ->
+                item { RadioRow(stringResource(label), badges.corner == corner) { viewModel.setBadgeCorner(corner) } }
+            }
         }
         item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
         item {
@@ -543,6 +642,15 @@ private fun StepperRow(title: String, value: Int, range: IntRange, onChange: (In
         )
         IconButtonRes(R.drawable.ic_add, stringResource(R.string.increase), enabled = value < range.last) { onChange(value + 1) }
     }
+}
+
+@Composable
+private fun SubTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp),
+    )
 }
 
 @Composable

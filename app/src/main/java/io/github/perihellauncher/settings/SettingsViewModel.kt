@@ -11,7 +11,12 @@ import io.github.perihellauncher.core.DrawerConfig
 import io.github.perihellauncher.data.DesktopStore
 import io.github.perihellauncher.data.AppRepository
 import io.github.perihellauncher.data.DrawerStore
+import io.github.perihellauncher.data.BadgeCorner
+import io.github.perihellauncher.data.BadgeOptions
+import io.github.perihellauncher.data.BadgeStyle
 import io.github.perihellauncher.data.LoadedApp
+import io.github.perihellauncher.data.OptionsStore
+import io.github.perihellauncher.data.SearchSources
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +32,19 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val repository = AppRepository(application, viewModelScope)
     private val store = DrawerStore(application)
     private val desktopStore = DesktopStore(application)
+    private val options = OptionsStore(application)
+
+    val searchSources: StateFlow<SearchSources> = options.searchSources
+        .stateIn(viewModelScope, SharingStarted.Eagerly, SearchSources())
+    val badges: StateFlow<BadgeOptions> = options.badges
+        .stateIn(viewModelScope, SharingStarted.Eagerly, BadgeOptions())
+
+    fun setSearchApps(value: Boolean) = launch { options.setSearchApps(value) }
+    fun setSearchContacts(value: Boolean) = launch { options.setSearchContacts(value) }
+    fun setSearchMessages(value: Boolean) = launch { options.setSearchMessages(value) }
+    fun setBadges(value: Boolean) = launch { options.setBadges(value) }
+    fun setBadgeStyle(value: BadgeStyle) = launch { options.setBadgeStyle(value) }
+    fun setBadgeCorner(value: BadgeCorner) = launch { options.setBadgeCorner(value) }
 
     /** Desktop grid size as (columns, rows). */
     val desktopGrid: StateFlow<Pair<Int, Int>> = desktopStore.layout

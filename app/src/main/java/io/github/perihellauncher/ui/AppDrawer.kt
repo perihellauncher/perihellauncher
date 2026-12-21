@@ -99,13 +99,18 @@ fun AppDrawer(
             key = { index -> tabs.getOrNull(index)?.id ?: index },
             // No tab swiping while an icon is being dragged.
             userScrollEnabled = drag?.isDragging != true,
-            modifier = Modifier.fillMaxSize().testTag("tab_pager"),
+            // With a tab bar, the grid ends above it: no app half under a tab name, where a tap
+            // could hit the tab instead.
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = if (showTabBar) TAB_BAR_HEIGHT + bars.calculateBottomPadding() else 0.dp)
+                .testTag("tab_pager"),
         ) { page ->
             val tab = tabs.getOrNull(page) ?: return@HorizontalPager
             TabGrid(
                 tab = tab,
                 gridState = gridStateFor(tab.id),
-                bottomExtra = if (showTabBar) TAB_BAR_HEIGHT else 0.dp,
+                bottomInset = if (showTabBar) 0.dp else bars.calculateBottomPadding(),
                 columns = columns,
                 onLaunch = onLaunch,
                 appActions = appActions,
@@ -133,6 +138,7 @@ fun AppDrawer(
 @Composable
 fun tabTitle(tab: UiTab): String = when (tab.kind) {
     TabKind.OWN -> tab.name.orEmpty()
+    TabKind.WORK -> stringResource(R.string.tab_work)
     TabKind.UNSORTED -> stringResource(R.string.tab_unsorted)
     TabKind.ALL -> stringResource(R.string.tab_all)
 }
@@ -141,7 +147,7 @@ fun tabTitle(tab: UiTab): String = when (tab.kind) {
 private fun TabGrid(
     tab: UiTab,
     gridState: LazyGridState,
-    bottomExtra: Dp,
+    bottomInset: Dp,
     columns: Int,
     onLaunch: (LoadedApp) -> Unit,
     appActions: (LoadedApp) -> List<IconAction>,
@@ -179,7 +185,7 @@ private fun TabGrid(
                 start = 12.dp + bars.calculateStartPadding(layoutDirection),
                 end = ALPHABET_BAR_WIDTH + bars.calculateEndPadding(layoutDirection),
                 top = 16.dp + bars.calculateTopPadding(),
-                bottom = 16.dp + bars.calculateBottomPadding() + bottomExtra,
+                bottom = 16.dp + bottomInset,
             ),
             modifier = Modifier.fillMaxSize().testTag("drawer_grid"),
         ) {
@@ -228,7 +234,7 @@ private fun TabGrid(
                     .align(Alignment.CenterEnd)
                     .padding(
                         top = 16.dp + bars.calculateTopPadding(),
-                        bottom = 16.dp + bars.calculateBottomPadding() + bottomExtra,
+                        bottom = 16.dp + bottomInset,
                         end = bars.calculateEndPadding(layoutDirection),
                     )
                     .fillMaxHeight()

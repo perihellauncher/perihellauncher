@@ -18,6 +18,13 @@ import io.github.perihellauncher.core.DrawerTab
 import io.github.perihellauncher.core.DrawerTabs
 import io.github.perihellauncher.core.TabKind
 import io.github.perihellauncher.data.AppRepository
+import io.github.perihellauncher.data.BadgeOptions
+import io.github.perihellauncher.data.Contact
+import io.github.perihellauncher.data.ContactsRepository
+import io.github.perihellauncher.data.MessageHit
+import io.github.perihellauncher.data.OptionsStore
+import io.github.perihellauncher.data.SearchSources
+import io.github.perihellauncher.system.Badges
 import io.github.perihellauncher.data.DefaultDock
 import io.github.perihellauncher.data.DesktopStore
 import io.github.perihellauncher.data.DockStore
@@ -28,12 +35,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
+
+/** What the search found besides apps. */
+data class OtherResults(val contacts: List<Contact> = emptyList(), val messages: List<MessageHit> = emptyList())
 
 /** Something in a drawer tab, ready to draw. */
 sealed interface UiItem {
@@ -67,11 +81,38 @@ data class UiDesktop(val columns: Int, val rows: Int, val pages: List<List<UiDes
 /** One drawer tab. [name] is null for the built-in tabs, which get a translated name. */
 data class UiTab(val id: String, val kind: TabKind, val name: String?, val sections: List<UiSection>)
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlinx.coroutines.FlowPreview::class)
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = AppRepository(application, viewModelScope)
     private val dockStore = DockStore(application)
     private val drawerStore = DrawerStore(application)
     private val desktopStore = DesktopStore(application)
+    private val optionsStore = OptionsStore(application)
+    private val contacts = ContactsRepository(application)
+
+    /** Whether Perihel may read contacts and messages; checked again each time the launcher comes back. */
+    private val canReadContacts = MutableStateFlow(contacts.canReadContacts())
+    private val canReadMessages = MutableStateFlow(contacts.canReadMessages())
+
+    fun refreshPermissions() {
+        canReadContacts.value = contacts.canReadContacts()
+        canReadMessages.value = contacts.canReadMessages()
+    }
+
+    val contactsAllowed: StateFlow<Boolean> = canReadContacts
+
+    /** The starred contacts for the left page. */
+    val favourites: StateFlow<List<Contact>> = canReadContacts
+        .flatMapLatest { allowed -> if (allowed) contacts.starred() else flowOf(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val badgeOptions: StateFlow<BadgeOptions> = optionsStore.badges
+        .stateIn(viewModelScope, SharingStarted.Eagerly, BadgeOptions())
+
+    val badgeCounts = Badges.counts
+
+    private val searchSources: StateFlow<SearchSources> = optionsStore.searchSources
+        .stateIn(viewModelScope, SharingStarted.Eagerly, SearchSources())
 
     val drawerConfig: StateFlow<DrawerConfig> = drawerStore.config
         .stateIn(viewModelScope, SharingStarted.Eagerly, DrawerConfig())
@@ -156,13 +197,45 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val searchQuery = MutableStateFlow("")
 
     /** Hidden apps are never found. */
-    val searchResults: StateFlow<List<LoadedApp>> = combine(searchQuery, namedApps, drawerConfig) { query, list, config ->
+    val searchResults: StateFlow<List<LoadedApp>> = combine(searchQuery, namedApps, drawerConfig, searchSources) { query, list, config, sources ->
+        if (!sources.apps) return@combine emptyList()
         val visible = list.filter { it.key !in config.hidden }
         val byKey = visible.associateBy { it.key }
         AppSearch.search(visible.map { it.entry }, query, SEARCH_LIMIT).mapNotNull { byKey[it.key] }
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Contacts and messages that match the search, each only when turned on and allowed. */
+    val otherResults: StateFlow<OtherResults> = combine(
+        searchQuery.debounce(SEARCH_DEBOUNCE_MS),
+        searchSources,
+        canReadContacts,
+        canReadMessages,
+    ) { query, sources, contactsOk, messagesOk -> SearchRequest(query, sources.contacts && contactsOk, sources.messages && messagesOk) }
+        .mapLatest { request ->
+            if (request.query.isBlank()) return@mapLatest OtherResults()
+            OtherResults(
+                contacts = if (request.contacts) contacts.searchContacts(request.query, CONTACT_LIMIT) else emptyList(),
+                messages = if (request.messages) contacts.searchMessages(request.query, MESSAGE_LIMIT) else emptyList(),
+            )
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, OtherResults())
+
+    private data class SearchRequest(val query: String, val contacts: Boolean, val messages: Boolean)
+
+    /** The most opened apps for the left page; hidden apps stay hidden. */
+    val mostUsed: StateFlow<List<LoadedApp>> = combine(optionsStore.usage, namedApps, drawerConfig) { usage, list, config ->
+        val visible = list.filter { it.key !in config.hidden }
+        val byKey = visible.associateBy { it.key }
+        usage.top(visible.map { it.entry }, MOST_USED_LIMIT).mapNotNull { byKey[it.key] }
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun recordLaunch(app: LoadedApp) {
+        viewModelScope.launch { optionsStore.recordLaunch(app.key) }
+    }
 
     init {
         repository.start()
@@ -273,6 +346,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private companion object {
         const val SEARCH_LIMIT = 30
+        const val SEARCH_DEBOUNCE_MS = 150L
+        const val CONTACT_LIMIT = 8
+        const val MESSAGE_LIMIT = 10
+
+        /** Three rows of four on the left page. */
+        const val MOST_USED_LIMIT = 12
 
         fun withName(app: LoadedApp, config: DrawerConfig): LoadedApp {
             val name = config.renamed[app.key] ?: return app

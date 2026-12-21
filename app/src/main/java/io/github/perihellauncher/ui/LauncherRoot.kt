@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import android.Manifest
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
@@ -69,11 +73,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** The pages side by side. Left page and desktops follow in later versions. */
+/** The pages side by side: favourites on the left, the middle screen, the drawer on the right. */
 private object Page {
-    const val CENTER = 0
-    const val DRAWER = 1
-    const val COUNT = 2
+    const val LEFT = 0
+    const val CENTER = 1
+    const val DRAWER = 2
+    const val COUNT = 3
 }
 
 /**
@@ -99,6 +104,22 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
     val results by viewModel.searchResults.collectAsStateWithLifecycle()
     var searchOpen by rememberSaveable { mutableStateOf(false) }
+    val otherResults by viewModel.otherResults.collectAsStateWithLifecycle()
+    val favourites by viewModel.favourites.collectAsStateWithLifecycle()
+    val contactsAllowed by viewModel.contactsAllowed.collectAsStateWithLifecycle()
+    val mostUsed by viewModel.mostUsed.collectAsStateWithLifecycle()
+    val badgeOptions by viewModel.badgeOptions.collectAsStateWithLifecycle()
+    val badgeCounts by viewModel.badgeCounts.collectAsStateWithLifecycle()
+    val badges = remember(badgeOptions, badgeCounts) { BadgeState(badgeOptions, badgeCounts) }
+
+    // Permissions can change in the system settings while Perihel is in the background.
+    LifecycleResumeEffect(Unit) {
+        viewModel.refreshPermissions()
+        onPauseOrDispose { }
+    }
+    val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        viewModel.refreshPermissions()
+    }
 
     val currentTabs by rememberUpdatedState(tabs)
     val tabPager = rememberPagerState(initialPage = 0) { currentTabs.size }
@@ -220,6 +241,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
 
     fun launch(app: LoadedApp) {
         SystemActions.launch(context, app)
+        if (!app.paused) viewModel.recordLaunch(app)
         closeSearch()
         openFolderId = null
         desktopFolderId = null
@@ -349,7 +371,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
         )
     }
 
-    CompositionLocalProvider(LocalDragController provides drag) {
+    CompositionLocalProvider(LocalDragController provides drag, LocalBadges provides badges) {
         Box(Modifier.fillMaxSize().onSizeChanged { rootSize = it }) {
             HorizontalPager(
                 state = pager,
@@ -366,6 +388,17 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                     .testTag("pager"),
             ) { page ->
                 when (page) {
+                    Page.LEFT -> LeftScreen(
+                        contacts = favourites,
+                        contactsAllowed = contactsAllowed,
+                        mostUsed = mostUsed,
+                        onAllowContacts = { contactsPermission.launch(Manifest.permission.READ_CONTACTS) },
+                        onOpenContact = { SystemActions.openContact(context, it.uri) },
+                        onCall = { c -> c.number?.let { SystemActions.dial(context, it) } },
+                        onMessage = { c -> c.number?.let { SystemActions.message(context, it) } },
+                        onLaunch = ::launch,
+                        appActions = drawerActions,
+                    )
                     Page.CENTER -> CenterScreen(
                         onOpenSearch = { searchOpen = true },
                         onSwipeDown = { SystemActions.expandNotifications(context) },
@@ -418,9 +451,12 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .offset {
-                        val shift = pager.currentPage + pager.currentPageOffsetFraction
+                        val shift = pager.currentPage + pager.currentPageOffsetFraction - Page.CENTER
                         IntOffset((-shift * rootSize.width).roundToInt(), (-desktopProgress.value * rootSize.height).roundToInt())
                     }
+                    // Hidden under the search, so results never sit on top of it; it shows again
+                    // when a result is dragged to it.
+                    .alpha(if (searchOpen && !(drag.isDragging && drag.source == DragSource.SEARCH)) 0f else 1f)
                     .systemBarsPadding(),
             )
 
@@ -532,8 +568,13 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                 SearchOverlay(
                     query = query,
                     results = results,
+                    contacts = otherResults.contacts,
+                    messages = otherResults.messages,
                     onQueryChange = { viewModel.searchQuery.value = it },
                     onLaunch = ::launch,
+                    onOpenContact = { closeSearch(); SystemActions.openContact(context, it.uri) },
+                    onCall = { c -> c.number?.let { closeSearch(); SystemActions.dial(context, it) } },
+                    onMessage = { number -> closeSearch(); SystemActions.message(context, number) },
                     onDismiss = ::closeSearch,
                 )
             }
