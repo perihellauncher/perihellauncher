@@ -6,13 +6,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -40,15 +43,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.R
 import io.github.perihellauncher.data.Contact
+import io.github.perihellauncher.data.LeftLayout
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.ui.theme.OnWallpaper
 
 /**
  * The page left of the middle screen. Everything sits in the lower half, within reach
- * of the thumb: the starred contacts on top, the most used apps (three rows) below.
+ * of the thumb: the starred contacts and the most used apps (three rows), each under
+ * its own line with an icon. [layout] picks the order, or shows only one of the two.
  */
 @Composable
 fun LeftScreen(
+    layout: LeftLayout,
     contacts: List<Contact>,
     contactsAllowed: Boolean,
     mostUsed: List<LoadedApp>,
@@ -71,42 +77,62 @@ fun LeftScreen(
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.Bottom,
         ) {
-            ContactsHeader()
-            when {
-                !contactsAllowed -> TextButton(onClick = onAllowContacts, modifier = Modifier.padding(horizontal = 12.dp)) {
-                    Text(stringResource(R.string.contacts_allow))
-                }
-                contacts.isEmpty() -> Hint(stringResource(R.string.contacts_none))
-                else -> LazyColumn(Modifier.weight(1f, fill = false).testTag("favourite_contacts")) {
-                    items(contacts, key = { it.id }) { contact ->
-                        ContactRow(
-                            contact = contact,
-                            onOpen = { onOpenContact(contact) },
-                            onCall = { onCall(contact) },
-                            onMessage = { onMessage(contact) },
-                        )
+            val contactsSection: @Composable ColumnScope.() -> Unit = {
+                SectionHeader(R.drawable.ic_person, stringResource(R.string.favourite_contacts), Modifier.testTag("contacts_header"))
+                when {
+                    !contactsAllowed -> TextButton(onClick = onAllowContacts, modifier = Modifier.padding(horizontal = 12.dp)) {
+                        Text(stringResource(R.string.contacts_allow))
+                    }
+                    contacts.isEmpty() -> Hint(stringResource(R.string.contacts_none))
+                    // Only whole contacts: the list gets the height of as many rows as fit, so
+                    // no contact is cut in two by the other part or the bottom of the screen.
+                    else -> BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+                        val rows = (maxHeight / CONTACT_ROW_HEIGHT).toInt().coerceAtLeast(1)
+                        LazyColumn(Modifier.heightIn(max = CONTACT_ROW_HEIGHT * rows).testTag("favourite_contacts")) {
+                            items(contacts, key = { it.id }) { contact ->
+                                Box(Modifier.height(CONTACT_ROW_HEIGHT), contentAlignment = Alignment.Center) {
+                                    ContactRow(
+                                        contact = contact,
+                                        onOpen = { onOpenContact(contact) },
+                                        onCall = { onCall(contact) },
+                                        onMessage = { onMessage(contact) },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            if (mostUsed.isEmpty()) {
-                Hint(stringResource(R.string.most_used_none))
-            } else {
-                MostUsedGrid(mostUsed, onLaunch, appActions)
+            val appsSection: @Composable ColumnScope.() -> Unit = {
+                SectionHeader(R.drawable.ic_history, stringResource(R.string.most_used_apps), Modifier.testTag("most_used_header"))
+                if (mostUsed.isEmpty()) {
+                    Hint(stringResource(R.string.most_used_none))
+                } else {
+                    MostUsedGrid(mostUsed, onLaunch, appActions)
+                }
+            }
+            val sections = buildList {
+                if (layout.showContacts) add(contactsSection)
+                if (layout.showApps) add(appsSection)
+            }.let { if (layout.appsFirst) it.reversed() else it }
+            sections.forEachIndexed { index, section ->
+                if (index > 0) Spacer(Modifier.height(12.dp))
+                section()
             }
         }
     }
 }
 
+/** A thin line across the page with an icon in front, above the contacts or the apps. */
 @Composable
-private fun ContactsHeader() {
+private fun SectionHeader(icon: Int, description: String, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         Image(
-            painter = painterResource(R.drawable.ic_person),
-            contentDescription = stringResource(R.string.favourite_contacts),
+            painter = painterResource(icon),
+            contentDescription = description,
             colorFilter = ColorFilter.tint(OnWallpaper.textColor),
             modifier = Modifier.size(24.dp),
         )
@@ -218,3 +244,6 @@ private fun MostUsedGrid(apps: List<LoadedApp>, onLaunch: (LoadedApp) -> Unit, a
 }
 
 private const val COLUMNS = 4
+
+/** A contact row: 48 dp buttons plus 6 dp above and below. */
+private val CONTACT_ROW_HEIGHT = 60.dp

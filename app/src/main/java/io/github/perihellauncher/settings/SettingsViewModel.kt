@@ -14,6 +14,7 @@ import io.github.perihellauncher.data.DrawerStore
 import io.github.perihellauncher.data.BadgeCorner
 import io.github.perihellauncher.data.BadgeOptions
 import io.github.perihellauncher.data.BadgeStyle
+import io.github.perihellauncher.data.LeftLayout
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.data.OptionsStore
 import io.github.perihellauncher.data.SearchSources
@@ -39,6 +40,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val badges: StateFlow<BadgeOptions> = options.badges
         .stateIn(viewModelScope, SharingStarted.Eagerly, BadgeOptions())
 
+    val leftLayout: StateFlow<LeftLayout> = options.leftLayout
+        .stateIn(viewModelScope, SharingStarted.Eagerly, LeftLayout.CONTACTS_FIRST)
+
+    fun setLeftLayout(value: LeftLayout) = launch { options.setLeftLayout(value) }
     fun setSearchApps(value: Boolean) = launch { options.setSearchApps(value) }
     fun setSearchContacts(value: Boolean) = launch { options.setSearchContacts(value) }
     fun setSearchMessages(value: Boolean) = launch { options.setSearchMessages(value) }

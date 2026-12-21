@@ -27,11 +27,19 @@ data class BadgeOptions(
     val corner: BadgeCorner = BadgeCorner.TOP_END,
 )
 
+/** What the left page shows, top to bottom. */
+enum class LeftLayout(val showContacts: Boolean, val showApps: Boolean, val appsFirst: Boolean) {
+    CONTACTS_FIRST(showContacts = true, showApps = true, appsFirst = false),
+    APPS_FIRST(showContacts = true, showApps = true, appsFirst = true),
+    CONTACTS_ONLY(showContacts = true, showApps = false, appsFirst = false),
+    APPS_ONLY(showContacts = false, showApps = true, appsFirst = true),
+}
+
 /** Which sources the search looks in. Contacts and messages are off until the user turns them on. */
 data class SearchSources(val apps: Boolean = true, val contacts: Boolean = false, val messages: Boolean = false)
 
 /**
- * The search and badge options, and how often each app is opened.
+ * The search, badge and left page options, and how often each app is opened.
  * Shared by the launcher and the settings screen.
  */
 class OptionsStore(context: Context) {
@@ -43,6 +51,7 @@ class OptionsStore(context: Context) {
     private val badgeStyleKey = stringPreferencesKey("badge_style")
     private val badgeCornerKey = stringPreferencesKey("badge_corner")
     private val usageKey = stringPreferencesKey("usage")
+    private val leftLayoutKey = stringPreferencesKey("left_layout")
 
     val searchSources: Flow<SearchSources> = store.data.map {
         SearchSources(
@@ -67,6 +76,10 @@ class OptionsStore(context: Context) {
     suspend fun setBadges(value: Boolean) = store.edit { it[badgesKey] = value }
     suspend fun setBadgeStyle(value: BadgeStyle) = store.edit { it[badgeStyleKey] = value.name }
     suspend fun setBadgeCorner(value: BadgeCorner) = store.edit { it[badgeCornerKey] = value.name }
+
+    val leftLayout: Flow<LeftLayout> = store.data.map { enumOr(it[leftLayoutKey], LeftLayout.CONTACTS_FIRST) }.distinctUntilChanged()
+
+    suspend fun setLeftLayout(value: LeftLayout) = store.edit { it[leftLayoutKey] = value.name }
 
     val usage: Flow<UsageCounts> = store.data.map { UsageCounts.parse(it[usageKey]) }.distinctUntilChanged()
 
