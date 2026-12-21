@@ -94,7 +94,8 @@ class SettingsActivity : ComponentActivity() {
         fun intent(context: Context): Intent =
             Intent(context, SettingsActivity::class.java)
                 .putExtra(EXTRA_FROM_PERIHEL, true)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                // Reuse a settings screen that is still open instead of stacking a second one.
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     }
 }
 

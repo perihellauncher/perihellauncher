@@ -32,7 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -127,15 +127,15 @@ fun DesktopScreen(
     // The grid sits at the same place on every page; it is measured once, outside the pager,
     // so it does not move while the pages slide.
     var gridBounds by remember { mutableStateOf<Rect?>(null) }
-    val gridPage = pagerState.currentPage
-    SideEffect {
-        val bounds = gridBounds
-        if (drag != null) {
-            val grid = bounds?.let { DesktopGrid(it, desktop.columns, desktop.rows, gridPage) }
-            if (drag.desktopGrid != grid) drag.desktopGrid = grid
-        }
+    val currentDesktop by rememberUpdatedState(desktop)
+    // Kept in step with the grid's place on screen (it moves while the desktops slide in)
+    // and with the page on screen, so drops from the drawer or search land on the right cell.
+    LaunchedEffect(drag) {
+        if (drag == null) return@LaunchedEffect
+        snapshotFlow {
+            gridBounds?.let { DesktopGrid(it, currentDesktop.columns, currentDesktop.rows, pagerState.currentPage) }
+        }.collect { grid -> if (drag.desktopGrid != grid) drag.desktopGrid = grid }
     }
-
     Box(
         modifier
             .fillMaxSize()
@@ -152,6 +152,9 @@ fun DesktopScreen(
         HorizontalPager(
             state = pagerState,
             userScrollEnabled = !dragging,
+            // While dragging, every page stays composed: the page the icon came from holds the
+            // drag gesture, and the drag would end if that page left the composition.
+            beyondViewportPageCount = if (dragging) pagerState.pageCount else 0,
             modifier = Modifier.fillMaxSize().testTag("desktop_pager"),
         ) { page ->
             DesktopPageGrid(
