@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -82,14 +84,21 @@ fun LeftScreen(
                         Text(stringResource(R.string.contacts_allow))
                     }
                     contacts.isEmpty() -> Hint(stringResource(R.string.contacts_none))
-                    else -> LazyColumn(Modifier.weight(1f, fill = false).testTag("favourite_contacts")) {
-                        items(contacts, key = { it.id }) { contact ->
-                            ContactRow(
-                                contact = contact,
-                                onOpen = { onOpenContact(contact) },
-                                onCall = { onCall(contact) },
-                                onMessage = { onMessage(contact) },
-                            )
+                    // Only whole contacts: the list gets the height of as many rows as fit, so
+                    // no contact is cut in two by the other part or the bottom of the screen.
+                    else -> BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+                        val rows = (maxHeight / CONTACT_ROW_HEIGHT).toInt().coerceAtLeast(1)
+                        LazyColumn(Modifier.heightIn(max = CONTACT_ROW_HEIGHT * rows).testTag("favourite_contacts")) {
+                            items(contacts, key = { it.id }) { contact ->
+                                Box(Modifier.height(CONTACT_ROW_HEIGHT), contentAlignment = Alignment.Center) {
+                                    ContactRow(
+                                        contact = contact,
+                                        onOpen = { onOpenContact(contact) },
+                                        onCall = { onCall(contact) },
+                                        onMessage = { onMessage(contact) },
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -235,3 +244,6 @@ private fun MostUsedGrid(apps: List<LoadedApp>, onLaunch: (LoadedApp) -> Unit, a
 }
 
 private const val COLUMNS = 4
+
+/** A contact row: 48 dp buttons plus 6 dp above and below. */
+private val CONTACT_ROW_HEIGHT = 60.dp
