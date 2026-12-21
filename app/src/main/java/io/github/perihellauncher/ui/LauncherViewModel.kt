@@ -25,6 +25,7 @@ import io.github.perihellauncher.data.ContactsRepository
 import io.github.perihellauncher.data.MessageHit
 import io.github.perihellauncher.data.OptionsStore
 import io.github.perihellauncher.data.SearchSources
+import io.github.perihellauncher.data.ThemeMode
 import io.github.perihellauncher.system.Badges
 import io.github.perihellauncher.data.DefaultDock
 import io.github.perihellauncher.data.DesktopStore
@@ -237,6 +238,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** The quick light/dark switch: picks one on purpose instead of following the system. */
+    fun setDark(dark: Boolean) {
+        viewModelScope.launch { optionsStore.setThemeMode(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) }
+    }
 
     fun recordLaunch(app: LoadedApp) {
         viewModelScope.launch { optionsStore.recordLaunch(app.key) }

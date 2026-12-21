@@ -116,4 +116,24 @@
     <string name="left_contacts_only">Alleen favoriete contacten</string>
     <string name="left_apps_only">Alleen meest gebruikte apps</string>
     <string name="most_used_apps">Meest gebruikte apps</string>
+    <string name="settings_appearance">Uiterlijk</string>
+    <string name="settings_theme_mode">Thema</string>
+    <string name="theme_system">Systeem volgen</string>
+    <string name="theme_light">Licht</string>
+    <string name="theme_dark">Donker</string>
+    <string name="settings_amoled">Puur zwart (AMOLED)</string>
+    <string name="settings_amoled_summary">In donkere modus zwart in plaats van donkergrijs. Spaart batterij op AMOLED-schermen.</string>
+    <string name="settings_dynamic_color">Kleuren van de achtergrond</string>
+    <string name="settings_dynamic_color_summary">Material You. Zet uit om zelf een kleur te kiezen.</string>
+    <string name="settings_accent">Kleur</string>
+    <string name="settings_accent_hex">Hexcode</string>
+    <string name="settings_dock_transparency">Transparantie dock</string>
+    <string name="settings_drawer_transparency">Transparantie lade</string>
+    <string name="settings_panel_transparency">Transparantie mappen en zoeken</string>
+    <string name="settings_blur">Vervagen</string>
+    <string name="settings_blur_summary">Maakt de achtergrond wazig achter de lade, mappen en het zoekscherm.</string>
+    <string name="off">Uit</string>
+    <string name="use_light_theme">Licht thema</string>
+    <string name="use_dark_theme">Donker thema</string>
+    <string name="tile_dark_theme">Perihel donker</string>
 </resources>

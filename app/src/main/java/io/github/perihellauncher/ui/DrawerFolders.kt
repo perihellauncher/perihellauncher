@@ -139,7 +139,7 @@ fun FolderOverlay(
     ) {
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = LocalLook.current.panelAlpha),
             tonalElevation = 3.dp,
             modifier = Modifier
                 .padding(24.dp)

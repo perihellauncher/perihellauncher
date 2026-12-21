@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.R
+import io.github.perihellauncher.ui.theme.LocalLook
 import io.github.perihellauncher.data.LoadedApp
 
 /**
@@ -75,7 +76,7 @@ fun SideDock(
     val dockDescription = stringResource(R.string.dock)
     Surface(
         shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = DOCK_ALPHA),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = LocalLook.current.dockAlpha),
         modifier = modifier
             .testTag("dock")
             .semantics { contentDescription = dockDescription }
@@ -161,5 +162,4 @@ private fun DropLine() {
     )
 }
 
-private const val DOCK_ALPHA = 0.88f
 private val HOVER_MARGIN = 24.dp

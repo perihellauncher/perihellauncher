@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.perihellauncher.R
+import io.github.perihellauncher.ui.theme.LocalLook
 import io.github.perihellauncher.ui.theme.OnWallpaper
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -68,8 +69,10 @@ fun CenterScreen(
     onDateClick: () -> Unit,
     showDrawerButton: Boolean,
     onSetDrawerButton: (Boolean) -> Unit,
+    onSetDark: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val dark = LocalLook.current.dark
     val swipeThresholdPx = with(LocalDensity.current) { SWIPE_THRESHOLD.toPx() }
     val haptics = LocalHapticFeedback.current
     var menuAt by remember { mutableStateOf<DpOffset?>(null) }
@@ -117,6 +120,13 @@ fun CenterScreen(
                     onClick = {
                         menuAt = null
                         onSetDrawerButton(!showDrawerButton)
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (dark) R.string.use_light_theme else R.string.use_dark_theme)) },
+                    onClick = {
+                        menuAt = null
+                        onSetDark(!dark)
                     },
                 )
             }

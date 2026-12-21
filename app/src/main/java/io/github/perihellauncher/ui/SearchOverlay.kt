@@ -47,6 +47,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.R
+import io.github.perihellauncher.ui.theme.LocalLook
 import io.github.perihellauncher.data.Contact
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.data.MessageHit
@@ -84,7 +85,7 @@ fun SearchOverlay(
         modifier
             .fillMaxSize()
             .alpha(if (hidden) 0f else 1f)
-            .background(Color.Black.copy(alpha = 0.72f))
+            .background(Color.Black.copy(alpha = LocalLook.current.panelAlpha))
             .testTag("search_overlay")
             .combinedClickable(onClick = onDismiss, indication = null, interactionSource = null)
             .systemBarsPadding()
