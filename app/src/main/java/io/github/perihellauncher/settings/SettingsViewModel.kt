@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.perihellauncher.settings
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.perihellauncher.core.AlphabetIndex
+import io.github.perihellauncher.core.AppKey
+import io.github.perihellauncher.core.DrawerConfig
+import io.github.perihellauncher.data.AppRepository
+import io.github.perihellauncher.data.DrawerStore
+import io.github.perihellauncher.data.LoadedApp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+/** The drawer settings: tabs, hidden apps and drawer options. */
+class SettingsViewModel(application: Application) : AndroidViewModel(application) {
+    private val repository = AppRepository(application, viewModelScope)
+    private val store = DrawerStore(application)
+
+    val config: StateFlow<DrawerConfig> = store.config
+        .stateIn(viewModelScope, SharingStarted.Eagerly, DrawerConfig())
+
+    /** All installed apps A-Z, with the user's names. Perihel itself is left out: hiding it would hide the settings. */
+    val apps: StateFlow<List<LoadedApp>> = combine(repository.apps, config) { list, cfg ->
+        val own = application.packageName
+        val named = list
+            .filter { it.component.packageName != own || it.entry.isWorkProfile }
+            .map { app -> cfg.renamed[app.key]?.let { app.copy(entry = app.entry.copy(label = it)) } ?: app }
+        val byKey = named.associateBy { it.key }
+        AlphabetIndex.sort(named.map { it.entry }).mapNotNull { byKey[it.key] }
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val showUnsorted = store.showUnsorted.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val showAll = store.showAll.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val openOnLastTab = store.openOnLastTab.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    init {
+        repository.start()
+    }
+
+    fun setShowUnsorted(value: Boolean) = launch { store.setShowUnsorted(value) }
+    fun setShowAll(value: Boolean) = launch { store.setShowAll(value) }
+    fun setOpenOnLastTab(value: Boolean) = launch { store.setOpenOnLastTab(value) }
+
+    fun addTab(name: String) = update { it.withTabAdded(UUID.randomUUID().toString(), name) }
+    fun renameTab(id: String, name: String) = update { it.withTabRenamed(id, name) }
+    fun removeTab(id: String) = update { it.withTabRemoved(id) }
+    fun moveTab(from: Int, to: Int) = update { it.withTabMoved(from, to) }
+    fun setTabApp(tabId: String, key: AppKey, inTab: Boolean) = update { cfg ->
+        val tab = cfg.tab(tabId) ?: return@update cfg
+        cfg.withTabApps(tabId, if (inTab) tab.apps + key else tab.apps - key)
+    }
+
+    fun setHidden(key: AppKey, hidden: Boolean) = update { it.withHidden(key, hidden) }
+
+    private fun update(change: (DrawerConfig) -> DrawerConfig) = launch { store.update(change) }
+
+    private fun launch(block: suspend () -> Unit) {
+        viewModelScope.launch { block() }
+    }
+
+    override fun onCleared() {
+        repository.stop()
+    }
+}

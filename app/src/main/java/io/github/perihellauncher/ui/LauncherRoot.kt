@@ -5,6 +5,14 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.runtime.snapshotFlow
+import io.github.perihellauncher.core.DrawerFolder
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,7 +68,8 @@ private object Page {
 
 /**
  * Puts the screens together: the middle screen with the drawer to its right,
- * the search on top when it is open, and the icon that is being dragged.
+ * the search on top when it is open, an open drawer folder, and the icon that
+ * is being dragged.
  *
  * [homePressed] fires when the home button is pressed while the launcher is
  * already showing; that always brings you back to the middle screen.
@@ -71,14 +79,26 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState(initialPage = Page.CENTER) { Page.COUNT }
-    val gridState = rememberLazyGridState()
 
-    val sections by viewModel.drawerSections.collectAsStateWithLifecycle()
+    val tabs by viewModel.tabs.collectAsStateWithLifecycle()
+    val ownTabs by viewModel.ownTabs.collectAsStateWithLifecycle()
+    val drawerConfig by viewModel.drawerConfig.collectAsStateWithLifecycle()
+    val openOnLastTab by viewModel.openOnLastTab.collectAsStateWithLifecycle()
     val dock by viewModel.dock.collectAsStateWithLifecycle()
     val showDrawerButton by viewModel.drawerButton.collectAsStateWithLifecycle()
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
     val results by viewModel.searchResults.collectAsStateWithLifecycle()
     var searchOpen by rememberSaveable { mutableStateOf(false) }
+
+    val currentTabs by rememberUpdatedState(tabs)
+    val tabPager = rememberPagerState(initialPage = 0) { currentTabs.size }
+    // One scroll position per tab.
+    val gridStates = remember { mutableMapOf<String, LazyGridState>() }
+    fun gridStateFor(tabId: String) = gridStates.getOrPut(tabId) { LazyGridState() }
+
+    var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<LoadedApp?>(null) }
+    var renamingFolder by remember { mutableStateOf<DrawerFolder?>(null) }
 
     val dockFull = stringResource(R.string.dock_full)
     val hoverMarginPx = with(LocalDensity.current) { 24.dp.toPx() }
@@ -86,25 +106,32 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
 
     val drag = remember {
         DragController(
-            onStart = { _, source ->
-                // Dragging out of the drawer reveals the middle screen and its dock.
-                if (source == DragSource.DRAWER) scope.launch { pager.animateScrollToPage(Page.CENTER) }
-            },
+            onStart = { _, _ -> },
             onDrop = { d ->
                 if (d.source == DragSource.SEARCH) {
                     searchOpen = false
                     viewModel.searchQuery.value = ""
                 }
                 val app = d.app
+                val target = d.hoverTarget
                 when {
                     app == null -> Unit
-                    d.isOverDock(hoverMarginPx) -> {
+                    pager.currentPage == Page.CENTER && d.isOverDock(hoverMarginPx) -> {
                         val index = d.dockIndex(currentDock.map { it.key })
                         if (!viewModel.dropOnDock(app, index)) {
                             Toast.makeText(context, dockFull, Toast.LENGTH_SHORT).show()
                         }
                     }
                     d.source == DragSource.DOCK && d.isOverRemove() -> viewModel.removeFromDock(app)
+                    pager.currentPage == Page.DRAWER && target != null -> {
+                        val folderId = target.folderId
+                        val onApp = target.app
+                        if (folderId != null) {
+                            viewModel.dropOnFolder(folderId, app.key)
+                        } else if (onApp != null) {
+                            viewModel.dropOnApp(target.tabId, app.key, onApp)
+                        }
+                    }
                 }
             },
         )
@@ -117,41 +144,86 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
 
     fun goToCenter(animate: Boolean) {
         closeSearch()
+        openFolderId = null
         scope.launch { if (animate) pager.animateScrollToPage(Page.CENTER) else pager.scrollToPage(Page.CENTER) }
     }
 
     fun launch(app: LoadedApp) {
         SystemActions.launch(context, app)
         closeSearch()
+        openFolderId = null
     }
 
     LaunchedEffect(homePressed) { homePressed.collect { goToCenter(animate = true) } }
 
-    // Each time the drawer is closed, the next opening starts at the top. Not while
-    // an icon from the drawer is being dragged: scrolling would remove it mid-drag.
+    // At start, open on the tab used last time when the user wants that.
+    LaunchedEffect(Unit) {
+        val saved = viewModel.savedLastTab() ?: return@LaunchedEffect
+        if (!viewModel.openOnLastTab.value) return@LaunchedEffect
+        val loaded = snapshotFlow { currentTabs }.first { it.isNotEmpty() }
+        val index = loaded.indexOfFirst { it.id == saved }
+        if (index > 0) tabPager.scrollToPage(index)
+    }
+
+    // Remember the tab the user is on.
+    LaunchedEffect(tabPager) {
+        snapshotFlow { tabPager.settledPage }.collect { page ->
+            currentTabs.getOrNull(page)?.let { viewModel.setLastTab(it.id) }
+        }
+    }
+
+    // Each time the drawer is closed, the next opening starts at the top, and on the
+    // first tab if the user wants that. Not while an icon from the drawer is being
+    // dragged: scrolling would remove it mid-drag.
     LaunchedEffect(pager.settledPage, drag.isDragging) {
-        if (pager.settledPage == Page.CENTER && !drag.isDragging) gridState.scrollToItem(0)
+        if (pager.settledPage == Page.CENTER && !drag.isDragging) {
+            openFolderId = null
+            gridStates.values.forEach { it.scrollToItem(0) }
+            if (!openOnLastTab && tabPager.currentPage != 0) tabPager.scrollToPage(0)
+        }
+    }
+
+    // Holding a drawer app at the left edge slides to the middle screen and its dock.
+    val overToDock = drag.isDragging && drag.isOverToDock()
+    LaunchedEffect(overToDock) {
+        if (overToDock) {
+            delay(TO_DOCK_DELAY_MS)
+            pager.animateScrollToPage(Page.CENTER)
+        }
     }
 
     // A launcher never closes on back; handlers declared later take priority.
     BackHandler(enabled = true) { }
     BackHandler(enabled = pager.currentPage != Page.CENTER) { goToCenter(animate = true) }
+    BackHandler(enabled = openFolderId != null) { openFolderId = null }
     BackHandler(enabled = searchOpen) { closeSearch() }
 
     val removeFromDock = stringResource(R.string.remove_from_dock)
     val appInfo = stringResource(R.string.app_info)
     val uninstall = stringResource(R.string.uninstall)
+    val edit = stringResource(R.string.edit)
+    val renameFolder = stringResource(R.string.rename_folder)
+    val removeFolder = stringResource(R.string.remove_folder)
+    val removeFromFolder = stringResource(R.string.remove_from_folder)
 
     val drawerActions: (LoadedApp) -> List<IconAction> = { app ->
         listOf(
+            IconAction(edit, R.drawable.ic_edit) { editing = app },
             IconAction(appInfo, R.drawable.ic_info) { SystemActions.openAppInfo(context, app) },
             IconAction(uninstall, R.drawable.ic_delete) { SystemActions.uninstall(context, app) },
         )
     }
     val dockActions: (LoadedApp) -> List<IconAction> = { app ->
         listOf(
+            IconAction(edit, R.drawable.ic_edit) { editing = app },
             IconAction(appInfo, R.drawable.ic_info) { SystemActions.openAppInfo(context, app) },
             IconAction(removeFromDock, R.drawable.ic_close) { viewModel.removeFromDock(app) },
+        )
+    }
+    val folderActions: (UiItem.Folder) -> List<IconAction> = { folder ->
+        listOf(
+            IconAction(renameFolder, R.drawable.ic_edit) { renamingFolder = folder.folder },
+            IconAction(removeFolder, R.drawable.ic_close) { viewModel.removeFolder(folder.folder.id) },
         )
     }
 
@@ -180,14 +252,42 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                         onSetDrawerButton = viewModel::setDrawerButton,
                     )
                     Page.DRAWER -> AppDrawer(
-                        sections = sections,
-                        gridState = gridState,
+                        tabs = tabs,
+                        tabPager = tabPager,
+                        gridStateFor = ::gridStateFor,
                         onLaunch = ::launch,
-                        actionsFor = drawerActions,
+                        appActions = drawerActions,
+                        folderActions = folderActions,
+                        onOpenFolder = { openFolderId = it.folder.id },
                     )
                 }
             }
 
+            val openFolder = openFolderId?.let { id ->
+                tabs.asSequence().flatMap { it.sections }.flatMap { it.items }
+                    .filterIsInstance<UiItem.Folder>().firstOrNull { it.folder.id == id }
+            }
+            if (openFolder != null) {
+                FolderOverlay(
+                    folder = openFolder,
+                    onDismiss = { openFolderId = null },
+                    onLaunch = ::launch,
+                    actionsFor = { app ->
+                        listOf(
+                            IconAction(edit, R.drawable.ic_edit) { editing = app },
+                            IconAction(removeFromFolder, R.drawable.ic_close) {
+                                viewModel.removeFromFolder(openFolder.folder.id, app.key)
+                            },
+                            IconAction(appInfo, R.drawable.ic_info) { SystemActions.openAppInfo(context, app) },
+                        )
+                    },
+                    onRename = { renamingFolder = openFolder.folder },
+                )
+            }
+
+            if (drag.isDragging && drag.source == DragSource.DRAWER && pager.currentPage == Page.DRAWER) {
+                ToDockTarget(drag, Modifier.align(Alignment.CenterStart))
+            }
             if (drag.isDragging && drag.source == DragSource.DOCK) {
                 RemoveTarget(drag, Modifier.align(Alignment.TopCenter))
             }
@@ -201,6 +301,58 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                     onLaunch = ::launch,
                     onDismiss = ::closeSearch,
                 )
+            }
+        }
+
+        editing?.let { app ->
+            EditAppDialog(
+                app = app,
+                isRenamed = app.key in drawerConfig.renamed,
+                tabs = ownTabs,
+                onSave = { name, tabIds -> viewModel.editApp(app.key, name, tabIds) },
+                onDismiss = { editing = null },
+            )
+        }
+        renamingFolder?.let { folder ->
+            NameDialog(
+                title = renameFolder,
+                initial = folder.name,
+                onConfirm = { viewModel.renameFolder(folder.id, it) },
+                onDismiss = { renamingFolder = null },
+            )
+        }
+    }
+}
+
+/** The strip at the drawer's left edge: hold a dragged app here to go to the dock. */
+@Composable
+private fun ToDockTarget(drag: DragController, modifier: Modifier = Modifier) {
+    val hovered = drag.isOverToDock()
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = modifier
+            .fillMaxHeight()
+            .width(TO_DOCK_WIDTH)
+            .onGloballyPositioned { drag.toDockBounds = it.boundsInRoot() }
+            .testTag("to_dock_target"),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
+            color = if (hovered) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 16.dp),
+            ) {
+                val tint = if (hovered) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                Image(
+                    painter = painterResource(R.drawable.ic_arrow_back),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(tint),
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.dock), color = tint, style = MaterialTheme.typography.labelMedium)
             }
         }
     }
@@ -254,3 +406,5 @@ private fun DraggedIcon(drag: DragController) {
 }
 
 private val DRAGGED_ICON_SIZE = 56.dp
+private val TO_DOCK_WIDTH = 64.dp
+private const val TO_DOCK_DELAY_MS = 250L

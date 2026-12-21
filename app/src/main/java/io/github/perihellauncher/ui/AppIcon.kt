@@ -2,6 +2,8 @@
 package io.github.perihellauncher.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +47,8 @@ fun AppIcon(
     iconSize: Dp = 52.dp,
     showLabel: Boolean = false,
     dragSource: DragSource? = null,
+    highlighted: Boolean = false,
+    plainLabel: Boolean = false,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val drag = LocalDragController.current
@@ -55,6 +59,7 @@ fun AppIcon(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
+                .dropHighlight(highlighted)
                 .alpha(if (beingDragged) DRAGGED_ALPHA else 1f)
                 .semantics { contentDescription = description }
                 .clickable(onClick = onClick)
@@ -71,7 +76,11 @@ fun AppIcon(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = app.label,
-                    style = OnWallpaper.style(MaterialTheme.typography.labelMedium),
+                    style = if (plainLabel) {
+                        MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurface)
+                    } else {
+                        OnWallpaper.style(MaterialTheme.typography.labelMedium)
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
@@ -84,5 +93,14 @@ fun AppIcon(
         }
     }
 }
+
+/** The rounded glow behind a tile while an app is held over it. */
+@Composable
+fun Modifier.dropHighlight(active: Boolean): Modifier =
+    if (active) {
+        background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+    } else {
+        this
+    }
 
 private const val DRAGGED_ALPHA = 0.3f

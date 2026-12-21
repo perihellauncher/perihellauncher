@@ -5,39 +5,69 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.perihellauncher.MainActivity
 import io.github.perihellauncher.R
+import io.github.perihellauncher.core.AppSearch
+import io.github.perihellauncher.core.DrawerTab
+import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.system.SystemActions
+import io.github.perihellauncher.ui.NameDialog
 import io.github.perihellauncher.ui.theme.PerihelTheme
 
 /**
- * Behind the Perihel icon. Tapped inside Perihel, it shows the settings: for now
- * whether Perihel is the default home app and a link to app info; the real
- * settings come in later versions. Tapped in any other launcher, it just opens
- * Perihel itself.
+ * Behind the Perihel icon. Tapped inside Perihel, it shows the settings: the
+ * default home app, the drawer tabs and options, and hidden apps. Tapped in any
+ * other launcher, it just opens Perihel itself.
  */
 class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,7 +80,7 @@ class SettingsActivity : ComponentActivity() {
         }
         setContent {
             PerihelTheme {
-                SettingsScreen()
+                SettingsRoot()
             }
         }
     }
@@ -66,8 +96,46 @@ class SettingsActivity : ComponentActivity() {
     }
 }
 
+/** Which settings page is open: main, tabs, tab:<id> or hidden. */
+private object Screen {
+    const val MAIN = "main"
+    const val TABS = "tabs"
+    const val HIDDEN = "hidden"
+    const val TAB_PREFIX = "tab:"
+}
+
 @Composable
-private fun SettingsScreen() {
+private fun SettingsRoot(viewModel: SettingsViewModel = viewModel()) {
+    var screen by rememberSaveable { mutableStateOf(Screen.MAIN) }
+    BackHandler(enabled = screen != Screen.MAIN) {
+        screen = if (screen.startsWith(Screen.TAB_PREFIX)) Screen.TABS else Screen.MAIN
+    }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.systemBarsPadding()) {
+            when {
+                screen == Screen.TABS -> TabsScreen(
+                    viewModel = viewModel,
+                    onBack = { screen = Screen.MAIN },
+                    onOpenTab = { screen = Screen.TAB_PREFIX + it },
+                )
+                screen == Screen.HIDDEN -> HiddenAppsScreen(viewModel, onBack = { screen = Screen.MAIN })
+                screen.startsWith(Screen.TAB_PREFIX) -> TabAppsScreen(
+                    viewModel = viewModel,
+                    tabId = screen.removePrefix(Screen.TAB_PREFIX),
+                    onBack = { screen = Screen.TABS },
+                )
+                else -> MainScreen(
+                    viewModel = viewModel,
+                    onOpenTabs = { screen = Screen.TABS },
+                    onOpenHidden = { screen = Screen.HIDDEN },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onOpenHidden: () -> Unit) {
     val context = LocalContext.current
     var isDefault by remember { mutableStateOf(SystemActions.isDefaultHome(context)) }
     // Checked again when coming back from the system settings.
@@ -78,14 +146,20 @@ private fun SettingsScreen() {
     val version = remember {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     }
+    val config by viewModel.config.collectAsStateWithLifecycle()
+    val showUnsorted by viewModel.showUnsorted.collectAsStateWithLifecycle()
+    val showAll by viewModel.showAll.collectAsStateWithLifecycle()
+    val openOnLast by viewModel.openOnLastTab.collectAsStateWithLifecycle()
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.systemBarsPadding().padding(vertical = 16.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 16.dp)) {
+        item {
             Text(
                 text = stringResource(R.string.settings_title),
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
             )
+        }
+        item {
             SettingRow(
                 title = stringResource(R.string.settings_default_home),
                 summary = stringResource(if (isDefault) R.string.settings_default_yes else R.string.settings_default_no),
@@ -93,21 +167,287 @@ private fun SettingsScreen() {
                 onClick = { SystemActions.openHomeSettings(context) },
                 modifier = Modifier.testTag("setting_default_home"),
             )
-            HorizontalDivider()
+        }
+        item { SectionHeader(stringResource(R.string.settings_drawer)) }
+        item {
+            SettingRow(
+                title = stringResource(R.string.settings_tabs),
+                summary = if (config.tabs.isEmpty()) {
+                    stringResource(R.string.settings_tabs_summary)
+                } else {
+                    config.tabs.joinToString(", ") { it.name }
+                },
+                onClick = onOpenTabs,
+                chevron = true,
+                modifier = Modifier.testTag("setting_tabs"),
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.settings_show_unsorted),
+                summary = stringResource(R.string.settings_show_unsorted_summary),
+                checked = showUnsorted,
+                onChange = viewModel::setShowUnsorted,
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.settings_show_all),
+                summary = stringResource(R.string.settings_show_all_summary),
+                checked = showAll,
+                onChange = viewModel::setShowAll,
+            )
+        }
+        item {
+            Text(
+                text = stringResource(R.string.settings_open_on),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp),
+            )
+        }
+        item {
+            RadioRow(stringResource(R.string.open_on_last), openOnLast) { viewModel.setOpenOnLastTab(true) }
+        }
+        item {
+            RadioRow(stringResource(R.string.open_on_first), !openOnLast) { viewModel.setOpenOnLastTab(false) }
+        }
+        item {
+            SettingRow(
+                title = stringResource(R.string.settings_hidden),
+                summary = stringResource(R.string.settings_hidden_summary, config.hidden.size),
+                onClick = onOpenHidden,
+                chevron = true,
+                modifier = Modifier.testTag("setting_hidden"),
+            )
+        }
+        item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+        item {
             SettingRow(
                 title = stringResource(R.string.app_info),
                 summary = stringResource(R.string.settings_version, version),
                 onClick = { SystemActions.openOwnAppInfo(context) },
             )
-            HorizontalDivider()
-            Text(
-                text = stringResource(R.string.settings_more_soon),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(24.dp),
-            )
         }
     }
+}
+
+/** Make, rename, order and delete the own drawer tabs. */
+@Composable
+private fun ColumnScope.TabsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onOpenTab: (String) -> Unit) {
+    val config by viewModel.config.collectAsStateWithLifecycle()
+    var adding by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf<DrawerTab?>(null) }
+    var deleting by remember { mutableStateOf<DrawerTab?>(null) }
+
+    TopBar(stringResource(R.string.settings_tabs), onBack)
+    LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+        if (config.tabs.isEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.no_tabs_yet),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(24.dp),
+                )
+            }
+        }
+        itemsIndexed(config.tabs, key = { _, tab -> tab.id }) { index, tab ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpenTab(tab.id) }
+                    .padding(start = 24.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
+                    .testTag("tab_row"),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(tab.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = stringResource(R.string.tab_app_count, tab.apps.size),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButtonRes(R.drawable.ic_arrow_up, stringResource(R.string.move_up), enabled = index > 0) {
+                    viewModel.moveTab(index, index - 1)
+                }
+                IconButtonRes(R.drawable.ic_arrow_down, stringResource(R.string.move_down), enabled = index < config.tabs.lastIndex) {
+                    viewModel.moveTab(index, index + 1)
+                }
+                IconButtonRes(R.drawable.ic_edit, stringResource(R.string.rename_tab)) { renaming = tab }
+                IconButtonRes(R.drawable.ic_delete, stringResource(R.string.delete_tab)) { deleting = tab }
+            }
+        }
+        item {
+            TextButton(
+                onClick = { adding = true },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("add_tab"),
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.new_tab))
+            }
+        }
+    }
+
+    if (adding) {
+        NameDialog(
+            title = stringResource(R.string.new_tab),
+            initial = "",
+            label = stringResource(R.string.tab_name),
+            onConfirm = viewModel::addTab,
+            onDismiss = { adding = false },
+        )
+    }
+    renaming?.let { tab ->
+        NameDialog(
+            title = stringResource(R.string.rename_tab),
+            initial = tab.name,
+            label = stringResource(R.string.tab_name),
+            onConfirm = { viewModel.renameTab(tab.id, it) },
+            onDismiss = { renaming = null },
+        )
+    }
+    deleting?.let { tab ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.delete_tab)) },
+            text = { Text(stringResource(R.string.delete_tab_confirm, tab.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.removeTab(tab.id)
+                    deleting = null
+                }) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+/** Tick the apps that belong in one tab. */
+@Composable
+private fun ColumnScope.TabAppsScreen(viewModel: SettingsViewModel, tabId: String, onBack: () -> Unit) {
+    val config by viewModel.config.collectAsStateWithLifecycle()
+    val apps by viewModel.apps.collectAsStateWithLifecycle()
+    val tab = config.tab(tabId)
+    if (tab == null) {
+        // The tab was deleted meanwhile.
+        LaunchedEffect(Unit) { onBack() }
+        return
+    }
+    TopBar(stringResource(R.string.tab_apps_title, tab.name), onBack)
+    AppChecklist(
+        apps = apps.filter { it.key !in config.hidden },
+        isChecked = { it.key in tab.apps },
+        onToggle = { app, checked -> viewModel.setTabApp(tabId, app.key, checked) },
+    )
+}
+
+/** Tick the apps to hide from the drawer and from search. */
+@Composable
+private fun ColumnScope.HiddenAppsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+    val config by viewModel.config.collectAsStateWithLifecycle()
+    val apps by viewModel.apps.collectAsStateWithLifecycle()
+    TopBar(stringResource(R.string.settings_hidden), onBack)
+    Text(
+        text = stringResource(R.string.settings_hidden_info),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+    )
+    AppChecklist(
+        apps = apps,
+        isChecked = { it.key in config.hidden },
+        onToggle = { app, checked -> viewModel.setHidden(app.key, checked) },
+    )
+}
+
+/** All apps with a checkbox each, and a filter field on top. */
+@Composable
+private fun ColumnScope.AppChecklist(
+    apps: List<LoadedApp>,
+    isChecked: (LoadedApp) -> Boolean,
+    onToggle: (LoadedApp, Boolean) -> Unit,
+) {
+    var filter by rememberSaveable { mutableStateOf("") }
+    val shown = remember(apps, filter) {
+        if (filter.isBlank()) {
+            apps
+        } else {
+            val byKey = apps.associateBy { it.key }
+            AppSearch.search(apps.map { it.entry }, filter).mapNotNull { byKey[it.key] }
+        }
+    }
+    OutlinedTextField(
+        value = filter,
+        onValueChange = { filter = it },
+        placeholder = { Text(stringResource(R.string.filter_apps)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("filter_field"),
+    )
+    LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+        items(shown, key = { it.key.serialize() }) { app ->
+            val checked = isChecked(app)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onToggle(app, !checked) }
+                    .padding(horizontal = 24.dp, vertical = 8.dp)
+                    .testTag("app_check_row"),
+            ) {
+                Image(bitmap = app.icon, contentDescription = null, modifier = Modifier.size(40.dp))
+                Spacer(Modifier.width(16.dp))
+                Text(
+                    text = if (app.entry.isWorkProfile) stringResource(R.string.work_app, app.label) else app.label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Checkbox(checked = checked, onCheckedChange = null)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopBar(title: String, onBack: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+    ) {
+        IconButtonRes(R.drawable.ic_arrow_back, stringResource(R.string.back), onClick = onBack)
+        Spacer(Modifier.width(8.dp))
+        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun IconButtonRes(@DrawableRes icon: Int, description: String, enabled: Boolean = true, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled) {
+        Image(
+            painter = painterResource(icon),
+            contentDescription = description,
+            colorFilter = ColorFilter.tint(
+                if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+            ),
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+@Composable
+private fun SectionHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 4.dp),
+    )
 }
 
 @Composable
@@ -117,18 +457,62 @@ private fun SettingRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     highlight: Boolean = false,
+    chevron: Boolean = false,
 ) {
-    Column(
-        modifier
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 16.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        Text(
-            text = summary,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (chevron) {
+            Image(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
+                modifier = Modifier.size(24.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, summary: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onChange(!checked) }
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(16.dp))
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp),
+    ) {
+        RadioButton(selected = selected, onClick = null, modifier = Modifier.padding(12.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }
