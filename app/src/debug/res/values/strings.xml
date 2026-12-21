@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds get their own name, so they are easy to tell apart from a release on the same phone. -->
+<resources>
+    <string name="app_name">Perihel-debug</string>
+    <string name="launcher_label">Perihel-debug</string>
+</resources>
