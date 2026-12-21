@@ -21,6 +21,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Release signing comes from environment variables, so no key or password ever
+    // lands in the repository. Without them the release APK is built unsigned.
+    val keystoreFile = System.getenv("PERIHEL_KEYSTORE_FILE")
+    val releaseSigning = if (!keystoreFile.isNullOrBlank()) {
+        signingConfigs.create("release") {
+            storeFile = file(keystoreFile)
+            storePassword = System.getenv("PERIHEL_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("PERIHEL_KEY_ALIAS")
+            keyPassword = System.getenv("PERIHEL_KEY_PASSWORD")
+        }
+    } else {
+        null
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -29,6 +43,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = releaseSigning
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
