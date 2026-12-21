@@ -49,6 +49,7 @@ import io.github.perihellauncher.R
 import io.github.perihellauncher.data.AppShortcut
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.data.Shortcuts
+import io.github.perihellauncher.system.SystemActions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -84,6 +85,11 @@ fun IconPopup(
         actions = actions,
         shortcuts = result.shortcuts,
         notice = notice,
+        onNoticeClick = if (result.problem == Shortcuts.Problem.NOT_DEFAULT_LAUNCHER) {
+            { SystemActions.openHomeSettings(context) }
+        } else {
+            null
+        },
         onShortcut = { Shortcuts.start(context, it) },
         onDismiss = onDismiss,
     )
@@ -96,6 +102,7 @@ fun ButtonPopup(
     onDismiss: () -> Unit,
     shortcuts: List<AppShortcut> = emptyList(),
     notice: String? = null,
+    onNoticeClick: (() -> Unit)? = null,
     onShortcut: (AppShortcut) -> Unit = {},
 ) {
     val gapPx = with(LocalDensity.current) { 8.dp.roundToPx() }
@@ -141,8 +148,21 @@ fun ButtonPopup(
                     Text(
                         text = notice,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("shortcut_notice"),
+                        color = if (onNoticeClick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (onNoticeClick != null) {
+                                    Modifier.clickable {
+                                        onDismiss()
+                                        onNoticeClick()
+                                    }
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .testTag("shortcut_notice"),
                     )
                 }
                 shortcuts.forEach { shortcut ->

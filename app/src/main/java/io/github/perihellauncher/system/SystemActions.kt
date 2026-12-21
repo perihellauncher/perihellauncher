@@ -2,6 +2,7 @@
 package io.github.perihellauncher.system
 
 import android.annotation.SuppressLint
+import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
 import android.content.ContentUris
 import android.content.Context
@@ -11,6 +12,7 @@ import android.graphics.Rect
 import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.CalendarContract
+import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
 import io.github.perihellauncher.R
@@ -76,6 +78,33 @@ object SystemActions {
         } catch (e: SecurityException) {
             Log.w(TAG, "Cannot open notification shade", e)
         }
+    }
+
+    /** True when Perihel is the phone's default home app. */
+    fun isDefaultHome(context: Context): Boolean =
+        context.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_HOME) == true
+
+    /** Opens the system screen where the default home app is chosen. */
+    fun openHomeSettings(context: Context) {
+        val intents = listOf(
+            Intent(Settings.ACTION_HOME_SETTINGS),
+            Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
+        )
+        for (intent in intents) {
+            try {
+                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            } catch (e: ActivityNotFoundException) {
+                Log.w(TAG, "No screen for $intent", e)
+            }
+        }
+    }
+
+    /** The system's app info screen for Perihel itself. */
+    fun openOwnAppInfo(context: Context) {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startSafely(context, intent)
     }
 
     private fun startSafely(context: Context, intent: Intent) {

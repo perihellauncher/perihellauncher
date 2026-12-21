@@ -117,8 +117,8 @@ class AppRepository(
         val me = Process.myUserHandle()
         userManager.userProfiles.flatMap { user ->
             val serial = userManager.getSerialNumberForUser(user)
+            // Perihel itself is listed too: its icon opens the settings.
             launcherApps.getActivityList(null, user)
-                .filter { it.componentName.packageName != appContext.packageName || user != me }
                 .map { load(it, serial, isWork = user != me) }
         }
     }

@@ -17,4 +17,10 @@
     <string name="app_not_available">Deze app kan niet geopend worden</string>
     <string name="work_app">%1$s (werk)</string>
     <string name="alphabet_index">Naar letter springen</string>
+    <string name="settings_title">Perihel-instellingen</string>
+    <string name="settings_default_home">Standaard startscherm-app</string>
+    <string name="settings_default_yes">Perihel is je standaard startscherm-app</string>
+    <string name="settings_default_no">Perihel is nog niet je standaard startscherm-app. Tik om het in te stellen.</string>
+    <string name="settings_version">Versie %1$s</string>
+    <string name="settings_more_soon">Meer instellingen volgen in latere versies.</string>
 </resources>
