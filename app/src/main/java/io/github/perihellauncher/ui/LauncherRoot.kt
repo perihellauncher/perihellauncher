@@ -454,6 +454,9 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                         val shift = pager.currentPage + pager.currentPageOffsetFraction - Page.CENTER
                         IntOffset((-shift * rootSize.width).roundToInt(), (-desktopProgress.value * rootSize.height).roundToInt())
                     }
+                    // Hidden under the search, so results never sit on top of it; it shows again
+                    // when a result is dragged to it.
+                    .alpha(if (searchOpen && !(drag.isDragging && drag.source == DragSource.SEARCH)) 0f else 1f)
                     .systemBarsPadding(),
             )
 

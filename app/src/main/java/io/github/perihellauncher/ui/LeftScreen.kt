@@ -65,7 +65,9 @@ fun LeftScreen(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .fillMaxHeight(0.5f)
+                // The lower part of the screen, a bit more than half so three rows of apps
+                // and a few contacts fit without cutting a contact in two.
+                .fillMaxHeight(0.6f)
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.Bottom,
         ) {

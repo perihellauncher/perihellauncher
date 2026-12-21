@@ -10,6 +10,8 @@ import android.content.Intent
 import android.content.pm.LauncherApps
 import android.graphics.Rect
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.UserManager
 import android.provider.AlarmClock
 import android.provider.CalendarContract
@@ -23,6 +25,8 @@ import io.github.perihellauncher.settings.SettingsActivity
 /** Everything that hands control to the system or another app. */
 object SystemActions {
     private const val TAG = "PerihelSystem"
+    private const val RESUME_TRIES = 20
+    private const val RESUME_STEP_MS = 250L
 
     fun launch(context: Context, app: LoadedApp, sourceBounds: Rect? = null) {
         // Perihel's own icon opens its settings.
@@ -31,15 +35,42 @@ object SystemActions {
             return
         }
         if (app.paused) {
-            // A paused work profile: ask Android to turn work apps back on (it asks the user).
-            try {
-                context.getSystemService(UserManager::class.java).requestQuietModeEnabled(false, app.user)
-            } catch (e: SecurityException) {
-                Log.w(TAG, "Cannot resume work profile", e)
-                Toast.makeText(context, R.string.work_paused, Toast.LENGTH_SHORT).show()
-            }
+            resumeWorkAndLaunch(context, app, sourceBounds)
             return
         }
+        start(context, app, sourceBounds)
+    }
+
+    /**
+     * A paused work profile: ask Android to turn work apps back on. Without a work lock
+     * that happens at once, and the app opens as soon as the profile is ready; with a lock,
+     * Android first asks for it and the user taps the app again afterwards.
+     */
+    private fun resumeWorkAndLaunch(context: Context, app: LoadedApp, sourceBounds: Rect?) {
+        val users = context.getSystemService(UserManager::class.java)
+        val resumed = try {
+            users.requestQuietModeEnabled(false, app.user)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Cannot resume work profile", e)
+            Toast.makeText(context, R.string.work_paused, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!resumed) return
+        val handler = Handler(Looper.getMainLooper())
+        var tries = 0
+        val check = object : Runnable {
+            override fun run() {
+                if (!users.isQuietModeEnabled(app.user) && users.isUserUnlocked(app.user)) {
+                    start(context, app, sourceBounds)
+                } else if (++tries < RESUME_TRIES) {
+                    handler.postDelayed(this, RESUME_STEP_MS)
+                }
+            }
+        }
+        handler.postDelayed(check, RESUME_STEP_MS)
+    }
+
+    private fun start(context: Context, app: LoadedApp, sourceBounds: Rect?) {
         try {
             context.getSystemService(LauncherApps::class.java)
                 .startMainActivity(app.component, app.user, sourceBounds, null)
