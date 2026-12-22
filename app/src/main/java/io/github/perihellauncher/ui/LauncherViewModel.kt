@@ -309,6 +309,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { optionsStore.recordLaunch(app.key) }
     }
 
+    /** Set once the saved dock is read, so swipes on dock icons are not cleaned up before that. */
+    private val dockLoaded = MutableStateFlow(false)
+
     init {
         repository.start()
         viewModelScope.launch {
@@ -319,8 +322,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             cleanGestures()
         }
     }
-
-    private val dockLoaded = MutableStateFlow(false)
 
     private suspend fun loadDock() {
         val saved = dockStore.page.first()
