@@ -6,6 +6,12 @@ An open-source Android launcher with a tabbed app drawer and a dock on the side 
 
 <p><img src="docs/screenshots/home.png" width="180" alt="Middle screen with the side dock"> <img src="docs/screenshots/drawer.png" width="180" alt="App drawer with tabs"> <img src="docs/screenshots/left.png" width="180" alt="Left page: contacts and most used apps"> <img src="docs/screenshots/search.png" width="180" alt="Search"> <img src="docs/screenshots/desktop.png" width="180" alt="Desktop"> <img src="docs/screenshots/dark.png" width="180" alt="Dark, pure black, own colour"> <img src="docs/screenshots/settings.png" width="180" alt="Appearance settings"></p>
 
+## How Perihel is made
+
+Perihel is made with the help of AI. I decide what Perihel does and how it looks, and I test every version on an emulator and on my own phone. The code is written with [Claude](https://claude.com/claude-code), Anthropic's AI assistant: it writes the changes as pull requests, and nothing goes into a release before it has been tested. Commits made this way say so in a `Co-Authored-By: Claude` line, so you can see it in the history.
+
+Because the whole project is open, you don't have to take my word for any of this: read the code, check the permissions in the manifest, or build the APK yourself. Questions about it are welcome in the issues.
+
 ## Features
 
 - A calm middle screen: clock, date, a search bar at the bottom and nothing else.
