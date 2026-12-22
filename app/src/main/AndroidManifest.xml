@@ -92,5 +92,20 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Quick Settings tile: Perihel light or dark. -->
+        <service
+            android:name=".system.ThemeTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_dark_mode"
+            android:label="@string/tile_dark_theme"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
     </application>
 </manifest>

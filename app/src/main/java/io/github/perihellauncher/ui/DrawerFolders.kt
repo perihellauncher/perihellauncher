@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.data.LoadedApp
+import io.github.perihellauncher.ui.theme.LocalLook
 import io.github.perihellauncher.ui.theme.OnWallpaper
 
 /**
@@ -139,7 +140,7 @@ fun FolderOverlay(
     ) {
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = LocalLook.current.panelAlpha),
             tonalElevation = 3.dp,
             modifier = Modifier
                 .padding(24.dp)

@@ -18,6 +18,8 @@ import io.github.perihellauncher.data.LeftLayout
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.data.OptionsStore
 import io.github.perihellauncher.data.SearchSources
+import io.github.perihellauncher.data.ThemeMode
+import io.github.perihellauncher.data.ThemeOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -44,6 +46,18 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         .stateIn(viewModelScope, SharingStarted.Eagerly, LeftLayout.CONTACTS_FIRST)
 
     fun setLeftLayout(value: LeftLayout) = launch { options.setLeftLayout(value) }
+    val theme: StateFlow<ThemeOptions> = options.theme
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeOptions())
+
+    fun setThemeMode(value: ThemeMode) = launch { options.setThemeMode(value) }
+    fun setDynamicColor(value: Boolean) = launch { options.setDynamicColor(value) }
+    fun setAccent(value: Int) = launch { options.setAccent(value) }
+    fun setAmoled(value: Boolean) = launch { options.setAmoled(value) }
+    fun setDockTransparency(value: Int) = launch { options.setDockTransparency(value) }
+    fun setDrawerTransparency(value: Int) = launch { options.setDrawerTransparency(value) }
+    fun setPanelTransparency(value: Int) = launch { options.setPanelTransparency(value) }
+    fun setBlur(value: Int) = launch { options.setBlur(value) }
+
     fun setSearchApps(value: Boolean) = launch { options.setSearchApps(value) }
     fun setSearchContacts(value: Boolean) = launch { options.setSearchContacts(value) }
     fun setSearchMessages(value: Boolean) = launch { options.setSearchMessages(value) }

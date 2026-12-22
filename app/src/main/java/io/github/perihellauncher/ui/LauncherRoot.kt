@@ -69,6 +69,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.perihellauncher.R
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.system.SystemActions
+import io.github.perihellauncher.ui.theme.LocalLook
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -90,7 +91,7 @@ private object Page {
  * already showing; that always brings you back to the middle screen.
  */
 @Composable
-fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
+fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: (radiusPx: Int) -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState(initialPage = Page.CENTER) { Page.COUNT }
@@ -249,6 +250,19 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
     }
 
     LaunchedEffect(homePressed) { homePressed.collect { goToCenter(animate = true) } }
+
+    // The wallpaper blurs as the drawer slides in, and behind search and folders.
+    val blurSetting = LocalLook.current.blur
+    val maxBlurPx = with(LocalDensity.current) { MAX_BLUR.toPx() } * blurSetting / 100f
+    val currentOnBlur by rememberUpdatedState(onBlur)
+    LaunchedEffect(maxBlurPx) {
+        snapshotFlow {
+            val drawer = (pager.currentPage + pager.currentPageOffsetFraction - Page.CENTER).coerceIn(0f, 1f)
+            val panel = if (searchOpen || openFolderId != null || desktopFolderId != null) 1f else 0f
+            // Steps of 5%, so the window is not updated on every frame of a swipe.
+            (maxOf(drawer, panel) * 20).roundToInt() / 20f
+        }.collect { amount -> currentOnBlur((maxBlurPx * amount).roundToInt()) }
+    }
 
     // At start, open on the tab used last time when the user wants that.
     LaunchedEffect(Unit) {
@@ -409,6 +423,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                         onDateClick = { SystemActions.openCalendar(context) },
                         showDrawerButton = showDrawerButton,
                         onSetDrawerButton = viewModel::setDrawerButton,
+                        onSetDark = viewModel::setDark,
                     )
                     Page.DRAWER -> AppDrawer(
                         tabs = tabs,
@@ -574,6 +589,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>) {
                     messages = otherResults.messages,
                     onQueryChange = { viewModel.searchQuery.value = it },
                     onLaunch = ::launch,
+                    appActions = drawerActions,
                     onOpenContact = { closeSearch(); SystemActions.openContact(context, it.uri) },
                     onCall = { c -> c.number?.let { closeSearch(); SystemActions.dial(context, it) } },
                     onMessage = { number -> closeSearch(); SystemActions.message(context, number) },
@@ -709,4 +725,7 @@ private fun DraggedIcon(drag: DragController) {
 }
 
 private val DRAGGED_ICON_SIZE = 56.dp
+
+/** The blur at 100% in the settings. */
+private val MAX_BLUR = 32.dp
 private const val TO_DOCK_DELAY_MS = 450L

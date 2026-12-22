@@ -70,6 +70,7 @@ fun IconPopup(
     app: LoadedApp,
     actions: List<IconAction>,
     onDismiss: () -> Unit,
+    keepKeyboard: Boolean = false,
 ) {
     val context = LocalContext.current
     var result by remember(app.key) { mutableStateOf(Shortcuts.Result(emptyList())) }
@@ -92,6 +93,7 @@ fun IconPopup(
         },
         onShortcut = { Shortcuts.start(context, it) },
         onDismiss = onDismiss,
+        keepKeyboard = keepKeyboard,
     )
 }
 
@@ -104,12 +106,15 @@ fun ButtonPopup(
     notice: String? = null,
     onNoticeClick: (() -> Unit)? = null,
     onShortcut: (AppShortcut) -> Unit = {},
+    keepKeyboard: Boolean = false,
 ) {
     val gapPx = with(LocalDensity.current) { 8.dp.roundToPx() }
     Popup(
         popupPositionProvider = remember(gapPx) { BesideAnchor(gapPx) },
         onDismissRequest = onDismiss,
-        properties = PopupProperties(focusable = true),
+        // A focused menu would take the focus from the search field and close the keyboard,
+        // so over the search it stays unfocused (back is then handled by the search row).
+        properties = PopupProperties(focusable = !keepKeyboard),
     ) {
         Surface(
             shape = RoundedCornerShape(20.dp),

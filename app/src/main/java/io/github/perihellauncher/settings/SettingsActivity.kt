@@ -16,6 +16,18 @@ import androidx.activity.enableEdgeToEdge
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Slider
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -68,6 +80,7 @@ import io.github.perihellauncher.core.DesktopLayout
 import io.github.perihellauncher.core.DrawerTab
 import io.github.perihellauncher.data.BadgeCorner
 import io.github.perihellauncher.data.BadgeStyle
+import io.github.perihellauncher.data.ThemeMode
 import io.github.perihellauncher.data.LeftLayout
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.system.Badges
@@ -164,6 +177,7 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
     val openOnLast by viewModel.openOnLastTab.collectAsStateWithLifecycle()
     val grid by viewModel.desktopGrid.collectAsStateWithLifecycle()
     val sources by viewModel.searchSources.collectAsStateWithLifecycle()
+    val theme by viewModel.theme.collectAsStateWithLifecycle()
     val badges by viewModel.badges.collectAsStateWithLifecycle()
     val leftLayout by viewModel.leftLayout.collectAsStateWithLifecycle()
     var badgeAccess by remember { mutableStateOf(Badges.hasAccess(context)) }
@@ -196,6 +210,53 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
                 highlight = !isDefault,
                 onClick = { SystemActions.openHomeSettings(context) },
                 modifier = Modifier.testTag("setting_default_home"),
+            )
+        }
+        item { SectionHeader(stringResource(R.string.settings_appearance)) }
+        item { SubTitle(stringResource(R.string.settings_theme_mode)) }
+        val modes = listOf(
+            ThemeMode.SYSTEM to R.string.theme_system,
+            ThemeMode.LIGHT to R.string.theme_light,
+            ThemeMode.DARK to R.string.theme_dark,
+        )
+        modes.forEach { (mode, label) ->
+            item { RadioRow(stringResource(label), theme.mode == mode) { viewModel.setThemeMode(mode) } }
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.settings_amoled),
+                summary = stringResource(R.string.settings_amoled_summary),
+                checked = theme.amoled,
+                onChange = viewModel::setAmoled,
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.settings_dynamic_color),
+                summary = stringResource(R.string.settings_dynamic_color_summary),
+                checked = theme.dynamicColor,
+                onChange = viewModel::setDynamicColor,
+            )
+        }
+        if (!theme.dynamicColor) {
+            item { AccentPicker(selected = theme.accent, onPick = viewModel::setAccent) }
+        }
+        item {
+            SliderRow(stringResource(R.string.settings_dock_transparency), theme.dockTransparency, viewModel::setDockTransparency)
+        }
+        item {
+            SliderRow(stringResource(R.string.settings_drawer_transparency), theme.drawerTransparency, viewModel::setDrawerTransparency)
+        }
+        item {
+            SliderRow(stringResource(R.string.settings_panel_transparency), theme.panelTransparency, viewModel::setPanelTransparency)
+        }
+        item {
+            SliderRow(
+                title = stringResource(R.string.settings_blur),
+                value = theme.blur,
+                onChange = viewModel::setBlur,
+                summary = stringResource(R.string.settings_blur_summary),
+                offAtZero = true,
             )
         }
         item { SectionHeader(stringResource(R.string.settings_drawer)) }
@@ -652,6 +713,85 @@ private fun StepperRow(title: String, value: Int, range: IntRange, onChange: (In
             textAlign = TextAlign.Center,
         )
         IconButtonRes(R.drawable.ic_add, stringResource(R.string.increase), enabled = value < range.last) { onChange(value + 1) }
+    }
+}
+
+/** A percentage from 0 to 100. The value is saved when the finger lets go. */
+@Composable
+private fun SliderRow(
+    title: String,
+    value: Int,
+    onChange: (Int) -> Unit,
+    summary: String? = null,
+    offAtZero: Boolean = false,
+) {
+    var current by remember(value) { mutableFloatStateOf(value.toFloat()) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(
+                text = if (offAtZero && current.roundToInt() == 0) stringResource(R.string.off) else "${current.roundToInt()}%",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (summary != null) {
+            Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Slider(
+            value = current,
+            onValueChange = { current = it },
+            onValueChangeFinished = { onChange(current.roundToInt()) },
+            valueRange = 0f..100f,
+            steps = 19,
+        )
+    }
+}
+
+/** A row of colours to pick from, and a field for any colour as a hex code. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AccentPicker(selected: Int, onPick: (Int) -> Unit) {
+    val swatches = listOf(
+        0xFF3F7FBF, 0xFF1E88E5, 0xFF00897B, 0xFF43A047, 0xFF7CB342, 0xFFFDD835,
+        0xFFFB8C00, 0xFFE53935, 0xFFD81B60, 0xFF8E24AA, 0xFF5E35B1, 0xFF6D4C41,
+    ).map { it.toInt() }
+    var hex by remember(selected) { mutableStateOf("%06X".format(selected and 0xFFFFFF)) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
+        Text(stringResource(R.string.settings_accent), style = MaterialTheme.typography.titleMedium)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(vertical = 12.dp),
+        ) {
+            swatches.forEach { color ->
+                val isSelected = color == selected
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color(color))
+                        .border(
+                            width = if (isSelected) 3.dp else 0.dp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            shape = CircleShape,
+                        )
+                        .clickable { onPick(color) }
+                        .testTag("accent_swatch"),
+                )
+            }
+        }
+        OutlinedTextField(
+            value = hex,
+            onValueChange = { text ->
+                hex = text.removePrefix("#").take(6).uppercase()
+                if (hex.length == 6) hex.toIntOrNull(16)?.let { onPick(0xFF000000.toInt() or it) }
+            },
+            label = { Text(stringResource(R.string.settings_accent_hex)) },
+            prefix = { Text("#") },
+            singleLine = true,
+            modifier = Modifier.testTag("accent_hex"),
+        )
     }
 }
 

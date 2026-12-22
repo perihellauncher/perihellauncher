@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.R
+import io.github.perihellauncher.ui.theme.LocalLook
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.ui.theme.OnWallpaper
 import kotlinx.coroutines.launch
@@ -91,7 +92,7 @@ fun AppDrawer(
     Box(
         modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = SCRIM_ALPHA))
+            .background(Color.Black.copy(alpha = LocalLook.current.drawerAlpha))
             .testTag("drawer"),
     ) {
         HorizontalPager(
@@ -125,7 +126,7 @@ fun AppDrawer(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = TAB_BAR_ALPHA))
+                    .background(Color.Black.copy(alpha = LocalLook.current.drawerAlpha * TAB_BAR_SHARE))
                     .padding(bottom = bars.calculateBottomPadding()),
             ) {
                 TabBar(tabs = tabs, pager = tabPager, modifier = Modifier.height(TAB_BAR_HEIGHT))
@@ -333,7 +334,7 @@ private fun AlphabetBar(
     }
 }
 
-private const val SCRIM_ALPHA = 0.62f
 private val ALPHABET_BAR_WIDTH = 28.dp
 private val TAB_BAR_HEIGHT = 52.dp
-private const val TAB_BAR_ALPHA = 0.55f
+/** The tab bar band is a little lighter than the drawer behind it. */
+private const val TAB_BAR_SHARE = 0.9f

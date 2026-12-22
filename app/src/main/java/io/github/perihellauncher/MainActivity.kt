@@ -4,6 +4,7 @@ package io.github.perihellauncher
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -31,9 +32,31 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             PerihelTheme {
-                LauncherRoot(viewModel = viewModel, homePressed = homePressed)
+                LauncherRoot(viewModel = viewModel, homePressed = homePressed, onBlur = ::blurWallpaper)
             }
         }
+    }
+
+    /**
+     * Blurs the wallpaper behind Perihel by [radius] pixels (0 = sharp), for the drawer,
+     * folders and search. Some phones turn window blur off (battery saver, some settings);
+     * then the wallpaper simply stays sharp.
+     */
+    private fun blurWallpaper(radius: Int) {
+        val wanted = if (windowManager.isCrossWindowBlurEnabled) radius.coerceAtLeast(0) else 0
+        val current = window.attributes
+        val hasFlag = current.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND != 0
+        if (wanted == current.blurBehindRadius && hasFlag == (wanted > 0)) return
+        // A fresh copy: handing the window its own attributes object back is not seen as a
+        // change, and the blur would only show up at the next relayout (such as the keyboard).
+        val params = WindowManager.LayoutParams().apply { copyFrom(current) }
+        if (wanted > 0) {
+            params.flags = params.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+        } else {
+            params.flags = params.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND.inv()
+        }
+        params.blurBehindRadius = wanted
+        window.attributes = params
     }
 
     /** The home button while the launcher is already open arrives here. */
