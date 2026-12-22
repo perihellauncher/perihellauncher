@@ -4,6 +4,8 @@ An open-source Android launcher with a tabbed app drawer and a dock on the side 
 
 > Status: beta (0.5). Usable, but expect changes between versions.
 
+<p><img src="docs/screenshots/home.png" width="180" alt="Middle screen with the side dock"> <img src="docs/screenshots/drawer.png" width="180" alt="App drawer with tabs"> <img src="docs/screenshots/left.png" width="180" alt="Left page: contacts and most used apps"> <img src="docs/screenshots/search.png" width="180" alt="Search"> <img src="docs/screenshots/desktop.png" width="180" alt="Desktop"> <img src="docs/screenshots/dark.png" width="180" alt="Dark, pure black, own colour"> <img src="docs/screenshots/settings.png" width="180" alt="Appearance settings"></p>
+
 ## Features
 
 - A calm middle screen: clock, date, a search bar at the bottom and nothing else.
