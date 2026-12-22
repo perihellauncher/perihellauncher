@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -160,6 +161,7 @@ fun SearchOverlay(
 private fun SearchResultRow(app: LoadedApp, onClick: () -> Unit, actions: () -> List<IconAction>, onHideKeyboard: () -> Unit) {
     // Long press shows the same menu as in the drawer; moving on drags the app instead.
     var menuOpen by remember { mutableStateOf(false) }
+    BackHandler(enabled = menuOpen) { menuOpen = false }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -168,11 +170,8 @@ private fun SearchResultRow(app: LoadedApp, onClick: () -> Unit, actions: () -> 
             .appDrag(
                 app = app,
                 source = DragSource.SEARCH,
-                onLongPress = {
-                    // The keyboard would cover the menu.
-                    onHideKeyboard()
-                    menuOpen = true
-                },
+                // The keyboard stays: closing it would make the list jump under the finger.
+                onLongPress = { menuOpen = true },
                 onDragStarted = {
                     menuOpen = false
                     onHideKeyboard()
@@ -182,7 +181,7 @@ private fun SearchResultRow(app: LoadedApp, onClick: () -> Unit, actions: () -> 
             .padding(horizontal = 24.dp, vertical = 8.dp),
     ) {
         AppIconImage(app, 44.dp)
-        if (menuOpen) IconPopup(app = app, actions = actions(), onDismiss = { menuOpen = false })
+        if (menuOpen) IconPopup(app = app, actions = actions(), onDismiss = { menuOpen = false }, keepKeyboard = true)
         Spacer(Modifier.width(16.dp))
         Text(
             text = if (app.entry.isWorkProfile) stringResource(R.string.work_app, app.label) else app.label,
