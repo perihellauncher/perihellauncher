@@ -67,6 +67,7 @@ import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.ui.theme.OnWallpaper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -135,7 +136,9 @@ fun DesktopScreen(
     LaunchedEffect(drag) {
         if (drag == null) return@LaunchedEffect
         snapshotFlow {
-            gridBounds?.let { DesktopGrid(it, currentDesktop.columns, currentDesktop.rows, pagerState.currentPage) }
+            gridBounds?.let {
+                DesktopGrid(it, currentDesktop.columns, currentDesktop.rows, pagerState.currentPage, currentDesktop.subgrid)
+            }
         }.collect { grid -> if (drag.desktopGrid != grid) drag.desktopGrid = grid }
     }
     Box(
@@ -164,6 +167,7 @@ fun DesktopScreen(
                 items = desktop.pages.getOrNull(page).orEmpty(),
                 columns = desktop.columns,
                 rows = desktop.rows,
+                subgrid = desktop.subgrid,
                 isCurrent = { pagerState.currentPage == page },
                 onLaunch = onLaunch,
                 appActions = appActions,
@@ -194,6 +198,7 @@ private fun DesktopPageGrid(
     items: List<UiDesktopItem>,
     columns: Int,
     rows: Int,
+    subgrid: Boolean,
     isCurrent: () -> Boolean,
     onLaunch: (LoadedApp) -> Unit,
     appActions: (UiDesktopItem.App) -> List<IconAction>,
@@ -209,6 +214,11 @@ private fun DesktopPageGrid(
     BoxWithConstraints(Modifier.fillMaxSize().gridPadding()) {
         val cellW = maxWidth / columns
         val cellH = maxHeight / rows
+        // With subgrid positioning, positions count half cells.
+        val span = if (subgrid) 2 else 1
+        val stepW = cellW / span
+        val stepH = cellH / span
+        fun covers(a: Cell, b: Cell) = abs(a.column - b.column) < span && abs(a.row - b.row) < span
         val hoverCell = if (drag != null && drag.isDragging && isCurrent()) drag.desktopCell() else null
 
         Box(
@@ -216,14 +226,20 @@ private fun DesktopPageGrid(
                 .fillMaxSize()
                 .testTag("desktop_grid")
                 // Long press on an empty spot: page options.
-                .pointerInput(columns, rows) {
+                .pointerInput(columns, rows, subgrid) {
                     detectTapGestures(
                         onLongPress = { at ->
-                            val cell = Cell(
-                                (at.x / (size.width.toFloat() / columns)).toInt().coerceIn(0, columns - 1),
-                                (at.y / (size.height.toFloat() / rows)).toInt().coerceIn(0, rows - 1),
+                            val x = at.x / (size.width.toFloat() / columns)
+                            val y = at.y / (size.height.toFloat() / rows)
+                            // Free only when no icon covers the finger itself.
+                            val under = Cell(
+                                (x * span).toInt().coerceIn(0, columns * span - 1),
+                                (y * span).toInt().coerceIn(0, rows * span - 1),
                             )
-                            if (currentItems.none { it.cell == cell }) {
+                            val hit = currentItems.any {
+                                under.column - it.cell.column in 0 until span && under.row - it.cell.row in 0 until span
+                            }
+                            if (!hit) {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 menuAt = at
                             }
@@ -234,18 +250,18 @@ private fun DesktopPageGrid(
             if (hoverCell != null) {
                 Box(
                     Modifier
-                        .offset(cellW * hoverCell.column, cellH * hoverCell.row)
+                        .offset(stepW * hoverCell.column, stepH * hoverCell.row)
                         .size(cellW, cellH)
                         .padding(4.dp)
                         .background(Color.White.copy(alpha = 0.18f), RoundedCornerShape(16.dp)),
                 )
             }
             items.forEach { item ->
-                val highlighted = hoverCell == item.cell && drag?.itemId != item.id
+                val highlighted = hoverCell != null && covers(hoverCell, item.cell) && drag?.itemId != item.id
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .offset(cellW * item.cell.column, cellH * item.cell.row)
+                        .offset(stepW * item.cell.column, stepH * item.cell.row)
                         .size(cellW, cellH),
                 ) {
                     when (item) {

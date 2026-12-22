@@ -25,13 +25,14 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import io.github.perihellauncher.core.AppKey
 import io.github.perihellauncher.core.Cell
+import kotlin.math.roundToInt
 import io.github.perihellauncher.data.LoadedApp
 
 /** Where a dragged icon was picked up. */
 enum class DragSource { DRAWER, DOCK, SEARCH, FOLDER, DESKTOP }
 
 /** The grid of the desktop page on screen, in root coordinates. */
-data class DesktopGrid(val bounds: Rect, val columns: Int, val rows: Int, val page: Int)
+data class DesktopGrid(val bounds: Rect, val columns: Int, val rows: Int, val page: Int, val subgrid: Boolean = false)
 
 /** An app or folder tile in a drawer tab that an app can be dropped on. */
 data class DrawerTarget(
@@ -74,13 +75,24 @@ class DragController(
 
     fun isOverToDesktop(): Boolean = toDesktopBounds?.contains(position) == true
 
-    /** The desktop cell under the finger, or null when the finger is not over the grid. */
+    /**
+     * The desktop spot under the finger, or null when the finger is not over the grid.
+     * With subgrid positioning, the icon snaps to the nearest half cell around the finger.
+     */
     fun desktopCell(): Cell? {
         val grid = desktopGrid ?: return null
         if (!grid.bounds.contains(position)) return null
-        val column = ((position.x - grid.bounds.left) / (grid.bounds.width / grid.columns)).toInt()
-        val row = ((position.y - grid.bounds.top) / (grid.bounds.height / grid.rows)).toInt()
-        return Cell(column.coerceIn(0, grid.columns - 1), row.coerceIn(0, grid.rows - 1))
+        val x = (position.x - grid.bounds.left) / (grid.bounds.width / grid.columns)
+        val y = (position.y - grid.bounds.top) / (grid.bounds.height / grid.rows)
+        return if (grid.subgrid) {
+            // In half cells, with the finger in the middle of the icon.
+            Cell(
+                (x * 2 - 1).roundToInt().coerceIn(0, grid.columns * 2 - 2),
+                (y * 2 - 1).roundToInt().coerceIn(0, grid.rows * 2 - 2),
+            )
+        } else {
+            Cell(x.toInt().coerceIn(0, grid.columns - 1), y.toInt().coerceIn(0, grid.rows - 1))
+        }
     }
 
     val isDragging: Boolean get() = app != null

@@ -8,7 +8,10 @@ import io.github.perihellauncher.core.AlphabetIndex
 import io.github.perihellauncher.core.AppKey
 import io.github.perihellauncher.core.DesktopLayout
 import io.github.perihellauncher.core.DrawerConfig
+import io.github.perihellauncher.core.DockPage
+import io.github.perihellauncher.core.DrawerGrid
 import io.github.perihellauncher.data.DesktopStore
+import io.github.perihellauncher.data.DockStore
 import io.github.perihellauncher.data.AppRepository
 import io.github.perihellauncher.data.DrawerStore
 import io.github.perihellauncher.data.BadgeCorner
@@ -20,6 +23,7 @@ import io.github.perihellauncher.data.OptionsStore
 import io.github.perihellauncher.data.SearchSources
 import io.github.perihellauncher.data.ThemeMode
 import io.github.perihellauncher.data.ThemeOptions
+import io.github.perihellauncher.ui.GridChoice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +39,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val repository = AppRepository(application, viewModelScope)
     private val store = DrawerStore(application)
     private val desktopStore = DesktopStore(application)
+    private val dockStore = DockStore(application)
     private val options = OptionsStore(application)
 
     val searchSources: StateFlow<SearchSources> = options.searchSources
@@ -65,12 +70,24 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setBadgeStyle(value: BadgeStyle) = launch { options.setBadgeStyle(value) }
     fun setBadgeCorner(value: BadgeCorner) = launch { options.setBadgeCorner(value) }
 
-    /** Desktop grid size as (columns, rows). */
-    val desktopGrid: StateFlow<Pair<Int, Int>> = desktopStore.layout
-        .map { it.columns to it.rows }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, DesktopLayout.DEFAULT_COLUMNS to DesktopLayout.DEFAULT_ROWS)
+    /** Desktop grid: columns, rows and subgrid positioning. */
+    val desktopGrid: StateFlow<GridChoice> = desktopStore.layout
+        .map { GridChoice(it.columns, it.rows, it.subgrid) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, GridChoice(DesktopLayout.DEFAULT_COLUMNS, DesktopLayout.DEFAULT_ROWS))
 
-    fun setDesktopGrid(columns: Int, rows: Int) = launch { desktopStore.update { it.withGrid(columns, rows) } }
+    fun setDesktopGrid(choice: GridChoice) = launch {
+        desktopStore.update { it.withGrid(choice.columns, choice.rows).withSubgrid(choice.subgrid) }
+    }
+
+    val drawerColumns: StateFlow<Int> = store.columns
+        .stateIn(viewModelScope, SharingStarted.Eagerly, DrawerGrid.DEFAULT_COLUMNS)
+
+    fun setDrawerColumns(value: Int) = launch { store.setColumns(value) }
+
+    val dockSlots: StateFlow<Int> = dockStore.slots
+        .stateIn(viewModelScope, SharingStarted.Eagerly, DockPage.DEFAULT_SLOTS)
+
+    fun setDockSlots(value: Int) = launch { dockStore.setSlots(value) }
 
     val config: StateFlow<DrawerConfig> = store.config
         .stateIn(viewModelScope, SharingStarted.Eagerly, DrawerConfig())

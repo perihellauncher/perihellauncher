@@ -12,6 +12,7 @@ import io.github.perihellauncher.core.DesktopItem
 import io.github.perihellauncher.core.DesktopLayout
 import io.github.perihellauncher.core.DockPage
 import io.github.perihellauncher.core.DrawerConfig
+import io.github.perihellauncher.core.DrawerGrid
 import io.github.perihellauncher.core.DrawerFolder
 import io.github.perihellauncher.core.DrawerItem
 import io.github.perihellauncher.core.DrawerTab
@@ -78,7 +79,7 @@ sealed interface UiDesktopItem {
 }
 
 /** The desktop pages with their grid size. */
-data class UiDesktop(val columns: Int, val rows: Int, val pages: List<List<UiDesktopItem>>)
+data class UiDesktop(val columns: Int, val rows: Int, val pages: List<List<UiDesktopItem>>, val subgrid: Boolean = false)
 
 /** One drawer tab. [name] is null for the built-in tabs, which get a translated name. */
 data class UiTab(val id: String, val kind: TabKind, val name: String?, val sections: List<UiSection>)
@@ -165,6 +166,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         .map { it.tabs }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    val drawerColumns: StateFlow<Int> = drawerStore.columns
+        .stateIn(viewModelScope, SharingStarted.Eagerly, DrawerGrid.DEFAULT_COLUMNS)
+
     val openOnLastTab: StateFlow<Boolean> = drawerStore.openOnLastTab
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
@@ -181,6 +185,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         UiDesktop(
             columns = clean.columns,
             rows = clean.rows,
+            subgrid = clean.subgrid,
             pages = clean.pages.map { page ->
                 page.items.mapNotNull { item ->
                     when (item) {
@@ -257,13 +262,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val saved = dockStore.page.first()
         if (saved != null) {
             dockPage.value = saved
-            return
+        } else {
+            // First start: wait for the app list, then fill the dock with the default apps.
+            repository.loaded.first { it }
+            val initial = DefaultDock.build(getApplication(), repository.apps.value)
+                .withSlots(dockStore.slots.first())
+            dockPage.value = initial
+            dockStore.save(initial)
         }
-        // First start: wait for the app list, then fill the dock with the default apps.
-        repository.loaded.first { it }
-        val initial = DefaultDock.build(getApplication(), repository.apps.value)
-        dockPage.value = initial
-        dockStore.save(initial)
+        // Follows changes made in the settings, such as the number of places.
+        dockStore.page.collect { page -> if (page != null && page != dockPage.value) dockPage.value = page }
     }
 
     val drawerButton: StateFlow<Boolean> = dockStore.drawerButton
@@ -337,6 +345,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun dissolveDesktopFolder(folderId: String) = updateDesktop { it.withFolderDissolved(folderId) { newId() } }
 
     fun addDesktopPage() = updateDesktop { it.withPageAdded() }
+
+    fun setDesktopGrid(choice: GridChoice) = updateDesktop { it.withGrid(choice.columns, choice.rows).withSubgrid(choice.subgrid) }
 
     fun removeDesktopPage(index: Int) = updateDesktop { it.withPageRemoved(index) }
 

@@ -15,6 +15,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
+import io.github.perihellauncher.core.DesktopLayout
 import io.github.perihellauncher.settings.SettingsActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -100,6 +101,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     val ownTabs by viewModel.ownTabs.collectAsStateWithLifecycle()
     val drawerConfig by viewModel.drawerConfig.collectAsStateWithLifecycle()
     val openOnLastTab by viewModel.openOnLastTab.collectAsStateWithLifecycle()
+    val drawerColumns by viewModel.drawerColumns.collectAsStateWithLifecycle()
     val dock by viewModel.dock.collectAsStateWithLifecycle()
     val showDrawerButton by viewModel.drawerButton.collectAsStateWithLifecycle()
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
@@ -142,6 +144,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     var renamingDesktopFolder by remember { mutableStateOf<UiDesktopItem.Folder?>(null) }
     var confirmRemovePage by remember { mutableStateOf<Int?>(null) }
     var showNewPage by remember { mutableStateOf(false) }
+    var editingDesktopGrid by remember { mutableStateOf(false) }
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
 
     val dockFull = stringResource(R.string.dock_full)
@@ -360,6 +363,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     val addPage = stringResource(R.string.add_page)
     val removePage = stringResource(R.string.remove_page)
     val settings = stringResource(R.string.settings)
+    val gridLabel = stringResource(R.string.grid_menu)
     val desktopAppActions: (UiDesktopItem.App) -> List<IconAction> = { item ->
         listOf(
             IconAction(edit, R.drawable.ic_edit) { editing = item.app },
@@ -382,6 +386,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
             IconAction(removePage, R.drawable.ic_delete) {
                 if (currentDesktop.pages.getOrNull(page).isNullOrEmpty()) viewModel.removeDesktopPage(page) else confirmRemovePage = page
             },
+            IconAction(gridLabel, R.drawable.ic_apps) { editingDesktopGrid = true },
             IconAction(settings, R.drawable.ic_settings) { context.startActivity(SettingsActivity.intent(context)) },
         )
     }
@@ -433,6 +438,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                         appActions = drawerActions,
                         folderActions = folderActions,
                         onOpenFolder = { openFolderId = it.folder.id },
+                        columns = drawerColumns,
                     )
                 }
             }
@@ -613,6 +619,17 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                 initial = folder.name,
                 onConfirm = { viewModel.renameDesktopFolder(folder.id, it) },
                 onDismiss = { renamingDesktopFolder = null },
+            )
+        }
+        if (editingDesktopGrid) {
+            GridEditorDialog(
+                title = stringResource(R.string.grid_desktops),
+                initial = GridChoice(desktop.columns, desktop.rows, desktop.subgrid),
+                columnRange = DesktopLayout.MIN_SIZE..DesktopLayout.MAX_COLUMNS,
+                rowRange = DesktopLayout.MIN_SIZE..DesktopLayout.MAX_ROWS,
+                showSubgrid = true,
+                onConfirm = viewModel::setDesktopGrid,
+                onDismiss = { editingDesktopGrid = false },
             )
         }
         confirmRemovePage?.let { page ->

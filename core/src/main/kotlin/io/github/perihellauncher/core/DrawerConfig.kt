@@ -209,3 +209,12 @@ data class DrawerConfig(
         }
     }
 }
+
+/** The number of icon columns in the drawer; it scrolls, so rows follow from the screen. */
+object DrawerGrid {
+    const val MIN_COLUMNS = 3
+    const val MAX_COLUMNS = 7
+    const val DEFAULT_COLUMNS = 4
+
+    fun clamp(columns: Int): Int = columns.coerceIn(MIN_COLUMNS, MAX_COLUMNS)
+}

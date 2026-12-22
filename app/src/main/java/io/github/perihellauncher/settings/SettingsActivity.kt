@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.settings
 
+import androidx.compose.ui.res.pluralStringResource
+import io.github.perihellauncher.core.DrawerGrid
+import io.github.perihellauncher.core.DockPage
+import io.github.perihellauncher.ui.GridEditorDialog
+import io.github.perihellauncher.ui.GridChoice
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -178,6 +183,9 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
     val showAll by viewModel.showAll.collectAsStateWithLifecycle()
     val openOnLast by viewModel.openOnLastTab.collectAsStateWithLifecycle()
     val grid by viewModel.desktopGrid.collectAsStateWithLifecycle()
+    val drawerColumns by viewModel.drawerColumns.collectAsStateWithLifecycle()
+    val dockSlots by viewModel.dockSlots.collectAsStateWithLifecycle()
+    var editingGrid by remember { mutableStateOf<GridKind?>(null) }
     val sources by viewModel.searchSources.collectAsStateWithLifecycle()
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     val badges by viewModel.badges.collectAsStateWithLifecycle()
@@ -197,6 +205,37 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
     }
     fun granted(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
+    when (editingGrid) {
+        GridKind.DESKTOP -> GridEditorDialog(
+            title = stringResource(R.string.grid_desktops),
+            initial = grid,
+            columnRange = DesktopLayout.MIN_SIZE..DesktopLayout.MAX_COLUMNS,
+            rowRange = DesktopLayout.MIN_SIZE..DesktopLayout.MAX_ROWS,
+            showSubgrid = true,
+            onConfirm = viewModel::setDesktopGrid,
+            onDismiss = { editingGrid = null },
+        )
+        GridKind.DRAWER -> GridEditorDialog(
+            title = stringResource(R.string.grid_drawer),
+            initial = GridChoice(drawerColumns, DRAWER_PREVIEW_ROWS),
+            columnRange = DrawerGrid.MIN_COLUMNS..DrawerGrid.MAX_COLUMNS,
+            rowRange = null,
+            showSubgrid = false,
+            onConfirm = { viewModel.setDrawerColumns(it.columns) },
+            onDismiss = { editingGrid = null },
+        )
+        GridKind.DOCK -> GridEditorDialog(
+            title = stringResource(R.string.grid_dock),
+            initial = GridChoice(1, dockSlots),
+            columnRange = null,
+            rowRange = DockPage.MIN_SLOTS..DockPage.MAX_APPS,
+            showSubgrid = false,
+            onConfirm = { viewModel.setDockSlots(it.rows) },
+            onDismiss = { editingGrid = null },
+            rowsLabel = stringResource(R.string.grid_places_label),
+        )
+        null -> Unit
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 16.dp)) {
         item {
             Text(
@@ -261,6 +300,34 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
                 offAtZero = true,
             )
         }
+        item {
+            SettingRow(
+                title = stringResource(R.string.grid_desktops),
+                summary = stringResource(R.string.grid_size, grid.columns, grid.rows) +
+                    if (grid.subgrid) " · " + stringResource(R.string.grid_subgrid) else "",
+                onClick = { editingGrid = GridKind.DESKTOP },
+                chevron = true,
+                modifier = Modifier.testTag("setting_desktop_grid"),
+            )
+        }
+        item {
+            SettingRow(
+                title = stringResource(R.string.grid_drawer),
+                summary = pluralStringResource(R.plurals.grid_columns, drawerColumns, drawerColumns),
+                onClick = { editingGrid = GridKind.DRAWER },
+                chevron = true,
+                modifier = Modifier.testTag("setting_drawer_grid"),
+            )
+        }
+        item {
+            SettingRow(
+                title = stringResource(R.string.grid_dock),
+                summary = pluralStringResource(R.plurals.grid_places, dockSlots, dockSlots),
+                onClick = { editingGrid = GridKind.DOCK },
+                chevron = true,
+                modifier = Modifier.testTag("setting_dock_grid"),
+            )
+        }
         item { SectionHeader(stringResource(R.string.settings_drawer)) }
         item {
             SettingRow(
@@ -311,25 +378,6 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
                 onClick = onOpenHidden,
                 chevron = true,
                 modifier = Modifier.testTag("setting_hidden"),
-            )
-        }
-        item { SectionHeader(stringResource(R.string.settings_desktops)) }
-        item {
-            StepperRow(
-                title = stringResource(R.string.settings_columns),
-                value = grid.first,
-                range = DesktopLayout.MIN_SIZE..DesktopLayout.MAX_COLUMNS,
-                onChange = { viewModel.setDesktopGrid(it, grid.second) },
-                modifier = Modifier.testTag("setting_columns"),
-            )
-        }
-        item {
-            StepperRow(
-                title = stringResource(R.string.settings_rows),
-                value = grid.second,
-                range = DesktopLayout.MIN_SIZE..DesktopLayout.MAX_ROWS,
-                onChange = { viewModel.setDesktopGrid(grid.first, it) },
-                modifier = Modifier.testTag("setting_rows"),
             )
         }
         item { SectionHeader(stringResource(R.string.settings_left_page)) }
@@ -729,24 +777,6 @@ private fun SwitchRow(title: String, summary: String, checked: Boolean, onChange
     }
 }
 
-/** A number with minus and plus buttons, such as the desktop rows. */
-@Composable
-private fun StepperRow(title: String, value: Int, range: IntRange, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-    ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        IconButtonRes(R.drawable.ic_remove, stringResource(R.string.decrease), enabled = value > range.first) { onChange(value - 1) }
-        Text(
-            text = value.toString(),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.width(32.dp),
-            textAlign = TextAlign.Center,
-        )
-        IconButtonRes(R.drawable.ic_add, stringResource(R.string.increase), enabled = value < range.last) { onChange(value + 1) }
-    }
-}
 
 /** A percentage from 0 to 100. The value is saved when the finger lets go. */
 @Composable
@@ -852,3 +882,9 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
 
 private const val EDITIONS_URL = "https://github.com/perihellauncher/perihellauncher#editions"
 private const val FEEDBACK_URL = "https://github.com/perihellauncher/perihellauncher/issues/new/choose"
+
+/** Which grid the editor is open for. */
+private enum class GridKind { DESKTOP, DRAWER, DOCK }
+
+/** The drawer scrolls, so its preview just shows a handful of rows. */
+private const val DRAWER_PREVIEW_ROWS = 6

@@ -2,7 +2,7 @@
 
 An open-source Android launcher with a tabbed app drawer and a dock on the side of the screen.
 
-> Status: beta (0.5). Usable, but expect changes between versions.
+> Status: beta (0.5.1). Usable, but expect changes between versions.
 
 <p><img src="docs/screenshots/home.png" width="180" alt="Middle screen with the side dock"> <img src="docs/screenshots/drawer.png" width="180" alt="App drawer with tabs"> <img src="docs/screenshots/left.png" width="180" alt="Left page: contacts and most used apps"> <img src="docs/screenshots/search.png" width="180" alt="Search"> <img src="docs/screenshots/desktop.png" width="180" alt="Desktop"> <img src="docs/screenshots/dark.png" width="180" alt="Dark, pure black, own colour"> <img src="docs/screenshots/settings.png" width="180" alt="Appearance settings"></p>
 
@@ -15,12 +15,12 @@ Because the whole project is open, you don't have to take my word for any of thi
 ## Features
 
 - A calm middle screen: clock, date, a search bar at the bottom and nothing else.
-- A vertical dock against the right edge with up to 9 apps. Drag apps onto it from the drawer, a folder or the search results; long-press a dock icon for its menu. The app drawer button can be hidden.
+- A vertical dock against the right edge with 4 to 9 places (5 by default). Drag apps onto it from the drawer, a folder or the search results; long-press a dock icon for its menu. The app drawer button can be hidden.
 - An app drawer to the right of the middle screen: an A-Z list with letter headers and an alphabet bar.
 - **Tabs in the drawer:** make your own tabs, plus the built-in "Unsorted" (apps in none of your tabs) and "All apps" tabs. An app can be in several tabs. Swipe or tap the tab bar to switch; the drawer opens on the first tab or the one you used last.
 - **Folders in the drawer:** drop an app on another app to make a folder; drag apps in and out.
 - **Rename and hide apps:** the pencil in an app's menu renames it and picks its tabs; hidden apps are left out of the drawer and search.
-- **Desktops:** swipe up on the middle screen for your desktop pages, down to go back. Put apps anywhere on an adjustable grid (4 × 6 by default), make folders by dropping one app on another (swipe up on a folder opens its first app), and add pages by holding an icon at the right edge. While dragging from the drawer or search, hold the app on the "Desktop" button to get there.
+- **Desktops:** swipe up on the middle screen for your desktop pages, down to go back. Put apps anywhere on an adjustable grid (4 × 6 by default, up to 8 × 10, optionally on half cells), make folders by dropping one app on another (swipe up on a folder opens its first app), and add pages by holding an icon at the right edge. While dragging from the drawer or search, hold the app on the "Desktop" button to get there.
 - **Left page:** swipe right from the middle screen. In the lower half, within thumb reach: your starred contacts (tap for the contact, or call and text in one tap) and your 12 most used apps, counted by Perihel itself.
 - **Search contacts and text messages:** besides apps, the search can find contacts and, in the [full edition](#editions), words in your text messages. Each source is a separate switch; contacts and messages are off until you turn them on and allow access. Everything stays on the phone.
 - **Notification badges** ([full edition](#editions)): optional, off by default. A dot or the number of notifications, in the corner you choose. Perihel only counts notifications per app and never reads them.
@@ -42,11 +42,11 @@ Because the whole project is open, you don't have to take my word for any of thi
 | 0.3 ✓ | Desktops below the middle screen: several pages, adjustable grid, drag and drop, folders |
 | 0.4 ✓ | Left page with most used apps and favourite contacts, search in contacts and SMS, notification dots, work profile tab |
 | 0.5 ✓ | All theme options: Material You or your own colour, light/dark (follow the system, or a quick switch in Quick Settings and on the middle screen), AMOLED pure black, transparency, blur. In search, a long press on an app shows the same menu as in the drawer (app info, uninstall, edit) |
-| 0.5.1 | Grid editor as in the [reference](docs/reference/nova-desktop-grid.png): a live preview of the grid with + and − for columns and rows, separately for desktops, drawer and dock, plus subgrid positioning (place icons on half cells). Endless scrolling of the dock (after the last dock page comes the first again), switchable on and off |
+| 0.5.1 ✓ | Grid editor as in the [reference](docs/reference/nova-desktop-grid.png): a live preview of the grid with + and − for desktop columns and rows (up to 8 × 10), drawer columns (3–7) and dock places (4–9, 5 by default), plus subgrid positioning on the desktops (place icons on half cells) |
 | 0.5.2 | Icon gestures: tap opens the app, swiping up (or down) on the same icon runs an action you choose per icon, such as an app shortcut (for example a new WhatsApp chat), another app, or a folder that stays hidden behind the icon (cover folder). Works in the dock, on the desktops and in the drawer |
 | 0.5.3 | Screen gestures on the empty background, each with an action you choose: for example double tap to lock the screen (full edition only: it needs an accessibility service, which Play Protect flags for apps outside the Play Store; it keeps fingerprint unlock working), pinch for the settings, two-finger swipe down. Gestures on the dock: swipe up or down over the dock for brightness or volume, or to jump to the last desktop (an option, because the same swipe also scrolls between dock pages) |
 | 0.5.4 | Fast scroll in the A-Z drawer: slide your thumb over the letter bar, a big letter pops up and every new letter gives a subtle vibration (can be switched off) |
-| 0.5.5 | Extra dock pages, dock on the left |
+| 0.5.5 | Extra dock pages, endless scrolling of the dock (after the last dock page comes the first again, switchable on and off), dock on the left |
 | 0.5.6 | Automatic tabs, optional AI sorting, backup and restore |
 | 0.6 | Widgets (also the clock), icon packs, Samsung Secure Folder, the app drawer button also as a widget, drop the odd "put back" menu |
 | 0.6.1 | Icons: size in % separately for every place (middle screen, dock, desktops, drawer, folders, left page, search). Icon shapes as in the [reference](docs/reference/nova-icon-shape.png): round, squircle, rounded square, flower, more shapes and a custom one; reshape legacy icons, icon shadow on or off, wiggle while dragging |

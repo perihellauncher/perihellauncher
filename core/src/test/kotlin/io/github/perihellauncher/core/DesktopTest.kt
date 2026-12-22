@@ -115,4 +115,52 @@ class DesktopLayoutTest {
         assertEquals(layout.copy(pages = layout.pages.map { p -> p.copy(items = p.items.map { if (it is DesktopItem.Folder) it.copy(name = "My folder") else it }) }), parsed)
         assertEquals(DesktopLayout(), DesktopLayout.parse("garbage\napp\t0"))
     }
+
+    @Test
+    fun subgridKeepsIconsAndAllowsHalfCells() {
+        val layout = DesktopLayout().withAppDropped(0, Cell(1, 2), a, "1", "F").withSubgrid(true)
+        assertEquals(Cell(2, 4), layout.pages[0].items.single().cell)
+        assertEquals(7, layout.stepColumns)
+        // Half a cell to the right of a: still free, since icons cover two half steps.
+        val moved = layout.withAppDropped(0, Cell(4, 4), b, "2", "F")
+        assertEquals(2, moved.pages[0].items.size)
+        // Overlapping a by half a cell lands on a and makes a folder there.
+        val folder = moved.withAppDropped(0, Cell(3, 5), c, "3", "F")
+        assertIs<DesktopItem.Folder>(folder.pages[0].itemAt(Cell(2, 4)))
+    }
+
+    @Test
+    fun movingAnIconHalfACellIsNotADropOnItself() {
+        val layout = DesktopLayout(subgrid = true).withAppDropped(0, Cell(0, 0), a, "1", "F")
+        val moved = layout.withMoved("1", 0, Cell(1, 0), "F")
+        assertEquals(Cell(1, 0), moved.pages[0].items.single().cell)
+        assertIs<DesktopItem.App>(moved.pages[0].items.single())
+    }
+
+    @Test
+    fun subgridOffSnapsAndResolvesClashes() {
+        val layout = DesktopLayout(subgrid = true)
+            .withAppDropped(0, Cell(1, 0), a, "1", "F")
+            .withAppDropped(0, Cell(3, 0), b, "2", "F")
+            .withSubgrid(false)
+        val cells = layout.pages[0].items.associate { it.id to it.cell }
+        assertEquals(Cell(0, 0), cells["1"])
+        assertEquals(Cell(1, 0), cells["2"])
+    }
+
+    @Test
+    fun subgridSurvivesSaving() {
+        val layout = DesktopLayout(5, 7, subgrid = true).withAppDropped(0, Cell(3, 1), a, "1", "F")
+        val back = DesktopLayout.parse(layout.serialize())
+        assertEquals(layout, back)
+        // Older saves have no subgrid field.
+        assertEquals(false, DesktopLayout.parse("grid\t4\t6\t1").subgrid)
+    }
+
+    @Test
+    fun gridGoesUpToEightByTen() {
+        val layout = DesktopLayout().withGrid(12, 12)
+        assertEquals(8, layout.columns)
+        assertEquals(10, layout.rows)
+    }
 }
