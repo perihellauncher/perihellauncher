@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -53,7 +54,10 @@ fun AppIcon(
     highlighted: Boolean = false,
     plainLabel: Boolean = false,
     itemId: String? = null,
+    gestureTarget: String? = null,
 ) {
+    val swipes = swipesFor(gestureTarget, app)
+    val showDot = swipes.isNotEmpty() && LocalIconSwipes.current?.showDots == true
     var menuOpen by remember { mutableStateOf(false) }
     val drag = LocalDragController.current
     val haptics = LocalHapticFeedback.current
@@ -68,6 +72,7 @@ fun AppIcon(
                 .dropHighlight(highlighted)
                 .alpha(if (beingDragged) DRAGGED_ALPHA else 1f)
                 .semantics { contentDescription = description }
+                .iconSwipes(swipes)
                 .then(
                     if (dragSource == null) {
                         // Not draggable (inside a folder): a plain long press opens the menu.
@@ -88,7 +93,10 @@ fun AppIcon(
                 )
                 .padding(vertical = 6.dp),
         ) {
-            AppIconImage(app, iconSize)
+            Box {
+                AppIconImage(app, iconSize)
+                GestureDot(showDot, Modifier.align(Alignment.BottomCenter).offset(y = 6.dp))
+            }
             if (showLabel) {
                 Spacer(Modifier.height(6.dp))
                 Text(

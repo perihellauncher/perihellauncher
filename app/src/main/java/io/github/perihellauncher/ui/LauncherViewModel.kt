@@ -17,6 +17,9 @@ import io.github.perihellauncher.core.DrawerFolder
 import io.github.perihellauncher.core.DrawerItem
 import io.github.perihellauncher.core.DrawerTab
 import io.github.perihellauncher.core.DrawerTabs
+import io.github.perihellauncher.core.GestureAction
+import io.github.perihellauncher.core.IconGestures
+import io.github.perihellauncher.core.Swipe
 import io.github.perihellauncher.core.TabKind
 import io.github.perihellauncher.data.LeftLayout
 import io.github.perihellauncher.data.AppRepository
@@ -32,6 +35,7 @@ import io.github.perihellauncher.data.DefaultDock
 import io.github.perihellauncher.data.DesktopStore
 import io.github.perihellauncher.data.DockStore
 import io.github.perihellauncher.data.DrawerStore
+import io.github.perihellauncher.data.GestureStore
 import io.github.perihellauncher.data.LoadedApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -90,6 +94,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val dockStore = DockStore(application)
     private val drawerStore = DrawerStore(application)
     private val desktopStore = DesktopStore(application)
+    private val gestureStore = GestureStore(application)
     private val optionsStore = OptionsStore(application)
     private val contacts = ContactsRepository(application)
 
@@ -249,14 +254,73 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { optionsStore.setThemeMode(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) }
     }
 
+    // Icon gestures
+
+    val gestures: StateFlow<IconGestures> = gestureStore.gestures
+        .stateIn(viewModelScope, SharingStarted.Eagerly, IconGestures.EMPTY)
+
+    val gestureDots: StateFlow<Boolean> = gestureStore.dots
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Every app, hidden ones too, by name: to pick from for a swipe or a hidden folder. */
+    val allApps: StateFlow<List<LoadedApp>> = namedApps
+        .map { list -> list.sortedBy { it.label.lowercase() } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun appFor(key: AppKey): LoadedApp? = appsByKey.value[key]
+
+    fun setGesture(target: String, swipe: Swipe, action: GestureAction?) {
+        viewModelScope.launch { gestureStore.update { it.with(target, swipe, action) } }
+    }
+
+    /** A desktop icon moves to the dock, and takes its swipes along. */
+    fun moveDesktopToDock(itemId: String, key: AppKey) {
+        viewModelScope.launch {
+            gestureStore.update { it.moved(itemId, IconGestures.dockTarget(key)) }
+            desktopStore.update { it.withRemoved(itemId) }
+        }
+    }
+
+    /** A dock icon moves to the desktop, and takes its swipes along unless it lands in a folder. */
+    fun moveDockToDesktop(page: Int, cell: Cell, app: LoadedApp) {
+        val id = newId()
+        viewModelScope.launch {
+            desktopStore.update { it.withAppDropped(page, cell, app.key, id, folderName) }
+            val loose = desktopStore.layout.first().item(id)?.second is DesktopItem.App
+            if (loose) gestureStore.update { it.moved(IconGestures.dockTarget(app.key), id) }
+            removeFromDock(app)
+        }
+    }
+
+    /** Forgets the swipes of icons that are gone, once the dock and the apps are known. */
+    private suspend fun cleanGestures() {
+        repository.loaded.first { it }
+        combine(desktopStore.layout, dockPage, appsByKey) { layout, dock, byKey -> Triple(layout, dock, byKey) }
+            .debounce(GESTURE_CLEAN_DELAY_MS)
+            .collect { (layout, dock, byKey) ->
+                if (byKey.isEmpty()) return@collect
+                val targets = layout.pages.flatMap { page -> page.items.map { it.id } }.toSet() +
+                    dock.apps.map { IconGestures.dockTarget(it) }
+                gestureStore.update { it.keepOnly(targets, byKey.keys) }
+            }
+    }
+
     fun recordLaunch(app: LoadedApp) {
         viewModelScope.launch { optionsStore.recordLaunch(app.key) }
     }
 
     init {
         repository.start()
-        viewModelScope.launch { loadDock() }
+        viewModelScope.launch {
+            loadDock()
+        }
+        viewModelScope.launch {
+            dockLoaded.first { it }
+            cleanGestures()
+        }
     }
+
+    private val dockLoaded = MutableStateFlow(false)
 
     private suspend fun loadDock() {
         val saved = dockStore.page.first()
@@ -270,6 +334,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             dockPage.value = initial
             dockStore.save(initial)
         }
+        dockLoaded.value = true
         // Follows changes made in the settings, such as the number of places.
         dockStore.page.collect { page -> if (page != null && page != dockPage.value) dockPage.value = page }
     }
@@ -373,6 +438,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
         /** Three rows of four on the left page. */
         const val MOST_USED_LIMIT = 12
+        const val GESTURE_CLEAN_DELAY_MS = 2_000L
 
         fun withName(app: LoadedApp, config: DrawerConfig): LoadedApp {
             val name = config.renamed[app.key] ?: return app

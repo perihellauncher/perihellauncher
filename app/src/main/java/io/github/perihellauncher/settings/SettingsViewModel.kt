@@ -14,6 +14,7 @@ import io.github.perihellauncher.data.DesktopStore
 import io.github.perihellauncher.data.DockStore
 import io.github.perihellauncher.data.AppRepository
 import io.github.perihellauncher.data.DrawerStore
+import io.github.perihellauncher.data.GestureStore
 import io.github.perihellauncher.data.BadgeCorner
 import io.github.perihellauncher.data.BadgeOptions
 import io.github.perihellauncher.data.BadgeStyle
@@ -40,6 +41,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val store = DrawerStore(application)
     private val desktopStore = DesktopStore(application)
     private val dockStore = DockStore(application)
+    private val gestureStore = GestureStore(application)
     private val options = OptionsStore(application)
 
     val searchSources: StateFlow<SearchSources> = options.searchSources
@@ -88,6 +90,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         .stateIn(viewModelScope, SharingStarted.Eagerly, DockPage.DEFAULT_SLOTS)
 
     fun setDockSlots(value: Int) = launch { dockStore.setSlots(value) }
+
+    val gestureDots: StateFlow<Boolean> = gestureStore.dots
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setGestureDots(on: Boolean) = launch { gestureStore.setDots(on) }
 
     val config: StateFlow<DrawerConfig> = store.config
         .stateIn(viewModelScope, SharingStarted.Eagerly, DrawerConfig())

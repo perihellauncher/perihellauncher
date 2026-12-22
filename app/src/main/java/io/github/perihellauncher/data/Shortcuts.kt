@@ -31,7 +31,7 @@ object Shortcuts {
 
     data class Result(val shortcuts: List<AppShortcut>, val problem: Problem? = null)
 
-    fun load(context: Context, app: LoadedApp): Result {
+    fun load(context: Context, app: LoadedApp, limit: Int = MAX_SHORTCUTS): Result {
         val launcherApps = context.getSystemService(LauncherApps::class.java)
         if (!launcherApps.hasShortcutHostPermission()) return Result(emptyList(), Problem.NOT_DEFAULT_LAUNCHER)
         val query = LauncherApps.ShortcutQuery()
@@ -47,7 +47,7 @@ object Shortcuts {
                 .filter { it.isEnabled }
                 // Static shortcuts first, then by the order the app asks for.
                 .sortedWith(compareBy({ it.isDynamic }, { it.rank }))
-                .take(MAX_SHORTCUTS)
+                .take(limit)
                 .map { info ->
                     val icon = launcherApps.getShortcutIconDrawable(info, DisplayMetrics.DENSITY_XXHIGH)
                         ?.toBitmap(sizePx, sizePx)
@@ -67,6 +67,16 @@ object Shortcuts {
             Log.w(TAG, "Shortcuts unavailable for ${app.component}", e)
             Result(emptyList(), Problem.ERROR)
         }
+    }
+
+    /** Starts a shortcut of [app] by its id, as saved for a swipe. Returns false when it is gone. */
+    fun start(context: Context, app: LoadedApp, id: String): Boolean = try {
+        context.getSystemService(LauncherApps::class.java)
+            .startShortcut(app.component.packageName, id, null, null, app.user)
+        true
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Cannot start shortcut $id of ${app.component}", e)
+        false
     }
 
     fun start(context: Context, shortcut: AppShortcut) {

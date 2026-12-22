@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.R
+import io.github.perihellauncher.core.IconGestures
 import io.github.perihellauncher.ui.theme.LocalLook
 import io.github.perihellauncher.data.LoadedApp
 
@@ -97,6 +98,7 @@ fun SideDock(
                     onClick = { onLaunch(app) },
                     actions = { actionsFor(app) },
                     dragSource = DragSource.DOCK,
+                    gestureTarget = IconGestures.dockTarget(app.key),
                     modifier = Modifier.onGloballyPositioned { drag?.dockSlots?.put(app.key, it.boundsInRoot()) },
                 )
             }

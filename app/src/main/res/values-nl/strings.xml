@@ -147,6 +147,24 @@
     <string name="grid_size">%1$d × %2$d</string>
     <string name="grid_subgrid">Halve vakjes</string>
     <string name="grid_subgrid_summary">Iconen kunnen ook tussen twee vakjes staan</string>
+    <string name="gestures">Gebaren</string>
+    <string name="gestures_for">Gebaren: %1$s</string>
+    <string name="gesture_up">Omhoog vegen</string>
+    <string name="gesture_down">Omlaag vegen</string>
+    <string name="gesture_side">Naar het scherm vegen</string>
+    <string name="gesture_nothing">Niets</string>
+    <string name="gesture_first_app">Eerste app openen</string>
+    <string name="gesture_other_app">Andere app openen</string>
+    <string name="gesture_hidden_folder">Verborgen map</string>
+    <string name="gesture_shortcuts">Snelkoppelingen van deze app</string>
+    <string name="gesture_filter">Apps zoeken</string>
+    <string name="gesture_shortcut_gone">Deze snelkoppeling bestaat niet meer</string>
+    <plurals name="gesture_hidden_folder_summary">
+        <item quantity="one">Verborgen map met %d app</item>
+        <item quantity="other">Verborgen map met %d apps</item>
+    </plurals>
+    <string name="setting_gesture_dots">Iconen met een gebaar aanduiden</string>
+    <string name="setting_gesture_dots_summary">Een puntje onder iconen die je kunt vegen. Gebaren stel je in door lang te drukken op een icoon op de desktops of in het dock</string>
     <string name="grid_places_label">Plaatsen</string>
     <plurals name="grid_columns">
         <item quantity="one">%d kolom</item>
