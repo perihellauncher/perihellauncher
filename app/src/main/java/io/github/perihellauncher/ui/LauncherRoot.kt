@@ -372,6 +372,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     BackHandler(enabled = searchOpen) { closeSearch() }
 
     val removeFromDock = stringResource(R.string.remove_from_dock)
+    val gesturesLabel = stringResource(R.string.gestures)
     val appInfo = stringResource(R.string.app_info)
     val uninstall = stringResource(R.string.uninstall)
     val edit = stringResource(R.string.edit)
@@ -408,7 +409,6 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     val removePage = stringResource(R.string.remove_page)
     val settings = stringResource(R.string.settings)
     val gridLabel = stringResource(R.string.grid_menu)
-    val gesturesLabel = stringResource(R.string.gestures)
     val desktopAppActions: (UiDesktopItem.App) -> List<IconAction> = { item ->
         listOf(
             IconAction(edit, R.drawable.ic_edit) { editing = item.app },
