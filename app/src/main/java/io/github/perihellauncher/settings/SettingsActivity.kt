@@ -5,6 +5,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -417,6 +418,19 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
         item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
         item {
             SettingRow(
+                title = stringResource(R.string.settings_feedback),
+                summary = stringResource(R.string.settings_feedback_summary),
+                onClick = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse(FEEDBACK_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                },
+            )
+        }
+        item {
+            SettingRow(
                 title = stringResource(R.string.app_info),
                 summary = stringResource(R.string.settings_version, version),
                 onClick = { SystemActions.openOwnAppInfo(context) },
@@ -817,3 +831,5 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }
+
+private const val FEEDBACK_URL = "https://github.com/perihellauncher/perihellauncher/issues/new/choose"

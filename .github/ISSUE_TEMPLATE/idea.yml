@@ -1,0 +1,17 @@
+name: Idea
+description: Suggest a new feature or a change.
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: Check the roadmap in the README first; your idea may already be planned.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help you?
