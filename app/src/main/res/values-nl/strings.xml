@@ -21,8 +21,12 @@
     <string name="alphabet_index">Naar letter springen</string>
     <string name="settings_title">Perihel-instellingen</string>
     <string name="settings_default_home">Standaard startscherm-app</string>
-    <string name="settings_default_yes">Perihel is je standaard startscherm-app</string>
+    <string name="settings_default_yes">Perihel is je standaard startscherm-app. Tik om een andere te kiezen, bijvoorbeeld om terug te gaan naar je oude launcher.</string>
     <string name="settings_default_no">Perihel is nog niet je standaard startscherm-app. Tik om het in te stellen.</string>
+    <string name="settings_full_edition">Sms\'en en meldingsbolletjes</string>
+    <string name="settings_full_edition_summary">Zoeken in sms\'en en meldingsbolletjes zitten in de volledige versie van Perihel. Tik om te lezen waarom.</string>
+    <string name="settings_feedback">Feedback geven</string>
+    <string name="settings_feedback_summary">Meld een fout of stel een idee voor op GitHub</string>
     <string name="settings_version">Versie %1$s</string>
     <string name="edit">Bewerken</string>
     <string name="edit_app_title">App bewerken</string>

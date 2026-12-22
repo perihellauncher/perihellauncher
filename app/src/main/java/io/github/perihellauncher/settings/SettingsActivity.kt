@@ -5,6 +5,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -74,6 +75,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.perihellauncher.MainActivity
+import io.github.perihellauncher.BuildConfig
 import io.github.perihellauncher.R
 import io.github.perihellauncher.core.AppSearch
 import io.github.perihellauncher.core.DesktopLayout
@@ -362,59 +364,89 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
                 },
             )
         }
-        item {
-            SwitchRow(
-                title = stringResource(R.string.settings_search_messages),
-                summary = stringResource(R.string.settings_search_messages_summary),
-                checked = sources.messages,
-                onChange = { on ->
-                    when {
-                        !on -> viewModel.setSearchMessages(false)
-                        granted(Manifest.permission.READ_SMS) -> viewModel.setSearchMessages(true)
-                        else -> messagesPermission.launch(Manifest.permission.READ_SMS)
-                    }
-                },
-            )
-        }
-        item { SectionHeader(stringResource(R.string.settings_badges)) }
-        item {
-            SwitchRow(
-                title = stringResource(R.string.settings_badges_on),
-                summary = stringResource(R.string.settings_badges_on_summary),
-                checked = badges.enabled,
-                onChange = { on ->
-                    viewModel.setBadges(on)
-                    if (on && !badgeAccess) SystemActions.openNotificationAccess(context)
-                },
-            )
-        }
-        if (badges.enabled && !badgeAccess) {
+        if (BuildConfig.FULL_EDITION) {
+            item {
+                SwitchRow(
+                    title = stringResource(R.string.settings_search_messages),
+                    summary = stringResource(R.string.settings_search_messages_summary),
+                    checked = sources.messages,
+                    onChange = { on ->
+                        when {
+                            !on -> viewModel.setSearchMessages(false)
+                            granted(Manifest.permission.READ_SMS) -> viewModel.setSearchMessages(true)
+                            else -> messagesPermission.launch(Manifest.permission.READ_SMS)
+                        }
+                    },
+                )
+            }
+            item { SectionHeader(stringResource(R.string.settings_badges)) }
+            item {
+                SwitchRow(
+                    title = stringResource(R.string.settings_badges_on),
+                    summary = stringResource(R.string.settings_badges_on_summary),
+                    checked = badges.enabled,
+                    onChange = { on ->
+                        viewModel.setBadges(on)
+                        if (on && !badgeAccess) SystemActions.openNotificationAccess(context)
+                    },
+                )
+            }
+            if (badges.enabled && !badgeAccess) {
+                item {
+                    SettingRow(
+                        title = stringResource(R.string.settings_badges_access),
+                        summary = stringResource(R.string.settings_badges_access_summary),
+                        onClick = { SystemActions.openNotificationAccess(context) },
+                        highlight = true,
+                        chevron = true,
+                    )
+                }
+            }
+            if (badges.enabled) {
+                item { SubTitle(stringResource(R.string.settings_badge_style)) }
+                item { RadioRow(stringResource(R.string.badge_dot), badges.style == BadgeStyle.DOT) { viewModel.setBadgeStyle(BadgeStyle.DOT) } }
+                item { RadioRow(stringResource(R.string.badge_count), badges.style == BadgeStyle.COUNT) { viewModel.setBadgeStyle(BadgeStyle.COUNT) } }
+                item { SubTitle(stringResource(R.string.settings_badge_corner)) }
+                val corners = listOf(
+                    BadgeCorner.TOP_END to R.string.corner_top_end,
+                    BadgeCorner.TOP_START to R.string.corner_top_start,
+                    BadgeCorner.BOTTOM_END to R.string.corner_bottom_end,
+                    BadgeCorner.BOTTOM_START to R.string.corner_bottom_start,
+                )
+                corners.forEach { (corner, label) ->
+                    item { RadioRow(stringResource(label), badges.corner == corner) { viewModel.setBadgeCorner(corner) } }
+                }
+            }
+        } else {
             item {
                 SettingRow(
-                    title = stringResource(R.string.settings_badges_access),
-                    summary = stringResource(R.string.settings_badges_access_summary),
-                    onClick = { SystemActions.openNotificationAccess(context) },
-                    highlight = true,
+                    title = stringResource(R.string.settings_full_edition),
+                    summary = stringResource(R.string.settings_full_edition_summary),
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(EDITIONS_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    },
                     chevron = true,
                 )
             }
         }
-        if (badges.enabled) {
-            item { SubTitle(stringResource(R.string.settings_badge_style)) }
-            item { RadioRow(stringResource(R.string.badge_dot), badges.style == BadgeStyle.DOT) { viewModel.setBadgeStyle(BadgeStyle.DOT) } }
-            item { RadioRow(stringResource(R.string.badge_count), badges.style == BadgeStyle.COUNT) { viewModel.setBadgeStyle(BadgeStyle.COUNT) } }
-            item { SubTitle(stringResource(R.string.settings_badge_corner)) }
-            val corners = listOf(
-                BadgeCorner.TOP_END to R.string.corner_top_end,
-                BadgeCorner.TOP_START to R.string.corner_top_start,
-                BadgeCorner.BOTTOM_END to R.string.corner_bottom_end,
-                BadgeCorner.BOTTOM_START to R.string.corner_bottom_start,
-            )
-            corners.forEach { (corner, label) ->
-                item { RadioRow(stringResource(label), badges.corner == corner) { viewModel.setBadgeCorner(corner) } }
-            }
-        }
         item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+        item {
+            SettingRow(
+                title = stringResource(R.string.settings_feedback),
+                summary = stringResource(R.string.settings_feedback_summary),
+                onClick = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse(FEEDBACK_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                },
+            )
+        }
         item {
             SettingRow(
                 title = stringResource(R.string.app_info),
@@ -817,3 +849,6 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }
+
+private const val EDITIONS_URL = "https://github.com/perihellauncher/perihellauncher#editions"
+private const val FEEDBACK_URL = "https://github.com/perihellauncher/perihellauncher/issues/new/choose"
