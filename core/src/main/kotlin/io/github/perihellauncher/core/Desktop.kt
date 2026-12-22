@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.core
 
-/** A spot in the desktop grid, counted from the top left. */
+import kotlin.math.abs
+
+/**
+ * A spot in the desktop grid, counted from the top left. With subgrid positioning on,
+ * the numbers count half cells, so an icon at (1, 0) sits between the first two columns.
+ */
 data class Cell(val column: Int, val row: Int)
 
 /** An icon on a desktop page: an app or a folder of apps. */
@@ -21,30 +26,53 @@ sealed interface DesktopItem {
 
 data class DesktopPage(val items: List<DesktopItem> = emptyList()) {
     fun itemAt(cell: Cell): DesktopItem? = items.firstOrNull { it.cell == cell }
+
+    /** The icon that covers [cell], when icons are [span] steps wide and high. */
+    fun itemCovering(cell: Cell, span: Int): DesktopItem? =
+        items.firstOrNull { abs(it.cell.column - cell.column) < span && abs(it.cell.row - cell.row) < span }
 }
 
 /**
  * All desktop pages with their icons, on a grid of [columns] by [rows].
  * Every change returns a new layout. There is always at least one page.
+ *
+ * With [subgrid] on, icons can also sit on half cells: positions then count half steps,
+ * and every icon covers two steps in each direction.
  */
 data class DesktopLayout(
     val columns: Int = DEFAULT_COLUMNS,
     val rows: Int = DEFAULT_ROWS,
     val pages: List<DesktopPage> = listOf(DesktopPage()),
+    val subgrid: Boolean = false,
 ) {
+    /** How many positions an icon covers in each direction: 1, or 2 half steps. */
+    val span: Int get() = if (subgrid) 2 else 1
+
+    /** The number of positions across and down where an icon can start. */
+    val stepColumns: Int get() = if (subgrid) columns * 2 - 1 else columns
+    val stepRows: Int get() = if (subgrid) rows * 2 - 1 else rows
+
     fun item(id: String): Pair<Int, DesktopItem>? {
         pages.forEachIndexed { index, page -> page.items.firstOrNull { it.id == id }?.let { return index to it } }
         return null
     }
 
-    fun inGrid(cell: Cell): Boolean = cell.column in 0 until columns && cell.row in 0 until rows
+    fun inGrid(cell: Cell): Boolean = cell.column in 0 until stepColumns && cell.row in 0 until stepRows
 
-    /** The first empty cell of a page, left to right and top to bottom, or null when it is full. */
+    /** The icon on [page] that covers [cell], if any. */
+    fun itemCovering(page: Int, cell: Cell): DesktopItem? = pages.getOrNull(page)?.itemCovering(cell, span)
+
+    /**
+     * The first free spot of a page, left to right and top to bottom, or null when it is full.
+     * Whole cells come first; with subgrid positioning, half cells are tried after them.
+     */
     fun firstFreeCell(page: Int): Cell? {
-        val taken = pages.getOrNull(page)?.items?.map { it.cell }?.toSet() ?: emptySet()
-        for (row in 0 until rows) for (column in 0 until columns) {
-            val cell = Cell(column, row)
-            if (cell !in taken) return cell
+        val p = pages.getOrNull(page) ?: DesktopPage()
+        for (stride in listOf(span, 1).distinct()) {
+            for (row in 0 until stepRows step stride) for (column in 0 until stepColumns step stride) {
+                val cell = Cell(column, row)
+                if (p.itemCovering(cell, span) == null) return cell
+            }
         }
         return null
     }
@@ -57,18 +85,20 @@ data class DesktopLayout(
     fun withAppDropped(page: Int, cell: Cell, key: AppKey, id: String, folderName: String): DesktopLayout {
         if (!inGrid(cell) || page < 0 || page > pages.size) return this
         val layout = if (page == pages.size) copy(pages = pages + DesktopPage()) else this
-        val target = layout.pages[page].itemAt(cell)
+        // With half cells, a drop that overlaps an icon lands on that icon.
+        val target = layout.pages[page].itemCovering(cell, span)
+        val at = target?.cell ?: cell
         val replacement: List<DesktopItem> = when (target) {
             null -> listOf(DesktopItem.App(id, cell, key))
             is DesktopItem.App ->
                 if (target.key == key) {
                     listOf(target)
                 } else {
-                    listOf(DesktopItem.Folder(id, cell, folderName.trim(), listOf(target.key, key)))
+                    listOf(DesktopItem.Folder(id, at, folderName.trim(), listOf(target.key, key)))
                 }
             is DesktopItem.Folder -> listOf(if (key in target.apps) target else target.copy(apps = target.apps + key))
         }
-        return layout.replaceAt(page, cell, replacement)
+        return layout.replaceAt(page, at, replacement)
     }
 
     /**
@@ -80,9 +110,10 @@ data class DesktopLayout(
         if (!inGrid(cell) || page < 0 || page > pages.size) return this
         if (fromPage == page && item.cell == cell) return this
         val withPage = if (page == pages.size) copy(pages = pages + DesktopPage()) else this
-        val target = withPage.pages[page].itemAt(cell)
-        if (target != null && item is DesktopItem.Folder) return this
         val removed = withPage.withRemoved(id, cleanUp = false)
+        // Checked without the icon itself, which may overlap its own new spot by half a cell.
+        val target = removed.pages[page].itemCovering(cell, span)
+        if (target != null && item is DesktopItem.Folder) return this
         val moved = when (item) {
             is DesktopItem.App -> removed.withAppDropped(page, cell, item.key, item.id, folderName)
             is DesktopItem.Folder -> removed.replaceAt(page, cell, listOf(item.copy(cell = cell)))
@@ -153,15 +184,37 @@ data class DesktopLayout(
     }
 
     /**
-     * Changes the grid size. Icons that no longer fit move to a free cell on their page,
+     * Changes the grid size. Icons that no longer fit move to a free spot on their page,
      * or to a new page when their page is full.
      */
-    fun withGrid(columns: Int, rows: Int): DesktopLayout {
-        val c = columns.coerceIn(MIN_SIZE, MAX_COLUMNS)
-        val r = rows.coerceIn(MIN_SIZE, MAX_ROWS)
-        val resized = DesktopLayout(c, r, pages.map { page -> DesktopPage(page.items.filter { it.cell.column < c && it.cell.row < r }) })
-        var layout = resized
-        val overflow = pages.flatMapIndexed { index, page -> page.items.filter { it.cell.column >= c || it.cell.row >= r }.map { index to it } }
+    fun withGrid(columns: Int, rows: Int): DesktopLayout =
+        rearranged(columns.coerceIn(MIN_SIZE, MAX_COLUMNS), rows.coerceIn(MIN_SIZE, MAX_ROWS), subgrid) { it }
+
+    /**
+     * Turns subgrid positioning on or off. Turning it on keeps every icon where it is;
+     * turning it off moves icons on half cells to the whole cell at their top left, or to a
+     * free spot when that one is taken.
+     */
+    fun withSubgrid(on: Boolean): DesktopLayout = when {
+        on == subgrid -> this
+        on -> rearranged(columns, rows, true) { Cell(it.column * 2, it.row * 2) }
+        else -> rearranged(columns, rows, false) { Cell(it.column / 2, it.row / 2) }
+    }
+
+    /** Builds the layout for a new grid, with each icon at [place] of its spot when that fits. */
+    private fun rearranged(columns: Int, rows: Int, subgrid: Boolean, place: (Cell) -> Cell): DesktopLayout {
+        var layout = DesktopLayout(columns, rows, pages.map { DesktopPage() }, subgrid)
+        val overflow = mutableListOf<Pair<Int, DesktopItem>>()
+        pages.forEachIndexed { index, page ->
+            page.items.forEach { item ->
+                val cell = place(item.cell)
+                if (layout.inGrid(cell) && layout.itemCovering(index, cell) == null) {
+                    layout = layout.replaceAt(index, cell, listOf(moveTo(item, cell)))
+                } else {
+                    overflow += index to item
+                }
+            }
+        }
         overflow.forEach { (page, item) ->
             val free = layout.firstFreeCell(page)
             layout = if (free != null) {
@@ -208,7 +261,7 @@ data class DesktopLayout(
     // Storage: one record per line, fields separated by tabs.
 
     fun serialize(): String = buildString {
-        appendLine("grid\t$columns\t$rows\t${pages.size}")
+        appendLine("grid\t$columns\t$rows\t${pages.size}\t${if (subgrid) 1 else 0}")
         pages.forEachIndexed { index, page ->
             page.items.forEach { item ->
                 val base = listOf(index.toString(), item.cell.column.toString(), item.cell.row.toString(), item.id)
@@ -225,14 +278,15 @@ data class DesktopLayout(
         const val DEFAULT_COLUMNS = 4
         const val DEFAULT_ROWS = 6
         const val MIN_SIZE = 3
-        const val MAX_COLUMNS = 6
-        const val MAX_ROWS = 9
+        const val MAX_COLUMNS = 8
+        const val MAX_ROWS = 10
 
         /** Reads [serialize] output; broken lines and icons outside the grid or on a taken cell are skipped. */
         fun parse(text: String?): DesktopLayout {
             var columns = DEFAULT_COLUMNS
             var rows = DEFAULT_ROWS
             var pageCount = 1
+            var subgrid = false
             val items = mutableListOf<Pair<Int, DesktopItem>>()
             text.orEmpty().lineSequence().forEach { line ->
                 val f = line.split('\t')
@@ -241,6 +295,7 @@ data class DesktopLayout(
                         columns = f[1].toIntOrNull()?.coerceIn(MIN_SIZE, MAX_COLUMNS) ?: columns
                         rows = f[2].toIntOrNull()?.coerceIn(MIN_SIZE, MAX_ROWS) ?: rows
                         pageCount = f[3].toIntOrNull()?.coerceIn(1, MAX_PAGES) ?: pageCount
+                        subgrid = f.getOrNull(4) == "1"
                     }
                     "app" -> if (f.size >= 6) {
                         val page = f[1].toIntOrNull()
@@ -260,15 +315,17 @@ data class DesktopLayout(
                     }
                 }
             }
+            val grid = DesktopLayout(columns, rows, subgrid = subgrid)
             val pages = (0 until pageCount).map { index ->
-                val seen = mutableSetOf<Cell>()
-                DesktopPage(
-                    items.filter { (page, item) ->
-                        page == index && item.cell.column < columns && item.cell.row < rows && seen.add(item.cell)
-                    }.map { it.second },
-                )
+                var page = DesktopPage()
+                items.forEach { (p, item) ->
+                    if (p == index && grid.inGrid(item.cell) && page.itemCovering(item.cell, grid.span) == null) {
+                        page = DesktopPage(page.items + item)
+                    }
+                }
+                page
             }
-            return DesktopLayout(columns, rows, pages)
+            return grid.copy(pages = pages)
         }
 
         private const val MAX_PAGES = 20

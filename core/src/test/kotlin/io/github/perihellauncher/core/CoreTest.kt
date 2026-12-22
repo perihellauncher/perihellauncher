@@ -126,8 +126,28 @@ class DockPageTest {
     @Test
     fun serializeRoundTripSkipsJunk() {
         val page = DockPage(listOf(a, b))
-        assertEquals(page, DockPage.parse(page.serialize()))
+        assertEquals(page.apps, DockPage.parse(page.serialize()).apps)
+        assertEquals(page.copy(slots = 6), DockPage.parse(page.serialize(), 6))
         assertEquals(listOf(a), DockPage.parse("junk\n${a.serialize()}\n${a.serialize()}\n").apps)
         assertEquals(DockPage.EMPTY, DockPage.parse(null))
+    }
+
+    @Test
+    fun dockSlotsLimitTheDock() {
+        val keys = (0 until 7).map { AppKey("p$it", "C", 0) }
+        val page = DockPage(keys, 7).withSlots(5)
+        assertEquals(keys.take(5), page.apps)
+        assertEquals(page, page.withAdded(AppKey("x", "C", 0)))
+        assertEquals(DockPage.MIN_SLOTS, page.withSlots(1).slots)
+        assertEquals(DockPage.MAX_APPS, page.withSlots(20).slots)
+    }
+
+    @Test
+    fun anOldDockKeepsAllItsApps() {
+        val keys = (0 until 7).map { AppKey("p$it", "C", 0) }
+        val text = DockPage(keys).serialize()
+        assertEquals(7, DockPage.parse(text).slots)
+        assertEquals(DockPage.DEFAULT_SLOTS, DockPage.parse(keys.take(2).joinToString("\n") { it.serialize() }).slots)
+        assertEquals(keys.take(6), DockPage.parse(text, 6).apps)
     }
 }

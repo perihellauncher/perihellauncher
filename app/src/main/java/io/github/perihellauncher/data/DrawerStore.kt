@@ -4,9 +4,11 @@ package io.github.perihellauncher.data
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.perihellauncher.core.DrawerConfig
+import io.github.perihellauncher.core.DrawerGrid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -25,6 +27,7 @@ class DrawerStore(context: Context) {
     private val showAllKey = booleanPreferencesKey("show_all")
     private val openOnLastKey = booleanPreferencesKey("open_on_last_tab")
     private val lastTabKey = stringPreferencesKey("last_tab")
+    private val columnsKey = intPreferencesKey("columns")
 
     val config: Flow<DrawerConfig> = store.data.map { DrawerConfig.parse(it[configKey]) }.distinctUntilChanged()
 
@@ -40,6 +43,10 @@ class DrawerStore(context: Context) {
     val openOnLastTab: Flow<Boolean> = store.data.map { it[openOnLastKey] ?: true }.distinctUntilChanged()
     val lastTab: Flow<String?> = store.data.map { it[lastTabKey] }.distinctUntilChanged()
 
+    /** Icon columns in the drawer. */
+    val columns: Flow<Int> = store.data.map { DrawerGrid.clamp(it[columnsKey] ?: DrawerGrid.DEFAULT_COLUMNS) }.distinctUntilChanged()
+
+    suspend fun setColumns(value: Int) = store.edit { it[columnsKey] = DrawerGrid.clamp(value) }
     suspend fun setShowUnsorted(value: Boolean) = store.edit { it[showUnsortedKey] = value }
     suspend fun setShowAll(value: Boolean) = store.edit { it[showAllKey] = value }
     suspend fun setOpenOnLastTab(value: Boolean) = store.edit { it[openOnLastKey] = value }

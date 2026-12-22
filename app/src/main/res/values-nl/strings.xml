@@ -75,7 +75,6 @@
     <string name="remove_page_confirm">Deze pagina en haar iconen verwijderen? De apps blijven geïnstalleerd.</string>
     <string name="settings">Instellingen</string>
     <string name="remove_from_desktop">Van desktop verwijderen</string>
-    <string name="settings_desktops">Desktops</string>
     <string name="settings_columns">Kolommen</string>
     <string name="settings_rows">Rijen</string>
     <string name="decrease">Minder</string>
@@ -140,4 +139,21 @@
     <string name="use_light_theme">Licht thema</string>
     <string name="use_dark_theme">Donker thema</string>
     <string name="tile_dark_theme">Perihel donker</string>
+    <string name="ok">OK</string>
+    <string name="grid_desktops">Raster desktops</string>
+    <string name="grid_drawer">Raster lade</string>
+    <string name="grid_dock">Plaatsen in het dock</string>
+    <string name="grid_menu">Raster</string>
+    <string name="grid_size">%1$d × %2$d</string>
+    <string name="grid_subgrid">Halve vakjes</string>
+    <string name="grid_subgrid_summary">Iconen kunnen ook tussen twee vakjes staan</string>
+    <string name="grid_places_label">Plaatsen</string>
+    <plurals name="grid_columns">
+        <item quantity="one">%d kolom</item>
+        <item quantity="other">%d kolommen</item>
+    </plurals>
+    <plurals name="grid_places">
+        <item quantity="one">%d plaats</item>
+        <item quantity="other">%d plaatsen</item>
+    </plurals>
 </resources>

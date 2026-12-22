@@ -1,15 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.core
 
-/** The apps on one dock page, in order from top to bottom. */
-data class DockPage(val apps: List<AppKey>) {
-    val isFull: Boolean get() = apps.size >= MAX_APPS
+/**
+ * The apps on one dock page, in order from top to bottom, with room for [slots] apps.
+ */
+data class DockPage(val apps: List<AppKey>, val slots: Int = MAX_APPS) {
+    val isFull: Boolean get() = apps.size >= slots
 
     /** Adds [key] at the end. Does nothing if it is already there or the page is full. */
     fun withAdded(key: AppKey): DockPage =
-        if (key in apps || isFull) this else DockPage(apps + key)
+        if (key in apps || isFull) this else copy(apps = apps + key)
 
-    fun withRemoved(key: AppKey): DockPage = DockPage(apps - key)
+    fun withRemoved(key: AppKey): DockPage = copy(apps = apps - key)
+
+    /**
+     * Changes the number of places. Apps below the last place leave the dock; they stay
+     * in the drawer like every app.
+     */
+    fun withSlots(count: Int): DockPage {
+        val n = count.coerceIn(MIN_SLOTS, MAX_APPS)
+        return DockPage(apps.take(n), n)
+    }
 
     /**
      * Puts [key] at [index], as when an icon is dropped on the dock. An app that is
@@ -20,7 +31,7 @@ data class DockPage(val apps: List<AppKey>) {
         if (key !in apps && isFull) return this
         val list = rest.toMutableList()
         list.add(index.coerceIn(0, list.size), key)
-        return DockPage(list)
+        return copy(apps = list)
     }
 
     /** Moves the app at [from] to position [to]. Out-of-range positions are clamped. */
@@ -29,29 +40,37 @@ data class DockPage(val apps: List<AppKey>) {
         val list = apps.toMutableList()
         val item = list.removeAt(from)
         list.add(to.coerceIn(0, list.size), item)
-        return DockPage(list)
+        return copy(apps = list)
     }
 
     /** Drops apps that are no longer installed. */
-    fun keepOnly(installed: Set<AppKey>): DockPage = DockPage(apps.filter { it in installed })
+    fun keepOnly(installed: Set<AppKey>): DockPage = copy(apps = apps.filter { it in installed })
 
-    /** One key per line, so it can be saved as a single setting. */
+    /** One key per line, so it can be saved as a single setting. The places are saved apart. */
     fun serialize(): String = apps.joinToString("\n") { it.serialize() }
 
     companion object {
-        /** The design asks for at least 8 to 9 icons; 9 fits a S25 in portrait. */
+        /** The most places: 9 fits a S25 in portrait. */
         const val MAX_APPS = 9
+        const val MIN_SLOTS = 4
+        const val DEFAULT_SLOTS = 5
 
-        val EMPTY = DockPage(emptyList())
+        val EMPTY = DockPage(emptyList(), DEFAULT_SLOTS)
 
-        fun parse(text: String?): DockPage =
-            DockPage(
-                text.orEmpty()
-                    .lineSequence()
-                    .mapNotNull { AppKey.parse(it.trim()) }
-                    .distinct()
-                    .take(MAX_APPS)
-                    .toList(),
-            )
+        /**
+         * Reads [serialize] output. Without saved [slots] (a dock from before the setting
+         * existed) the dock gets the default, or more when it already holds more apps, so
+         * an update never pushes apps out.
+         */
+        fun parse(text: String?, slots: Int? = null): DockPage {
+            val apps = text.orEmpty()
+                .lineSequence()
+                .mapNotNull { AppKey.parse(it.trim()) }
+                .distinct()
+                .take(MAX_APPS)
+                .toList()
+            val n = (slots ?: maxOf(DEFAULT_SLOTS, apps.size)).coerceIn(MIN_SLOTS, MAX_APPS)
+            return DockPage(apps.take(n), n)
+        }
     }
 }

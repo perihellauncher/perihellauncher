@@ -75,7 +75,6 @@
     <string name="remove_page_confirm">Remove this page and its icons? The apps stay installed.</string>
     <string name="settings">Settings</string>
     <string name="remove_from_desktop">Remove from desktop</string>
-    <string name="settings_desktops">Desktops</string>
     <string name="settings_columns">Columns</string>
     <string name="settings_rows">Rows</string>
     <string name="decrease">Fewer</string>
@@ -140,4 +139,21 @@
     <string name="use_light_theme">Light theme</string>
     <string name="use_dark_theme">Dark theme</string>
     <string name="tile_dark_theme">Perihel dark</string>
+    <string name="ok">OK</string>
+    <string name="grid_desktops">Desktop grid</string>
+    <string name="grid_drawer">Drawer grid</string>
+    <string name="grid_dock">Dock places</string>
+    <string name="grid_menu">Grid</string>
+    <string name="grid_size">%1$d × %2$d</string>
+    <string name="grid_subgrid">Half cells</string>
+    <string name="grid_subgrid_summary">Icons can also sit between two cells</string>
+    <string name="grid_places_label">Places</string>
+    <plurals name="grid_columns">
+        <item quantity="one">%d column</item>
+        <item quantity="other">%d columns</item>
+    </plurals>
+    <plurals name="grid_places">
+        <item quantity="one">%d place</item>
+        <item quantity="other">%d places</item>
+    </plurals>
 </resources>
