@@ -63,6 +63,21 @@ Testers are welcome. To get every new beta automatically, install [Obtainium](ht
 
 Perihel replaces your home screen. To go back to your old launcher, tap **Default home app** at the top of Perihel's settings and pick it again (or use the phone's Settings → Apps → Default apps → Home app). Your Perihel layout is not backed up yet (that comes in 0.5.6), so a reinstall starts from scratch.
 
+### Play Protect warning
+
+Because Perihel is not installed from the Play Store, Google Play Protect may warn about it or block the install. That is caused by two permissions in the app, both for optional features that are **off by default**:
+
+- **Search in text messages** (`READ_SMS`): Settings → Search → Text messages. Perihel only reads messages to show matches in the search, on your phone.
+- **Notification badges** (notification access): Settings → Notification badges. Perihel only counts notifications per app and never reads them.
+
+Google treats these two permissions as risky for apps from outside the Play Store, whether or not you switch the features on. The code is open, so you can check what Perihel does with them.
+
+What to do:
+
+1. When Play Protect warns, tap **More details → Install anyway**.
+2. If it blocks the install, open the Play Store → your profile picture → **Play Protect** → ⚙ and switch off **Scan apps with Play Protect** for a moment. Install Perihel, then switch it back on.
+3. To use badges or SMS search, Android may say the setting is restricted. Open **Settings → Apps → Perihel Launcher → ⋮ → Allow restricted settings**, then switch the feature on again in Perihel.
+
 Found a bug or have an idea? Use **Settings → Give feedback** in the app, or [open an issue](../../issues/new/choose). Perihel collects nothing; see [PRIVACY.md](PRIVACY.md).
 
 ## Building
