@@ -9,6 +9,8 @@
 
     <!-- Text messages in the search, only when the user turns that on and allows it. -->
     <uses-permission android:name="android.permission.READ_SMS" />
+    <!-- Works on devices without a phone too; text search is then simply empty. -->
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <application>
         <!-- Counts notifications per app for the badges, once the user allows notification access. -->

@@ -8,8 +8,6 @@
     <!-- Favourite contacts on the left page and contacts in the search, only after the user allows it. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- READ_SMS and the badge service are only in the full edition: see src/full. -->
-    <!-- Works on devices without a phone too; text search is then simply empty. -->
-    <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <!-- A launcher needs to see every launchable app; this is the documented exception. -->
     <queries>
