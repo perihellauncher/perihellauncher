@@ -218,6 +218,9 @@ private fun DesktopPageGrid(
         val span = if (subgrid) 2 else 1
         val stepW = cellW / span
         val stepH = cellH / span
+        // Dense grids get smaller icons; when even that leaves no room, the names go.
+        val withLabels = cellH - LABEL_ROOM >= MIN_ICON
+        val iconSize = minOf(ICON_SIZE, cellW - 8.dp, if (withLabels) cellH - LABEL_ROOM else cellH - 14.dp)
         fun covers(a: Cell, b: Cell) = abs(a.column - b.column) < span && abs(a.row - b.row) < span
         val hoverCell = if (drag != null && drag.isDragging && isCurrent()) drag.desktopCell() else null
 
@@ -269,7 +272,8 @@ private fun DesktopPageGrid(
                             app = item.app,
                             onClick = { onLaunch(item.app) },
                             actions = { appActions(item) },
-                            showLabel = true,
+                            iconSize = iconSize,
+                            showLabel = withLabels,
                             dragSource = DragSource.DESKTOP,
                             itemId = item.id,
                             highlighted = highlighted,
@@ -281,6 +285,8 @@ private fun DesktopPageGrid(
                             onSwipeUp = { item.apps.firstOrNull()?.let(onLaunch) },
                             actions = { folderActions(item) },
                             highlighted = highlighted,
+                            iconSize = iconSize,
+                            showLabel = withLabels,
                             modifier = Modifier.cellWidth(cellW).testTag("desktop_folder"),
                         )
                     }
@@ -321,6 +327,8 @@ private fun DesktopFolderTile(
     actions: () -> List<IconAction>,
     highlighted: Boolean,
     modifier: Modifier = Modifier,
+    iconSize: Dp = ICON_SIZE,
+    showLabel: Boolean = true,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val drag = LocalDragController.current
@@ -365,16 +373,18 @@ private fun DesktopFolderTile(
                 )
                 .padding(vertical = 6.dp),
         ) {
-            FolderPreview(folder.apps, Modifier.size(52.dp))
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = folder.name,
-                style = OnWallpaper.style(MaterialTheme.typography.labelMedium),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            FolderPreview(folder.apps, Modifier.size(iconSize))
+            if (showLabel) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = folder.name,
+                    style = OnWallpaper.style(MaterialTheme.typography.labelMedium),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
         if (menuOpen) ButtonPopup(actions = actions(), onDismiss = { menuOpen = false })
     }
@@ -399,6 +409,11 @@ private fun PageDots(count: Int, current: Int, modifier: Modifier = Modifier) {
     }
 }
 
+private val ICON_SIZE = 52.dp
+private val MIN_ICON = 36.dp
+
+/** Room a name takes under an icon, with the padding around both. */
+private val LABEL_ROOM = 40.dp
 private val SWIPE_THRESHOLD = 48.dp
 private val FOLDER_SWIPE = 32.dp
 private val EDGE_WIDTH = 14.dp
