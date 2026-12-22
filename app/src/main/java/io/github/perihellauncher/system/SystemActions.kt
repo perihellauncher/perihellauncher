@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.graphics.Rect
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -142,19 +143,76 @@ object SystemActions {
      * every launcher uses StatusBarManager.expandNotificationsPanel through
      * reflection, which the system allows for apps with EXPAND_STATUS_BAR.
      */
+    fun expandNotifications(context: Context) = statusBar(context, "expandNotificationsPanel")
+
+    /** Pulls down Quick Settings, the same way as [expandNotifications]. */
+    fun expandQuickSettings(context: Context) = statusBar(context, "expandSettingsPanel")
+
     @SuppressLint("WrongConstant")
-    fun expandNotifications(context: Context) {
+    private fun statusBar(context: Context, method: String) {
         try {
             val service = context.getSystemService("statusbar") ?: return
             Class.forName("android.app.StatusBarManager")
-                .getMethod("expandNotificationsPanel")
+                .getMethod(method)
                 .invoke(service)
         } catch (e: ReflectiveOperationException) {
-            Log.w(TAG, "Cannot open notification shade", e)
+            Log.w(TAG, "Cannot call $method", e)
         } catch (e: SecurityException) {
-            Log.w(TAG, "Cannot open notification shade", e)
+            Log.w(TAG, "Cannot call $method", e)
         }
     }
+
+    /**
+     * Locks the screen through the full edition's accessibility service. When that service
+     * is not on, the accessibility settings open so the user can turn it on.
+     */
+    fun lockScreen(context: Context) {
+        if (ScreenLock.lock()) return
+        Toast.makeText(context, R.string.lock_service_needed, Toast.LENGTH_LONG).show()
+        startSafely(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** One step of the media volume up or down, with the system's volume bar. */
+    fun stepVolume(context: Context, up: Boolean) {
+        context.getSystemService(AudioManager::class.java)?.adjustStreamVolume(
+            AudioManager.STREAM_MUSIC,
+            if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
+            AudioManager.FLAG_SHOW_UI,
+        )
+    }
+
+    /** Whether Perihel may change the screen brightness ("Modify system settings"). */
+    fun canChangeBrightness(context: Context): Boolean = Settings.System.canWrite(context)
+
+    /** Opens the screen where the user allows Perihel to modify system settings. */
+    fun openWriteSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.fromParts("package", context.packageName, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startSafely(context, intent)
+    }
+
+    /**
+     * Moves the screen brightness by [steps] of [BRIGHTNESS_STEP] and returns the new level
+     * in percent, or null without permission. Adaptive brightness is switched off, as the
+     * system would otherwise undo the change.
+     */
+    fun stepBrightness(context: Context, steps: Int): Int? {
+        if (!canChangeBrightness(context)) return null
+        val resolver = context.contentResolver
+        return try {
+            Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
+            val current = Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS, MAX_BRIGHTNESS / 2)
+            val updated = (current + steps * BRIGHTNESS_STEP).coerceIn(1, MAX_BRIGHTNESS)
+            Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, updated)
+            updated * 100 / MAX_BRIGHTNESS
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Cannot change brightness", e)
+            null
+        }
+    }
+
+    private const val MAX_BRIGHTNESS = 255
+    private const val BRIGHTNESS_STEP = 13
 
     /** True when Perihel is the phone's default home app. */
     fun isDefaultHome(context: Context): Boolean =

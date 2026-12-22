@@ -6,18 +6,50 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.perihellauncher.core.DockSwipe
 import io.github.perihellauncher.core.IconGestures
+import io.github.perihellauncher.core.ScreenGestures
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 private val Context.gestureDataStore by preferencesDataStore(name = "gestures")
 
-/** Saves the swipes set on icons, and whether icons with a swipe get a dot. */
+/** Saves the gestures: swipes on icons (and their dots), screen gestures, dock swipes, and the layout lock. */
 class GestureStore(context: Context) {
     private val store = context.applicationContext.gestureDataStore
     private val entriesKey = stringPreferencesKey("entries")
     private val dotsKey = booleanPreferencesKey("dots")
+    private val screenKey = stringPreferencesKey("screen")
+    private val dockSwipeKey = stringPreferencesKey("dock_swipe")
+    private val lockedKey = booleanPreferencesKey("layout_locked")
+
+    /** The gestures on the empty background of the middle screen and the desktops. */
+    val screen: Flow<ScreenGestures> = store.data.map { ScreenGestures.parse(it[screenKey]) }.distinctUntilChanged()
+
+    suspend fun updateScreen(change: (ScreenGestures) -> ScreenGestures) {
+        store.edit { prefs ->
+            val current = ScreenGestures.parse(prefs[screenKey])
+            val updated = change(current)
+            if (updated != current) prefs[screenKey] = updated.serialize()
+        }
+    }
+
+    /** What swiping up or down over the dock does; off by default. */
+    val dockSwipe: Flow<DockSwipe> = store.data
+        .map { prefs -> DockSwipe.entries.firstOrNull { it.name == prefs[dockSwipeKey] } ?: DockSwipe.OFF }
+        .distinctUntilChanged()
+
+    suspend fun setDockSwipe(value: DockSwipe) {
+        store.edit { it[dockSwipeKey] = value.name }
+    }
+
+    /** While locked, nothing on the desktops and in the dock can be moved, removed or added. */
+    val layoutLocked: Flow<Boolean> = store.data.map { it[lockedKey] ?: false }.distinctUntilChanged()
+
+    suspend fun setLayoutLocked(locked: Boolean) {
+        store.edit { it[lockedKey] = locked }
+    }
 
     val gestures: Flow<IconGestures> = store.data.map { IconGestures.parse(it[entriesKey]) }.distinctUntilChanged()
 

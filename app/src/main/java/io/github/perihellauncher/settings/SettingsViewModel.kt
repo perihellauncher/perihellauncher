@@ -15,6 +15,10 @@ import io.github.perihellauncher.data.DockStore
 import io.github.perihellauncher.data.AppRepository
 import io.github.perihellauncher.data.DrawerStore
 import io.github.perihellauncher.data.GestureStore
+import io.github.perihellauncher.core.DockSwipe
+import io.github.perihellauncher.core.ScreenAction
+import io.github.perihellauncher.core.ScreenGesture
+import io.github.perihellauncher.core.ScreenGestures
 import io.github.perihellauncher.data.BadgeCorner
 import io.github.perihellauncher.data.BadgeOptions
 import io.github.perihellauncher.data.BadgeStyle
@@ -95,6 +99,23 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun setGestureDots(on: Boolean) = launch { gestureStore.setDots(on) }
+
+    val screenGestures: StateFlow<ScreenGestures> = gestureStore.screen
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ScreenGestures())
+
+    fun setScreenGesture(gesture: ScreenGesture, action: ScreenAction) = launch {
+        gestureStore.updateScreen { it.with(gesture, action) }
+    }
+
+    val dockSwipe: StateFlow<DockSwipe> = gestureStore.dockSwipe
+        .stateIn(viewModelScope, SharingStarted.Eagerly, DockSwipe.OFF)
+
+    fun setDockSwipe(value: DockSwipe) = launch { gestureStore.setDockSwipe(value) }
+
+    val layoutLocked: StateFlow<Boolean> = gestureStore.layoutLocked
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setLayoutLocked(locked: Boolean) = launch { gestureStore.setLayoutLocked(locked) }
 
     val config: StateFlow<DrawerConfig> = store.config
         .stateIn(viewModelScope, SharingStarted.Eagerly, DrawerConfig())

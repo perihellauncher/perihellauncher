@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import io.github.perihellauncher.core.ScreenGesture
+
 import android.text.format.DateFormat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -31,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,7 +74,10 @@ fun CenterScreen(
     onSetDrawerButton: (Boolean) -> Unit,
     onSetDark: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    screenGestures: Map<ScreenGesture, () -> Unit> = emptyMap(),
 ) {
+    val doubleTap = screenGestures[ScreenGesture.DOUBLE_TAP]
+    val currentDoubleTap by rememberUpdatedState(doubleTap)
     val dark = LocalLook.current.dark
     val swipeThresholdPx = with(LocalDensity.current) { SWIPE_THRESHOLD.toPx() }
     val haptics = LocalHapticFeedback.current
@@ -91,9 +97,11 @@ fun CenterScreen(
                     },
                 )
             }
+            .twoFingerGestures(screenGestures)
             // Long press on an empty spot: options for the screen itself.
-            .pointerInput(Unit) {
+            .pointerInput(doubleTap != null) {
                 detectTapGestures(
+                    onDoubleTap = if (doubleTap != null) { _ -> currentDoubleTap?.invoke() } else null,
                     onLongPress = { at ->
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         menuAt = with(density) { DpOffset(at.x.toDp(), at.y.toDp()) }

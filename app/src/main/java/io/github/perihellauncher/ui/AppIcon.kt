@@ -56,6 +56,10 @@ fun AppIcon(
     itemId: String? = null,
     gestureTarget: String? = null,
 ) {
+    // A locked layout keeps desktop and dock icons in place; their menu opens with a plain long press.
+    val locked = LocalLayoutLocked.current && (dragSource == DragSource.DOCK || dragSource == DragSource.DESKTOP)
+    @Suppress("NAME_SHADOWING")
+    val dragSource = if (locked) null else dragSource
     val swipes = swipesFor(gestureTarget, app)
     val showDot = swipes.isNotEmpty() && LocalIconSwipes.current?.showDots == true
     var menuOpen by remember { mutableStateOf(false) }

@@ -60,6 +60,7 @@ fun SideDock(
     onRemoveDrawerButton: () -> Unit,
     modifier: Modifier = Modifier,
     hoverMargin: Dp = HOVER_MARGIN,
+    onSwipeStep: ((up: Boolean) -> Unit)? = null,
 ) {
     val drag = LocalDragController.current
     val dragging = drag?.isDragging == true
@@ -81,7 +82,8 @@ fun SideDock(
         modifier = modifier
             .testTag("dock")
             .semantics { contentDescription = dockDescription }
-            .onGloballyPositioned { drag?.dockBounds = it.boundsInRoot() },
+            .onGloballyPositioned { drag?.dockBounds = it.boundsInRoot() }
+            .dockSwipeSteps(if (dragging) null else onSwipeStep),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
