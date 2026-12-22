@@ -185,6 +185,7 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
     val grid by viewModel.desktopGrid.collectAsStateWithLifecycle()
     val drawerColumns by viewModel.drawerColumns.collectAsStateWithLifecycle()
     val dockSlots by viewModel.dockSlots.collectAsStateWithLifecycle()
+    val gestureDots by viewModel.gestureDots.collectAsStateWithLifecycle()
     var editingGrid by remember { mutableStateOf<GridKind?>(null) }
     val sources by viewModel.searchSources.collectAsStateWithLifecycle()
     val theme by viewModel.theme.collectAsStateWithLifecycle()
@@ -326,6 +327,14 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
                 onClick = { editingGrid = GridKind.DOCK },
                 chevron = true,
                 modifier = Modifier.testTag("setting_dock_grid"),
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.setting_gesture_dots),
+                summary = stringResource(R.string.setting_gesture_dots_summary),
+                checked = gestureDots,
+                onChange = viewModel::setGestureDots,
             )
         }
         item { SectionHeader(stringResource(R.string.settings_drawer)) }

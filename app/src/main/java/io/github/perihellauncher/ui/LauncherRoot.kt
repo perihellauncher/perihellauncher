@@ -16,6 +16,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import io.github.perihellauncher.core.DesktopLayout
+import io.github.perihellauncher.core.GestureAction
+import io.github.perihellauncher.core.IconGestures
+import io.github.perihellauncher.core.Swipe
+import io.github.perihellauncher.data.Shortcuts
 import io.github.perihellauncher.settings.SettingsActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -114,6 +118,9 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     val leftLayout by viewModel.leftLayout.collectAsStateWithLifecycle()
     val badgeOptions by viewModel.badgeOptions.collectAsStateWithLifecycle()
     val badgeCounts by viewModel.badgeCounts.collectAsStateWithLifecycle()
+    val gestures by viewModel.gestures.collectAsStateWithLifecycle()
+    val gestureDots by viewModel.gestureDots.collectAsStateWithLifecycle()
+    val allApps by viewModel.allApps.collectAsStateWithLifecycle()
     val badges = remember(badgeOptions, badgeCounts) { BadgeState(badgeOptions, badgeCounts) }
 
     // Permissions can change in the system settings while Perihel is in the background.
@@ -133,6 +140,8 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
 
     var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<LoadedApp?>(null) }
+    var editingGestures by remember { mutableStateOf<GestureEdit?>(null) }
+    var hiddenFolder by remember { mutableStateOf<HiddenFolderView?>(null) }
     var renamingFolder by remember { mutableStateOf<DrawerFolder?>(null) }
 
     // The desktops slide up from below the middle screen: 0 = closed, 1 = open.
@@ -185,8 +194,8 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                         if (!viewModel.dropOnDock(app, index)) {
                             Toast.makeText(context, dockFull, Toast.LENGTH_SHORT).show()
                         } else if (movedItem != null) {
-                            // A desktop icon moved to the dock leaves the desktop.
-                            viewModel.removeFromDesktop(movedItem.id)
+                            // A desktop icon moved to the dock leaves the desktop, and takes its swipes along.
+                            viewModel.moveDesktopToDock(movedItem.id, app.key)
                         }
                     }
                     d.source == DragSource.DOCK && d.isOverRemove() -> viewModel.removeFromDock(app)
@@ -195,10 +204,11 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                         val id = d.itemId
                         if (d.source == DragSource.DESKTOP && id != null) {
                             viewModel.moveOnDesktop(id, grid.page, cell)
+                        } else if (d.source == DragSource.DOCK) {
+                            // A dock icon moved to the desktop leaves the dock.
+                            viewModel.moveDockToDesktop(grid.page, cell, app)
                         } else {
                             viewModel.dropOnDesktop(grid.page, cell, app.key)
-                            // A dock icon moved to the desktop leaves the dock.
-                            if (d.source == DragSource.DOCK) viewModel.removeFromDock(app)
                         }
                     }
                     pager.currentPage == Page.DRAWER && target != null -> {
@@ -250,6 +260,36 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
         closeSearch()
         openFolderId = null
         desktopFolderId = null
+    }
+
+    val shortcutGone = stringResource(R.string.gesture_shortcut_gone)
+
+    fun runGesture(action: GestureAction, app: LoadedApp?, folderApps: List<LoadedApp>?) {
+        when (action) {
+            is GestureAction.OpenApp -> viewModel.appFor(action.key)?.let(::launch)
+            is GestureAction.Shortcut -> if (app != null) {
+                if (Shortcuts.start(context, app, action.id)) {
+                    closeSearch()
+                } else {
+                    Toast.makeText(context, shortcutGone, Toast.LENGTH_SHORT).show()
+                }
+            }
+            is GestureAction.HiddenFolder ->
+                hiddenFolder = HiddenFolderView(app?.label.orEmpty(), action.apps.mapNotNull(viewModel::appFor))
+            GestureAction.FirstApp -> folderApps?.firstOrNull()?.let(::launch)
+            GestureAction.Nothing -> Unit
+        }
+    }
+
+    val iconSwipes = remember(gestures, gestureDots) {
+        IconSwipes(gestureDots) { target, app, folderApps ->
+            // In the dock up and down scroll, so its icons are swiped towards the screen.
+            val allowed = if (IconGestures.isDockTarget(target)) listOf(Swipe.SIDE) else listOf(Swipe.UP, Swipe.DOWN)
+            allowed.mapNotNull { swipe ->
+                gestures.resolve(target, swipe, isFolder = folderApps != null)
+                    ?.let { action -> swipe to { runGesture(action, app, folderApps) } }
+            }.toMap()
+        }
     }
 
     LaunchedEffect(homePressed) { homePressed.collect { goToCenter(animate = true) } }
@@ -328,9 +368,11 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     BackHandler(enabled = desktopVisible) { closeDesktop() }
     BackHandler(enabled = openFolderId != null) { openFolderId = null }
     BackHandler(enabled = desktopFolderId != null) { desktopFolderId = null }
+    BackHandler(enabled = hiddenFolder != null) { hiddenFolder = null }
     BackHandler(enabled = searchOpen) { closeSearch() }
 
     val removeFromDock = stringResource(R.string.remove_from_dock)
+    val gesturesLabel = stringResource(R.string.gestures)
     val appInfo = stringResource(R.string.app_info)
     val uninstall = stringResource(R.string.uninstall)
     val edit = stringResource(R.string.edit)
@@ -349,6 +391,9 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
         listOf(
             IconAction(edit, R.drawable.ic_edit) { editing = app },
             IconAction(appInfo, R.drawable.ic_info) { SystemActions.openAppInfo(context, app) },
+            IconAction(gesturesLabel, R.drawable.ic_swipe) {
+                editingGestures = GestureEdit(IconGestures.dockTarget(app.key), app.label, app, listOf(Swipe.SIDE))
+            },
             IconAction(removeFromDock, R.drawable.ic_close) { viewModel.removeFromDock(app) },
         )
     }
@@ -368,12 +413,18 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
         listOf(
             IconAction(edit, R.drawable.ic_edit) { editing = item.app },
             IconAction(appInfo, R.drawable.ic_info) { SystemActions.openAppInfo(context, item.app) },
+            IconAction(gesturesLabel, R.drawable.ic_swipe) {
+                editingGestures = GestureEdit(item.id, item.app.label, item.app, listOf(Swipe.UP, Swipe.DOWN))
+            },
             IconAction(removeFromDesktop, R.drawable.ic_close) { viewModel.removeFromDesktop(item.id) },
         )
     }
     val desktopFolderActions: (UiDesktopItem.Folder) -> List<IconAction> = { folder ->
         listOf(
             IconAction(renameFolder, R.drawable.ic_edit) { renamingDesktopFolder = folder },
+            IconAction(gesturesLabel, R.drawable.ic_swipe) {
+                editingGestures = GestureEdit(folder.id, folder.name, null, listOf(Swipe.UP, Swipe.DOWN))
+            },
             IconAction(removeFolder, R.drawable.ic_close) { viewModel.dissolveDesktopFolder(folder.id) },
         )
     }
@@ -391,7 +442,11 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
         )
     }
 
-    CompositionLocalProvider(LocalDragController provides drag, LocalBadges provides badges) {
+    CompositionLocalProvider(
+        LocalDragController provides drag,
+        LocalBadges provides badges,
+        LocalIconSwipes provides iconSwipes,
+    ) {
         Box(Modifier.fillMaxSize().onSizeChanged { rootSize = it }) {
             HorizontalPager(
                 state = pager,
@@ -504,6 +559,23 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                 )
             }
 
+            hiddenFolder?.let { folder ->
+                FolderOverlay(
+                    name = folder.name,
+                    apps = folder.apps,
+                    onDismiss = { hiddenFolder = null },
+                    onLaunch = {
+                        hiddenFolder = null
+                        launch(it)
+                    },
+                    actionsFor = { app ->
+                        listOf(IconAction(appInfo, R.drawable.ic_info) { SystemActions.openAppInfo(context, app) })
+                    },
+                    onRename = {},
+                    dragSource = null,
+                )
+            }
+
             val openFolder = openFolderId?.let { id ->
                 tabs.asSequence().flatMap { it.sections }.flatMap { it.items }
                     .filterIsInstance<UiItem.Folder>().firstOrNull { it.folder.id == id }
@@ -611,6 +683,18 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                 tabs = ownTabs,
                 onSave = { name, tabIds -> viewModel.editApp(app.key, name, tabIds) },
                 onDismiss = { editing = null },
+            )
+        }
+        editingGestures?.let { edit ->
+            GestureDialog(
+                title = stringResource(R.string.gestures_for, edit.title),
+                app = edit.app,
+                swipes = edit.swipes,
+                current = gestures.of(edit.target),
+                allApps = allApps,
+                appFor = viewModel::appFor,
+                onSet = { swipe, action -> viewModel.setGesture(edit.target, swipe, action) },
+                onDismiss = { editingGestures = null },
             )
         }
         renamingDesktopFolder?.let { folder ->
@@ -746,3 +830,9 @@ private val DRAGGED_ICON_SIZE = 56.dp
 /** The blur at 100% in the settings. */
 private val MAX_BLUR = 32.dp
 private const val TO_DOCK_DELAY_MS = 450L
+
+/** The icon whose swipes are being set: [app] is null for a folder. */
+private data class GestureEdit(val target: String, val title: String, val app: LoadedApp?, val swipes: List<Swipe>)
+
+/** A hidden folder opened by a swipe, named after its icon. */
+private data class HiddenFolderView(val name: String, val apps: List<LoadedApp>)

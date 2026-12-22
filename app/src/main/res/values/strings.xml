@@ -147,6 +147,24 @@
     <string name="grid_size">%1$d × %2$d</string>
     <string name="grid_subgrid">Half cells</string>
     <string name="grid_subgrid_summary">Icons can also sit between two cells</string>
+    <string name="gestures">Gestures</string>
+    <string name="gestures_for">Gestures: %1$s</string>
+    <string name="gesture_up">Swipe up</string>
+    <string name="gesture_down">Swipe down</string>
+    <string name="gesture_side">Swipe towards the screen</string>
+    <string name="gesture_nothing">Nothing</string>
+    <string name="gesture_first_app">Open the first app</string>
+    <string name="gesture_other_app">Open another app</string>
+    <string name="gesture_hidden_folder">Hidden folder</string>
+    <string name="gesture_shortcuts">Shortcuts of this app</string>
+    <string name="gesture_filter">Search apps</string>
+    <string name="gesture_shortcut_gone">This shortcut no longer exists</string>
+    <plurals name="gesture_hidden_folder_summary">
+        <item quantity="one">Hidden folder with %d app</item>
+        <item quantity="other">Hidden folder with %d apps</item>
+    </plurals>
+    <string name="setting_gesture_dots">Mark icons with a gesture</string>
+    <string name="setting_gesture_dots_summary">A small dot under icons you can swipe. Set gestures with a long press on an icon on the desktops or in the dock</string>
     <string name="grid_places_label">Places</string>
     <plurals name="grid_columns">
         <item quantity="one">%d column</item>

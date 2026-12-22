@@ -3,8 +3,6 @@ package io.github.perihellauncher.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +61,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.R
 import io.github.perihellauncher.core.Cell
+import io.github.perihellauncher.core.Swipe
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.ui.theme.OnWallpaper
 import kotlinx.coroutines.delay
@@ -276,13 +275,13 @@ private fun DesktopPageGrid(
                             showLabel = withLabels,
                             dragSource = DragSource.DESKTOP,
                             itemId = item.id,
+                            gestureTarget = item.id,
                             highlighted = highlighted,
                             modifier = Modifier.cellWidth(cellW).testTag("desktop_app"),
                         )
                         is UiDesktopItem.Folder -> DesktopFolderTile(
                             folder = item,
                             onClick = { onOpenFolder(item) },
-                            onSwipeUp = { item.apps.firstOrNull()?.let(onLaunch) },
                             actions = { folderActions(item) },
                             highlighted = highlighted,
                             iconSize = iconSize,
@@ -316,14 +315,13 @@ private fun Modifier.gridPadding(): Modifier {
 private fun Modifier.cellWidth(width: Dp): Modifier = this.width(width).padding(horizontal = 2.dp)
 
 /**
- * A folder on the desktop. Tap opens it, swipe up opens its first app, long press
+ * A folder on the desktop. Tap opens it, swipe up opens its first app (or what is set), long press
  * shows its menu, and moving after the long press drags it.
  */
 @Composable
 private fun DesktopFolderTile(
     folder: UiDesktopItem.Folder,
     onClick: () -> Unit,
-    onSwipeUp: () -> Unit,
     actions: () -> List<IconAction>,
     highlighted: Boolean,
     modifier: Modifier = Modifier,
@@ -333,8 +331,9 @@ private fun DesktopFolderTile(
     var menuOpen by remember { mutableStateOf(false) }
     val drag = LocalDragController.current
     val first = folder.apps.firstOrNull() ?: return
-    val swipePx = with(LocalDensity.current) { FOLDER_SWIPE.toPx() }
-    val currentSwipeUp by rememberUpdatedState(onSwipeUp)
+    val swipes = swipesFor(folder.id, null, folder.apps)
+    val showDot = LocalIconSwipes.current?.showDots == true &&
+        swipes.keys.any { it != Swipe.UP } // Swiping up to the first app is the default, so it gets no dot.
     val beingDragged = drag?.isDragging == true && drag.itemId == folder.id
     Box(modifier) {
         Column(
@@ -343,26 +342,7 @@ private fun DesktopFolderTile(
                 .dropHighlight(highlighted)
                 .alpha(if (beingDragged) 0.3f else 1f)
                 .semantics { contentDescription = folder.name }
-                // A quick upward swipe opens the first app. Downward swipes are left to the desktop.
-                .pointerInput(Unit) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        var total = 0f
-                        var claimed = false
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) {
-                                if (claimed && total < -swipePx) currentSwipeUp()
-                                break
-                            }
-                            if (change.isConsumed && !claimed) break
-                            total += change.position.y - change.previousPosition.y
-                            if (!claimed && total < -viewConfiguration.touchSlop) claimed = true
-                            if (claimed) change.consume()
-                        }
-                    }
-                }
+                .iconSwipes(swipes)
                 .clickable(onClick = onClick)
                 .appDrag(
                     app = first,
@@ -373,7 +353,10 @@ private fun DesktopFolderTile(
                 )
                 .padding(vertical = 6.dp),
         ) {
-            FolderPreview(folder.apps, Modifier.size(iconSize))
+            Box {
+                FolderPreview(folder.apps, Modifier.size(iconSize))
+                GestureDot(showDot, Modifier.align(Alignment.BottomCenter).offset(y = 6.dp))
+            }
             if (showLabel) {
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -415,7 +398,6 @@ private val MIN_ICON = 36.dp
 /** Room a name takes under an icon, with the padding around both. */
 private val LABEL_ROOM = 40.dp
 private val SWIPE_THRESHOLD = 48.dp
-private val FOLDER_SWIPE = 32.dp
 private val EDGE_WIDTH = 14.dp
 private const val EDGE_DELAY_MS = 650L
 
