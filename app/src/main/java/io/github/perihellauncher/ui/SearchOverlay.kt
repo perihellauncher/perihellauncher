@@ -85,7 +85,7 @@ fun SearchOverlay(
         modifier
             .fillMaxSize()
             .alpha(if (hidden) 0f else 1f)
-            .background(Color.Black.copy(alpha = LocalLook.current.panelAlpha))
+            .background(Color.Black.copy(alpha = LocalLook.current.panelAlpha.coerceAtLeast(MIN_SCRIM)))
             .testTag("search_overlay")
             .combinedClickable(onClick = onDismiss, indication = null, interactionSource = null)
             .systemBarsPadding()
@@ -225,3 +225,6 @@ private fun MessageRow(hit: MessageHit, onClick: () -> Unit) {
         )
     }
 }
+
+/** Even fully transparent, the search keeps a light shade, so results stay readable over the clock. */
+private const val MIN_SCRIM = 0.35f

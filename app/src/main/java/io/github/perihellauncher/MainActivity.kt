@@ -44,9 +44,12 @@ class MainActivity : ComponentActivity() {
      */
     private fun blurWallpaper(radius: Int) {
         val wanted = if (windowManager.isCrossWindowBlurEnabled) radius.coerceAtLeast(0) else 0
-        val params = window.attributes
-        val hasFlag = params.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND != 0
-        if (wanted == params.blurBehindRadius && hasFlag == (wanted > 0)) return
+        val current = window.attributes
+        val hasFlag = current.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND != 0
+        if (wanted == current.blurBehindRadius && hasFlag == (wanted > 0)) return
+        // A fresh copy: handing the window its own attributes object back is not seen as a
+        // change, and the blur would only show up at the next relayout (such as the keyboard).
+        val params = WindowManager.LayoutParams().apply { copyFrom(current) }
         if (wanted > 0) {
             params.flags = params.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
         } else {
