@@ -28,22 +28,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Unit tests
-        run: ./gradlew --stacktrace :core:test :app:testDebugUnitTest
+        run: ./gradlew --stacktrace :core:test :app:testStandardDebugUnitTest :app:testFullDebugUnitTest
 
       - name: Lint
-        run: ./gradlew --stacktrace :app:lintDebug
+        run: ./gradlew --stacktrace :app:lintStandardDebug :app:lintFullDebug
 
       - name: Build debug APK
-        run: ./gradlew --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
+        run: ./gradlew --stacktrace :app:assembleDebug :app:assembleStandardDebugAndroidTest
 
-      - name: Build release APK (unsigned, checks shrinking)
+      - name: Build release APKs (unsigned, checks shrinking)
         run: ./gradlew --stacktrace :app:assembleRelease
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
           name: perihel-launcher-debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/*/debug/*.apk
           if-no-files-found: error
 
       - name: Upload reports

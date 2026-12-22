@@ -21,6 +21,22 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Two editions with the same app id and key, so one installs over the other and keeps
+    // the layout. "standard" leaves out the permissions that make Play Protect warn about
+    // apps from outside the Play Store; "full" adds SMS search and notification badges.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("standard") {
+            dimension = "edition"
+            isDefault = true
+            buildConfigField("boolean", "FULL_EDITION", "false")
+        }
+        create("full") {
+            dimension = "edition"
+            buildConfigField("boolean", "FULL_EDITION", "true")
+        }
+    }
+
     // Release signing comes from environment variables, so no key or password ever
     // lands in the repository. Without them the release APK is built unsigned.
     val keystoreFile = System.getenv("PERIHEL_KEYSTORE_FILE")
@@ -55,6 +71,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     // Translations: English is the default, every other language is a values-xx folder.

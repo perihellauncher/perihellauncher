@@ -14,8 +14,8 @@ An open-source Android launcher with a tabbed app drawer and a dock on the side 
 - **Rename and hide apps:** the pencil in an app's menu renames it and picks its tabs; hidden apps are left out of the drawer and search.
 - **Desktops:** swipe up on the middle screen for your desktop pages, down to go back. Put apps anywhere on an adjustable grid (4 × 6 by default), make folders by dropping one app on another (swipe up on a folder opens its first app), and add pages by holding an icon at the right edge. While dragging from the drawer or search, hold the app on the "Desktop" button to get there.
 - **Left page:** swipe right from the middle screen. In the lower half, within thumb reach: your starred contacts (tap for the contact, or call and text in one tap) and your 12 most used apps, counted by Perihel itself.
-- **Search contacts and text messages:** besides apps, the search can find contacts and words in your text messages. Each source is a separate switch; contacts and messages are off until you turn them on and allow access. Everything stays on the phone.
-- **Notification badges:** optional, off by default. A dot or the number of notifications, in the corner you choose. Perihel only counts notifications per app and never reads them.
+- **Search contacts and text messages:** besides apps, the search can find contacts and, in the [full edition](#editions), words in your text messages. Each source is a separate switch; contacts and messages are off until you turn them on and allow access. Everything stays on the phone.
+- **Notification badges** ([full edition](#editions)): optional, off by default. A dot or the number of notifications, in the corner you choose. Perihel only counts notifications per app and never reads them.
 - **Look:** follow the system or choose light or dark, with a Quick Settings tile and a switch in the middle screen's menu. Colours from the wallpaper (Material You) or your own colour, pure black for AMOLED screens, adjustable transparency for the dock, the drawer and folders/search, and an optional blur of the wallpaper behind the drawer, folders and search.
 - **Work profile:** work apps get their own "Work" tab with the work badge, unless you sort them into one of your tabs. Paused work apps turn grey; tapping one turns work apps back on.
 - Long-press menu with app info, uninstall and the app's own shortcuts.
@@ -55,28 +55,41 @@ The order can still change.
 
 ## Releases
 
-Signed APKs are on the [Releases](../../releases) page. Versions before 1.0 are published as pre-release (beta). Debug builds from the Actions tab are called "Perihel-debug" and install next to a release, so both can be on one phone.
+Signed APKs (standard and full, see [Editions](#editions)) are on the [Releases](../../releases) page. Versions before 1.0 are published as pre-release (beta). Debug builds from the Actions tab are called "Perihel-debug" and install next to a release, so both can be on one phone.
+
+## Editions
+
+Every release has two APKs, signed with the same key and with the same app id, so you can switch by installing the other one over it; your layout stays.
+
+| | Standard | Full |
+|---|---|---|
+| Everything else | ✓ | ✓ |
+| Search in text messages | | ✓ |
+| Notification badges | | ✓ |
+| Play Protect warning | no | likely, see below |
+| File | `perihel-launcher-<version>.apk` | `perihel-launcher-full-<version>.apk` |
+
+Searching text messages and counting notifications need two permissions (`READ_SMS` and notification access) that Google treats as risky for apps from outside the Play Store. Play Protect looks at the permissions in the APK, not at whether you switch the features on, so the standard edition simply leaves them out. Take the full edition if you want those two features.
 
 ## Testing and feedback
 
-Testers are welcome. To get every new beta automatically, install [Obtainium](https://github.com/ImranR98/Obtainium) and add `https://github.com/perihellauncher/perihellauncher` with "Include prereleases" switched on. Or download the APK from the Releases page.
+Testers are welcome. Get every new beta automatically with [Obtainium](https://github.com/ImranR98/Obtainium) (install Obtainium first, then tap a button on your phone):
+
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522io.github.perihellauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fperihellauncher%252Fperihellauncher%2522%252C%2522author%2522%253A%2522perihellauncher%2522%252C%2522name%2522%253A%2522Perihel%2520Launcher%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522%255Eperihel-launcher-%255B0-9%255D%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%257D%2522%257D"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get Perihel Launcher on Obtainium" height="54"></a> &nbsp; standard edition
+
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522io.github.perihellauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fperihellauncher%252Fperihellauncher%2522%252C%2522author%2522%253A%2522perihellauncher%2522%252C%2522name%2522%253A%2522Perihel%2520Launcher%2520%2528full%2529%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522%255Eperihel-launcher-full-%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%257D%2522%257D"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get Perihel Launcher (full) on Obtainium" height="54"></a> &nbsp; full edition
+
+Or add `https://github.com/perihellauncher/perihellauncher` in Obtainium yourself, switch on "Include prereleases" and set the APK filter to `^perihel-launcher-[0-9]` (standard) or `^perihel-launcher-full-` (full). You can also download the APK from the [Releases](../../releases) page.
 
 Perihel replaces your home screen. To go back to your old launcher, tap **Default home app** at the top of Perihel's settings and pick it again (or use the phone's Settings → Apps → Default apps → Home app). Your Perihel layout is not backed up yet (that comes in 0.5.6), so a reinstall starts from scratch.
 
-### Play Protect warning
+### Play Protect warning (full edition)
 
-Because Perihel is not installed from the Play Store, Google Play Protect may warn about it or block the install. That is caused by two permissions in the app, both for optional features that are **off by default**:
-
-- **Search in text messages** (`READ_SMS`): Settings → Search → Text messages. Perihel only reads messages to show matches in the search, on your phone.
-- **Notification badges** (notification access): Settings → Notification badges. Perihel only counts notifications per app and never reads them.
-
-Google treats these two permissions as risky for apps from outside the Play Store, whether or not you switch the features on. The code is open, so you can check what Perihel does with them.
-
-What to do:
+The standard edition installs without a warning. The full edition may get one from Google Play Protect, or be blocked, because of the two permissions above. The code is open, so you can check what Perihel does with them: it only reads messages to show matches in the search, and only counts notifications per app without reading them. Both features stay off until you switch them on.
 
 1. When Play Protect warns, tap **More details → Install anyway**.
 2. If it blocks the install, open the Play Store → your profile picture → **Play Protect** → ⚙ and switch off **Scan apps with Play Protect** for a moment. Install Perihel, then switch it back on.
-3. To use badges or SMS search, Android may say the setting is restricted. Open **Settings → Apps → Perihel Launcher → ⋮ → Allow restricted settings**, then switch the feature on again in Perihel.
+3. When Android says a setting is restricted while you switch on badges or SMS search, open **Settings → Apps → Perihel Launcher → ⋮ → Allow restricted settings**, then switch the feature on again in Perihel.
 
 Found a bug or have an idea? Use **Settings → Give feedback** in the app, or [open an issue](../../issues/new/choose). Perihel collects nothing; see [PRIVACY.md](PRIVACY.md).
 

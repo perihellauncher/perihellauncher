@@ -32,7 +32,7 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Unit tests
-        run: ./gradlew --stacktrace :core:test :app:testDebugUnitTest
+        run: ./gradlew --stacktrace :core:test :app:testStandardDebugUnitTest :app:testFullDebugUnitTest
 
       - name: Restore signing key
         env:
@@ -45,7 +45,7 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
           echo "PERIHEL_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
-      - name: Build signed release APK
+      - name: Build signed release APKs
         env:
           PERIHEL_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           PERIHEL_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -53,13 +53,18 @@ jobs:
           PERIHEL_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: ./gradlew --stacktrace :app:assembleRelease
 
-      - name: Verify signature
+      - name: Verify signatures
         run: |
-          apk=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
-          case "$apk" in *unsigned*) echo "::error::APK is unsigned"; exit 1;; esac
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
-          "$apksigner" verify --print-certs "$apk"
-          cp "$apk" "perihel-launcher-$VERSION.apk"
+          # standard: without SMS search and badges, so Play Protect stays quiet.
+          # full: with both. Same app id and key, so one installs over the other.
+          for edition in standard full; do
+            apk=$(ls app/build/outputs/apk/$edition/release/*.apk | head -n 1)
+            case "$apk" in *unsigned*) echo "::error::$edition APK is unsigned"; exit 1;; esac
+            "$apksigner" verify --print-certs "$apk"
+          done
+          cp "$(ls app/build/outputs/apk/standard/release/*.apk | head -n 1)" "perihel-launcher-$VERSION.apk"
+          cp "$(ls app/build/outputs/apk/full/release/*.apk | head -n 1)" "perihel-launcher-full-$VERSION.apk"
 
       - name: Remove signing key
         if: always()
@@ -69,15 +74,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk="perihel-launcher-$VERSION.apk"
+          apks="perihel-launcher-$VERSION.apk perihel-launcher-full-$VERSION.apk"
           # The release may already exist when the tag was made from the Releases page.
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$apk" --clobber
+            gh release upload "$GITHUB_REF_NAME" $apks --clobber
           else
             # Versions before 1.0 are betas: published as pre-release.
             prerelease=""
             case "$VERSION" in 0.*) prerelease="--prerelease";; esac
-            gh release create "$GITHUB_REF_NAME" "$apk" \
+            gh release create "$GITHUB_REF_NAME" $apks \
               --title "Perihel Launcher $VERSION" \
               --generate-notes $prerelease
           fi
