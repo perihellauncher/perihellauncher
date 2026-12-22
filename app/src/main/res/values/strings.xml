@@ -21,7 +21,7 @@
     <string name="alphabet_index">Jump to letter</string>
     <string name="settings_title">Perihel settings</string>
     <string name="settings_default_home">Default home app</string>
-    <string name="settings_default_yes">Perihel is your default home app</string>
+    <string name="settings_default_yes">Perihel is your default home app. Tap to choose another one, for example to go back to your old launcher.</string>
     <string name="settings_default_no">Perihel is not your default home app yet. Tap to choose it.</string>
     <string name="settings_feedback">Give feedback</string>
     <string name="settings_feedback_summary">Report a bug or suggest an idea on GitHub</string>

@@ -61,7 +61,7 @@ Signed APKs are on the [Releases](../../releases) page. Versions before 1.0 are 
 
 Testers are welcome. To get every new beta automatically, install [Obtainium](https://github.com/ImranR98/Obtainium) and add `https://github.com/perihellauncher/perihellauncher` with "Include prereleases" switched on. Or download the APK from the Releases page.
 
-Perihel replaces your home screen. To go back to your old launcher, open the phone's Settings → Apps → Default apps → Home app. Your Perihel layout is not backed up yet (that comes in 0.5.6), so a reinstall starts from scratch.
+Perihel replaces your home screen. To go back to your old launcher, tap **Default home app** at the top of Perihel's settings and pick it again (or use the phone's Settings → Apps → Default apps → Home app). Your Perihel layout is not backed up yet (that comes in 0.5.6), so a reinstall starts from scratch.
 
 Found a bug or have an idea? Use **Settings → Give feedback** in the app, or [open an issue](../../issues/new/choose). Perihel collects nothing; see [PRIVACY.md](PRIVACY.md).
 
