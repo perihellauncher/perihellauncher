@@ -58,13 +58,18 @@ Elk ander programma met een server in het OpenAI-formaat werkt op dezelfde manie
 
 | Model | Tijd | Resultaat |
 |---|---|---|
-| `deepseek-r1-distill-qwen-14b` | ongeveer 1¾ min | Beste: 6 duidelijke tabs, geen enkele met één app |
-| `gemma-4-12b-qat` | ongeveer 3 min | Goed: 5 logische tabs |
+| `gemma-4-12b-qat`, afgesteld (zie hieronder) | ongeveer 25 s | Beste: 5 duidelijke tabs, elke app ingedeeld |
+| `deepseek-r1-distill-qwen-14b` | ongeveer 1¾ min | Zeer goed: 6 duidelijke tabs, geen enkele met één app |
+| `gemma-4-12b-qat`, standaardinstellingen | ongeveer 3 min | Goed: 5 logische tabs |
 | `qwen2.5-coder-14b-instruct` | ongeveer 6 s | Bruikbaar: 5 tabs, enkele apps blijven over |
 | `mimo-v2.6-distill-qwen-9b` | ongeveer 1¾ min | Matig: sommige apps in de verkeerde tab |
 | `llama-3.3-8b-instruct` | — | Afgeraden: schrijft door tot zijn limiet, geen bruikbaar antwoord |
 
-Modellen die eerst nadenken (DeepSeek R1, Gemma 4) delen het best in, maar besteden meer dan 90% van de tijd aan nadenken. Om elk model sneller te maken: zet in de server de context op 8k en 1 parallelle slot, zodat het hele model in het geheugen van de grafische kaart past. Kan je in de server het nadenken uitzetten, dan scheelt dat het grootste deel van de wachttijd.
+Modellen die eerst nadenken (DeepSeek R1, Gemma 4) delen het best in, maar besteden standaard meer dan 90% van de tijd aan nadenken. Met deze serverinstellingen werd Gemma 4 acht keer sneller, met dezelfde kwaliteit:
+
+- **Reasoning budget** ongeveer 1024 tokens (in plaats van 8192).
+- **Max concurrent predictions** 1, **context length** 8192, **GPU offload** maximum: dan past het hele model in het geheugen van de grafische kaart.
+- **Temperature** 0,3, en **limit response length** op 2048, zodat geen enkel model eindeloos kan doorschrijven.
 
 Nog niet getest, maar het proberen waard: `qwen2.5-14b-instruct`, `qwen3-14b` of `qwen3-8b` met nadenken uit, `phi-4`, `mistral-nemo-instruct-2407`.
 
