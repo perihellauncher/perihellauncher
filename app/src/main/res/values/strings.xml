@@ -178,6 +178,24 @@
     <string name="screen_action_lock">Lock the screen</string>
     <string name="screen_action_lock_hint">Locking needs the Perihel accessibility service, which you turn on once in the phone\'s accessibility settings. It only locks the screen and reads nothing; fingerprint unlock keeps working.</string>
     <string name="setting_dock_swipe">Swipe along the screen edge</string>
+    <string name="tab_automatic">Automatic · %1$s</string>
+    <string name="tab_color">Tab colour</string>
+    <string name="no_color">No colour</string>
+    <string name="auto_tabs">Make automatic tabs</string>
+    <string name="auto_tabs_hint">One tab for each kind of app (games, social, photos…), as the apps themselves say. New apps of that kind join by themselves. Apps that name no kind stay in Unsorted.</string>
+    <string name="auto_tabs_none">No new tabs: none of your apps names a kind, or every kind already has its tab</string>
+    <plurals name="auto_tabs_made">
+        <item quantity="one">%d automatic tab made</item>
+        <item quantity="other">%d automatic tabs made</item>
+    </plurals>
+    <string name="category_social">Social</string>
+    <string name="category_productivity">Productivity</string>
+    <string name="category_image">Photos</string>
+    <string name="category_video">Video</string>
+    <string name="category_audio">Music &amp; audio</string>
+    <string name="category_news">News</string>
+    <string name="category_maps">Maps</string>
+    <string name="category_game">Games</string>
     <string name="setting_dock_endless">Endless dock</string>
     <string name="setting_dock_endless_summary">After the last dock page comes the first again. Swipe up or down on the dock to turn its pages</string>
     <string name="setting_desktop_endless">Endless desktops</string>

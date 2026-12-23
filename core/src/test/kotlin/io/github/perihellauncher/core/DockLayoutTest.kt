@@ -50,3 +50,23 @@ class DockLayoutTest {
         assertEquals(5, layout.slots)
     }
 }
+
+class AutoTabsTest {
+    private fun app(name: String, category: Int) = AppEntry(AppKey(name, "$name.Main", 0), name, category = category)
+
+    @Test
+    fun autoTabsPerCategoryAndNewAppsJoin() {
+        val apps = listOf(app("chat", AppCategory.SOCIAL), app("game", AppCategory.GAME), app("calc", AppCategory.NONE))
+        val config = DrawerConfig().withAutoTabs(apps, { "c$it" }, { "t$it" })
+        assertEquals(listOf("c${AppCategory.SOCIAL}", "c${AppCategory.GAME}"), config.tabs.map { it.name })
+        assertEquals(setOf(apps[0].key), config.tabs[0].apps)
+        // Done again: no second tab for the same category.
+        assertEquals(config, config.withAutoTabs(apps, { "x" }, { "y$it" }))
+        val joined = config.withNewApps(listOf(app("chat2", AppCategory.SOCIAL), app("other", AppCategory.NONE)))
+        assertEquals(2, joined.tabs[0].apps.size)
+        assertEquals(1, joined.tabs[1].apps.size)
+        // Category and colour survive saving.
+        val coloured = joined.withTabColor("t${AppCategory.GAME}", 0xFF43A047.toInt())
+        assertEquals(coloured, DrawerConfig.parse(coloured.serialize()))
+    }
+}

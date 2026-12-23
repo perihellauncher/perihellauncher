@@ -192,6 +192,23 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setHidden(key: AppKey, hidden: Boolean) = update { it.withHidden(key, hidden) }
 
+    fun setTabColor(id: String, color: Int?) = update { it.withTabColor(id, color) }
+
+    /**
+     * Makes a tab for every kind of app found (named by [names]); [onDone] gets the number
+     * of new tabs. Every app present now counts as seen, so it is not sorted again.
+     */
+    fun makeAutoTabs(names: Map<Int, String>, onDone: (Int) -> Unit) = launch {
+        val entries = repository.apps.value.map { it.entry }
+        var before = 0
+        var after = 0
+        store.update { cfg ->
+            before = cfg.tabs.size
+            cfg.withAutoTabs(entries, { names[it].orEmpty() }, { "auto_$it" }).also { after = it.tabs.size }
+        }
+        onDone(after - before)
+    }
+
     private fun update(change: (DrawerConfig) -> DrawerConfig) = launch { store.update(change) }
 
     private fun launch(block: suspend () -> Unit) {

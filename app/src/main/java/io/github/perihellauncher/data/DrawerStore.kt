@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.perihellauncher.core.DrawerConfig
 import io.github.perihellauncher.core.DrawerGrid
@@ -35,6 +36,12 @@ class DrawerStore(context: Context) {
     private val reachableKey = booleanPreferencesKey("reachable")
     private val scrubFocusKey = stringPreferencesKey("scrub_focus")
     private val foldersLockedKey = booleanPreferencesKey("folders_locked")
+    private val knownAppsKey = stringSetPreferencesKey("known_apps")
+
+    /** The apps seen last time, so newly installed ones can join their automatic tab. */
+    val knownApps: Flow<Set<String>?> = store.data.map { it[knownAppsKey] }
+
+    suspend fun setKnownApps(keys: Set<String>) = store.edit { it[knownAppsKey] = keys }
 
     /** While locked, no drawer folder is made, changed or removed; off by default. */
     val foldersLocked: Flow<Boolean> = store.data.map { it[foldersLockedKey] ?: false }.distinctUntilChanged()

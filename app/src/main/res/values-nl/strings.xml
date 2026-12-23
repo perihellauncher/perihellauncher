@@ -178,6 +178,24 @@
     <string name="screen_action_lock">Scherm vergrendelen</string>
     <string name="screen_action_lock_hint">Vergrendelen gebruikt de toegankelijkheidsdienst van Perihel, die je één keer aanzet in de toegankelijkheidsinstellingen van je telefoon. Hij vergrendelt alleen het scherm en leest niets; ontgrendelen met je vingerafdruk blijft werken.</string>
     <string name="setting_dock_swipe">Vegen langs de schermrand</string>
+    <string name="tab_automatic">Automatisch · %1$s</string>
+    <string name="tab_color">Kleur van de tab</string>
+    <string name="no_color">Geen kleur</string>
+    <string name="auto_tabs">Automatische tabs maken</string>
+    <string name="auto_tabs_hint">Eén tab per soort app (spellen, sociaal, foto\'s…), zoals de apps het zelf opgeven. Nieuwe apps van die soort komen er vanzelf in. Apps zonder soort blijven in Ongesorteerd.</string>
+    <string name="auto_tabs_none">Geen nieuwe tabs: geen enkele app geeft een soort op, of elke soort heeft al een tab</string>
+    <plurals name="auto_tabs_made">
+        <item quantity="one">%d automatische tab gemaakt</item>
+        <item quantity="other">%d automatische tabs gemaakt</item>
+    </plurals>
+    <string name="category_social">Sociaal</string>
+    <string name="category_productivity">Productiviteit</string>
+    <string name="category_image">Foto\'s</string>
+    <string name="category_video">Video</string>
+    <string name="category_audio">Muziek &amp; audio</string>
+    <string name="category_news">Nieuws</string>
+    <string name="category_maps">Kaarten</string>
+    <string name="category_game">Spellen</string>
     <string name="setting_dock_endless">Eindeloos dock</string>
     <string name="setting_dock_endless_summary">Na de laatste dockpagina komt de eerste weer. Veeg omhoog of omlaag over het dock om te bladeren</string>
     <string name="setting_desktop_endless">Eindeloze desktops</string>

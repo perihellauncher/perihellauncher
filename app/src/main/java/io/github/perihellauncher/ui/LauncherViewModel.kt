@@ -90,7 +90,8 @@ sealed interface UiDesktopItem {
 data class UiDesktop(val columns: Int, val rows: Int, val pages: List<List<UiDesktopItem>>, val subgrid: Boolean = false)
 
 /** One drawer tab. [name] is null for the built-in tabs, which get a translated name. */
-data class UiTab(val id: String, val kind: TabKind, val name: String?, val sections: List<UiSection>)
+/** A drawer tab as shown; [color] is the user's ARGB colour for it, or null. */
+data class UiTab(val id: String, val kind: TabKind, val name: String?, val sections: List<UiSection>, val color: Int? = null)
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlinx.coroutines.FlowPreview::class)
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
@@ -153,6 +154,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 id = tab.id,
                 kind = tab.kind,
                 name = tab.name,
+                color = config.tab(tab.id)?.color,
                 sections = tab.sections.map { section ->
                     UiSection(
                         section.letter,
@@ -363,6 +365,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             dockLoaded.first { it }
             cleanGestures()
+        }
+        viewModelScope.launch { sortNewApps() }
+    }
+
+    /**
+     * Newly installed apps join the automatic tab of their kind. Apps seen before never
+     * come back by themselves, so an app taken out of an automatic tab stays out.
+     */
+    private suspend fun sortNewApps() {
+        repository.loaded.first { it }
+        repository.apps.collect { apps ->
+            if (apps.isEmpty()) return@collect
+            val installed = apps.map { it.key.serialize() }.toSet()
+            val known = drawerStore.knownApps.first()
+            if (known != null) {
+                val fresh = apps.filter { it.key.serialize() !in known }.map { it.entry }
+                if (fresh.isNotEmpty()) drawerStore.update { it.withNewApps(fresh) }
+            }
+            val all = known.orEmpty() + installed
+            if (all != known) drawerStore.setKnownApps(all)
         }
     }
 

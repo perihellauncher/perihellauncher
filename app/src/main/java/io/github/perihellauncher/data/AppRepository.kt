@@ -132,7 +132,7 @@ class AppRepository(
         // getBadgedIcon adds the briefcase to work-profile apps.
         val drawable = info.getBadgedIcon(DisplayMetrics.DENSITY_XXXHIGH)
         return LoadedApp(
-            entry = AppEntry(key, info.label.toString(), isWork),
+            entry = AppEntry(key, info.label.toString(), isWork, info.applicationInfo.category),
             component = component,
             user = info.user,
             icon = drawable.toBitmap(iconSizePx, iconSizePx).asImageBitmap(),
