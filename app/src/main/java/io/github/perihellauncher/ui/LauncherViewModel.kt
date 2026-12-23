@@ -433,6 +433,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun removeFromDesktopFolder(folderId: String, key: AppKey) = updateDesktop { it.withRemovedFromFolder(folderId, key, newId()) }
 
+    fun takeFromDesktopFolder(folderId: String, key: AppKey, page: Int, cell: Cell) =
+        updateDesktop { it.withTakenFromFolder(folderId, key, page, cell, newId(), folderName) }
+
+    fun leaveDesktopFolder(folderId: String, key: AppKey) = updateDesktop { it.withLeftFolder(folderId, key) }
+
     fun renameDesktopFolder(folderId: String, name: String) {
         if (name.isNotBlank()) updateDesktop { it.withFolderRenamed(folderId, name) }
     }

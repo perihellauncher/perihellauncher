@@ -217,10 +217,16 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                     }
                     d.source == DragSource.DOCK && d.isOverRemove() -> viewModel.removeFromDock(app)
                     d.source == DragSource.DESKTOP && d.isOverRemove() -> d.itemId?.let { viewModel.removeFromDesktop(it) }
+                    // Out of a desktop folder and off the desktop.
+                    d.source == DragSource.DESKTOP_FOLDER && d.isOverRemove() ->
+                        d.itemId?.let { viewModel.leaveDesktopFolder(it, app.key) }
                     desktopOpen && cell != null && grid != null -> {
                         val id = d.itemId
                         if (d.source == DragSource.DESKTOP && id != null) {
                             viewModel.moveOnDesktop(id, grid.page, cell)
+                        } else if (d.source == DragSource.DESKTOP_FOLDER && id != null) {
+                            // Out of a desktop folder onto a cell (another app makes a new folder).
+                            viewModel.takeFromDesktopFolder(id, app.key, grid.page, cell)
                         } else if (d.source == DragSource.DOCK) {
                             // A dock icon moved to the desktop leaves the dock.
                             viewModel.moveDockToDesktop(grid.page, cell, app)
@@ -246,6 +252,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                         openFolderId?.let { viewModel.removeFromFolder(it, app.key) }
                 }
                 if (d.source == DragSource.FOLDER) openFolderId = null
+                if (d.source == DragSource.DESKTOP_FOLDER) desktopFolderId = null
             },
         )
     }
@@ -644,10 +651,13 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                                 viewModel.removeFromDesktopFolder(desktopFolder.id, app.key)
                             },
                             IconAction(appInfo, R.drawable.ic_info) { SystemActions.openAppInfo(context, app) },
-                        )
+                        ).filter { !layoutLocked || it.label != removeFromFolder }
                     },
                     onRename = { renamingDesktopFolder = desktopFolder },
-                    dragSource = null,
+                    // An app is dragged out onto the desktop; meanwhile the folder hides.
+                    dragSource = DragSource.DESKTOP_FOLDER,
+                    itemId = desktopFolder.id,
+                    hidden = drag.isDragging && drag.source == DragSource.DESKTOP_FOLDER,
                 )
             }
 
@@ -721,7 +731,9 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                     }
                 }
             }
-            if (drag.isDragging && (drag.source == DragSource.DOCK || drag.source == DragSource.DESKTOP)) {
+            if (drag.isDragging &&
+                (drag.source == DragSource.DOCK || drag.source == DragSource.DESKTOP || drag.source == DragSource.DESKTOP_FOLDER)
+            ) {
                 // A desktop app (not a folder) can go to the dock through this button.
                 val toDock = drag.source == DragSource.DESKTOP && desktopVisible &&
                     desktopItem(drag.itemId) is UiDesktopItem.App

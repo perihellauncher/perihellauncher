@@ -127,6 +127,7 @@ fun FolderOverlay(
     onRename: () -> Unit,
     hidden: Boolean = false,
     dragSource: DragSource? = DragSource.FOLDER,
+    itemId: String? = null,
 ) {
     Box(
         contentAlignment = Alignment.Center,
@@ -169,6 +170,7 @@ fun FolderOverlay(
                                 showLabel = true,
                                 plainLabel = true,
                                 dragSource = dragSource,
+                                itemId = itemId,
                                 modifier = Modifier.weight(1f),
                             )
                         }
