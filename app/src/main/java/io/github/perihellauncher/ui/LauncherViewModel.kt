@@ -10,6 +10,7 @@ import io.github.perihellauncher.core.AppSearch
 import io.github.perihellauncher.core.Cell
 import io.github.perihellauncher.core.DesktopItem
 import io.github.perihellauncher.core.DesktopLayout
+import io.github.perihellauncher.core.DockLayout
 import io.github.perihellauncher.core.DockPage
 import io.github.perihellauncher.core.DrawerConfig
 import io.github.perihellauncher.core.DrawerGrid
@@ -219,11 +220,24 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, UiDesktop(DesktopLayout.DEFAULT_COLUMNS, DesktopLayout.DEFAULT_ROWS, listOf(emptyList())))
 
-    private val dockPage = MutableStateFlow(DockPage.EMPTY)
+    private val dockPage = MutableStateFlow(DockLayout.of(DockPage.EMPTY))
 
-    val dock: StateFlow<List<LoadedApp>> = combine(dockPage, appsByKey) { page, byKey ->
-        page.apps.mapNotNull { byKey[it] }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** The apps on every dock page. */
+    val dock: StateFlow<List<List<LoadedApp>>> = combine(dockPage, appsByKey) { layout, byKey ->
+        layout.pages.map { page -> page.apps.mapNotNull { byKey[it] } }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, listOf(emptyList()))
+
+    val dockEndless: StateFlow<Boolean> = dockStore.endless
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val dockLeft: StateFlow<Boolean> = dockStore.onLeft
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val mirrored: StateFlow<Boolean> = dockStore.mirror
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val desktopEndless: StateFlow<Boolean> = desktopStore.endless
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     val searchQuery = MutableStateFlow("")
 
@@ -353,20 +367,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     private suspend fun loadDock() {
-        val saved = dockStore.page.first()
+        val saved = dockStore.layout.first()
         if (saved != null) {
             dockPage.value = saved
         } else {
             // First start: wait for the app list, then fill the dock with the default apps.
             repository.loaded.first { it }
-            val initial = DefaultDock.build(getApplication(), repository.apps.value)
+            val initial = DockLayout.of(DefaultDock.build(getApplication(), repository.apps.value))
                 .withSlots(dockStore.slots.first())
             dockPage.value = initial
             dockStore.save(initial)
         }
         dockLoaded.value = true
         // Follows changes made in the settings, such as the number of places.
-        dockStore.page.collect { page -> if (page != null && page != dockPage.value) dockPage.value = page }
+        dockStore.layout.collect { layout -> if (layout != null && layout != dockPage.value) dockPage.value = layout }
     }
 
     val drawerButton: StateFlow<Boolean> = dockStore.drawerButton
@@ -377,20 +391,25 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * Drops [app] at [index] in the dock; an app already there moves.
-     * Returns false when a new app does not fit because the dock is full.
+     * Drops [app] at [index] on dock page [page] (one past the last makes a new page); an app
+     * already in the dock moves. Returns the page the app ends up on, or null when that page
+     * is full.
      */
-    fun dropOnDock(app: LoadedApp, index: Int): Boolean {
+    fun dropOnDock(app: LoadedApp, page: Int, index: Int): Int? {
         val current = dockPage.value
-        val updated = current.withInserted(app.key, index)
-        if (updated == current) return app.key in current.apps
+        val updated = current.withInserted(page, app.key, index)
+        if (updated == current) return current.pageOf(app.key).takeIf { it == page }
         updateDock(updated)
-        return true
+        return updated.pageOf(app.key)
+    }
+
+    fun setDockEndless(value: Boolean) {
+        viewModelScope.launch { dockStore.setEndless(value) }
     }
 
     fun removeFromDock(app: LoadedApp) = updateDock(dockPage.value.withRemoved(app.key))
 
-    private fun updateDock(page: DockPage) {
+    private fun updateDock(page: DockLayout) {
         dockPage.value = page
         viewModelScope.launch { dockStore.save(page) }
     }

@@ -116,6 +116,22 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setDockSlots(value: Int) = launch { dockStore.setSlots(value) }
 
+    val dockEndless: StateFlow<Boolean> = dockStore.endless.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setDockEndless(value: Boolean) = launch { dockStore.setEndless(value) }
+
+    val desktopEndless: StateFlow<Boolean> = desktopStore.endless.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setDesktopEndless(value: Boolean) = launch { desktopStore.setEndless(value) }
+
+    val dockLeft: StateFlow<Boolean> = dockStore.onLeft.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setDockLeft(value: Boolean) = launch { dockStore.setOnLeft(value) }
+
+    val mirrored: StateFlow<Boolean> = dockStore.mirror.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setMirrored(value: Boolean) = launch { dockStore.setMirror(value) }
+
     val gestureDots: StateFlow<Boolean> = gestureStore.dots
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 

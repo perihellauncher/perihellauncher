@@ -3,6 +3,9 @@ package io.github.perihellauncher.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -25,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,6 +73,7 @@ import io.github.perihellauncher.core.Swipe
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.ui.theme.OnWallpaper
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -93,6 +98,7 @@ fun DesktopScreen(
     emptySpotActions: (page: Int) -> List<IconAction>,
     modifier: Modifier = Modifier,
     screenGestures: Map<ScreenGesture, () -> Unit> = emptyMap(),
+    endless: Boolean = false,
 ) {
     val drag = LocalDragController.current
     val dragging = drag?.isDragging == true
@@ -157,7 +163,8 @@ fun DesktopScreen(
                     onDragEnd = { if (total > swipeThresholdPx) onClose() },
                 )
             }
-            .twoFingerGestures(screenGestures),
+            .twoFingerGestures(screenGestures)
+            .endlessPages(pagerState, enabled = endless && !dragging),
     ) {
         HorizontalPager(
             state = pagerState,
@@ -165,6 +172,9 @@ fun DesktopScreen(
             // While dragging, every page stays composed: the page the icon came from holds the
             // drag gesture, and the drag would end if that page left the composition.
             beyondViewportPageCount = if (dragging) pagerState.pageCount else 0,
+            // Like the middle screen: a slow swipe over a quarter of the screen turns the page,
+            // instead of the default half, where short swipes sprang back.
+            flingBehavior = PagerDefaults.flingBehavior(state = pagerState, snapPositionalThreshold = 0.25f),
             modifier = Modifier.fillMaxSize().testTag("desktop_pager"),
         ) { page ->
             DesktopPageGrid(
@@ -437,3 +447,49 @@ private val SWIPE_THRESHOLD = 48.dp
 private val EDGE_WIDTH = 14.dp
 private const val EDGE_DELAY_MS = 650L
 
+
+/**
+ * Endless pages: a swipe past the last page goes to the first, and back from the first to the
+ * last. Only watches the swipe (the pager itself stops at its ends) and never takes it.
+ */
+@Composable
+private fun Modifier.endlessPages(pagerState: PagerState, enabled: Boolean): Modifier {
+    val isEnabled by rememberUpdatedState(enabled)
+    val scope = rememberCoroutineScope()
+    val minPx = with(LocalDensity.current) { WRAP_SWIPE.toPx() }
+    return pointerInput(pagerState) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            // Only a swipe that starts on the first or last page and stays there wraps around.
+            val startPage = pagerState.currentPage
+            var total = Offset.Zero
+            var fingers = 1
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                fingers = maxOf(fingers, event.changes.count { it.pressed })
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                total += change.position - change.previousPosition
+                if (!change.pressed) break
+            }
+            val count = pagerState.pageCount
+            if (!isEnabled || fingers > 1 || count < 2 || abs(total.x) < minPx || abs(total.x) < abs(total.y) * 2) return@awaitEachGesture
+            val current = pagerState.currentPage
+            if (current != startPage) return@awaitEachGesture
+            val target = when {
+                total.x < 0 && current == count - 1 -> 0
+                total.x > 0 && current == 0 -> count - 1
+                else -> return@awaitEachGesture
+            }
+            scope.launch {
+                // The pager settles its own fling after the finger lifts, and that would cancel
+                // a page turn started now: wait until it is done.
+                delay(WRAP_SETTLE_MS)
+                snapshotFlow { pagerState.isScrollInProgress }.first { !it }
+                pagerState.animateScrollToPage(target)
+            }
+        }
+    }
+}
+
+private val WRAP_SWIPE = 64.dp
+private const val WRAP_SETTLE_MS = 50L

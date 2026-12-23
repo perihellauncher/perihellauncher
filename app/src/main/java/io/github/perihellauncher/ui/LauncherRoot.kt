@@ -37,6 +37,8 @@ import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,6 +55,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -116,6 +119,12 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     val foldersLockedNow by rememberUpdatedState(drawerFoldersLocked)
     val foldersLockedText = stringResource(R.string.drawer_folders_locked_notice)
     val dock by viewModel.dock.collectAsStateWithLifecycle()
+    val dockEndless by viewModel.dockEndless.collectAsStateWithLifecycle()
+    val dockLeft by viewModel.dockLeft.collectAsStateWithLifecycle()
+    val mirrored by viewModel.mirrored.collectAsStateWithLifecycle()
+    val desktopEndless by viewModel.desktopEndless.collectAsStateWithLifecycle()
+    // The dock page on screen; one past the last is a new page opened by a dragged icon.
+    var dockPage by rememberSaveable { mutableIntStateOf(0) }
     val showDrawerButton by viewModel.drawerButton.collectAsStateWithLifecycle()
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
     val results by viewModel.searchResults.collectAsStateWithLifecycle()
@@ -173,6 +182,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     val dockFull = stringResource(R.string.dock_full)
     val hoverMarginPx = with(LocalDensity.current) { 24.dp.toPx() }
     val currentDock by rememberUpdatedState(dock)
+    val currentDockPage by rememberUpdatedState(dockPage)
 
     fun isDesktopOpen() = desktopProgress.value > 0.99f
 
@@ -207,12 +217,15 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                     app == null -> Unit
                     lockedNow && changesLayout -> Toast.makeText(context, layoutLockedText, Toast.LENGTH_SHORT).show()
                     pager.currentPage == Page.CENTER && overDock && movedItem !is UiDesktopItem.Folder -> {
-                        val index = d.dockIndex(currentDock.map { it.key })
-                        if (!viewModel.dropOnDock(app, index)) {
+                        val page = currentDockPage
+                        val index = d.dockIndex(currentDock.getOrElse(page) { emptyList() }.map { it.key })
+                        val landed = viewModel.dropOnDock(app, page, index)
+                        if (landed == null) {
                             Toast.makeText(context, dockFull, Toast.LENGTH_SHORT).show()
-                        } else if (movedItem != null) {
+                        } else {
+                            dockPage = landed
                             // A desktop icon moved to the dock leaves the desktop, and takes its swipes along.
-                            viewModel.moveDesktopToDock(movedItem.id, app.key)
+                            if (movedItem != null) viewModel.moveDesktopToDock(movedItem.id, app.key)
                         }
                     }
                     d.source == DragSource.DOCK && d.isOverRemove() -> viewModel.removeFromDock(app)
@@ -309,8 +322,8 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
         }
     }
 
-    val iconSwipes = remember(gestures, gestureDots) {
-        IconSwipes(gestureDots) { target, app, folderApps ->
+    val iconSwipes = remember(gestures, gestureDots, dockLeft) {
+        IconSwipes(gestureDots, sideToRight = dockLeft) { target, app, folderApps ->
             // In the dock up and down scroll, so its icons are swiped towards the screen.
             val allowed = if (IconGestures.isDockTarget(target)) listOf(Swipe.SIDE) else listOf(Swipe.UP, Swipe.DOWN)
             allowed.mapNotNull { swipe ->
@@ -318,6 +331,11 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                     ?.let { action -> swipe to { runGesture(action, app, folderApps) } }
             }.toMap()
         }
+    }
+
+    // A page that emptied, or a new page the dragged icon did not land on, closes again.
+    LaunchedEffect(dock.size, drag.isDragging) {
+        if (!drag.isDragging && dockPage > dock.lastIndex) dockPage = dock.lastIndex.coerceAtLeast(0)
     }
 
     LaunchedEffect(homePressed) { homePressed.collect { goToCenter(animate = true) } }
@@ -539,8 +557,22 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
         LocalBadges provides badges,
         LocalIconSwipes provides iconSwipes,
         LocalLayoutLocked provides layoutLocked,
+        LocalMirrored provides mirrored,
     ) {
-        Box(Modifier.fillMaxSize().onSizeChanged { rootSize = it }) {
+        // The screen edge across from the dock: swiping up or down there changes the brightness,
+        // the volume or opens the last desktop, on the middle screen and the desktops.
+        val edgeSwipePx = with(LocalDensity.current) { EDGE_SWIPE_WIDTH.toPx() }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .onSizeChanged { rootSize = it }
+                .dockSwipeSteps(
+                    onStep = dockStep,
+                    paused = drag.isDragging || searchOpen || openFolderId != null || desktopFolderId != null ||
+                        (pager.currentPage != Page.CENTER && !desktopVisible),
+                    startsAt = { at, width -> if (dockLeft) at.x >= width - edgeSwipePx else at.x <= edgeSwipePx },
+                ),
+        ) {
             HorizontalPager(
                 state = pager,
                 // Keep the drawer composed while on the middle screen, so opening it never
@@ -607,6 +639,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                     onClose = ::closeDesktop,
                     emptySpotActions = emptySpotActions,
                     screenGestures = screenHandlers,
+                    endless = desktopEndless,
                     modifier = Modifier.offset {
                         IntOffset(0, ((1f - desktopProgress.value) * rootSize.height).roundToInt())
                     },
@@ -615,7 +648,11 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
 
             // The dock: on the middle screen only, sliding away with it to the drawer and the desktops.
             SideDock(
-                apps = dock,
+                pages = dock,
+                page = dockPage,
+                onPageChange = { dockPage = it },
+                endless = dockEndless,
+                onLeft = dockLeft,
                 showDrawerButton = showDrawerButton,
                 onLaunch = ::launch,
                 actionsFor = dockActions,
@@ -624,9 +661,8 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                     scope.launch { pager.animateScrollToPage(Page.DRAWER) }
                 },
                 onRemoveDrawerButton = { viewModel.setDrawerButton(false) },
-                onSwipeStep = dockStep,
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
+                    .align(if (dockLeft) Alignment.CenterStart else Alignment.CenterEnd)
                     .offset {
                         val shift = pager.currentPage + pager.currentPageOffsetFraction - Page.CENTER
                         IntOffset((-shift * rootSize.width).roundToInt(), (-desktopProgress.value * rootSize.height).roundToInt())
@@ -709,7 +745,11 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
             if (showToDock || showToDesktop) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.align(Alignment.CenterStart),
+                    // Across from the dock, so they never cover it; both as wide as the widest,
+                    // and flat against the screen edge.
+                    modifier = Modifier
+                        .align(if (dockLeft) Alignment.CenterEnd else Alignment.CenterStart)
+                        .width(IntrinsicSize.Max),
                 ) {
                     if (showToDock) {
                         EdgeButton(
@@ -717,6 +757,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                             icon = R.drawable.ic_arrow_back,
                             hovered = drag.isOverToDock(),
                             onBounds = { drag.toDockBounds = it },
+                            onRight = dockLeft,
                             modifier = Modifier.testTag("to_dock_target"),
                         )
                     }
@@ -726,6 +767,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                             icon = R.drawable.ic_desktop,
                             hovered = drag.isOverToDesktop(),
                             onBounds = { drag.toDesktopBounds = it },
+                            onRight = dockLeft,
                             modifier = Modifier.testTag("to_desktop_target"),
                         )
                     }
@@ -859,7 +901,10 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     }
 }
 
-/** A button at the left edge while dragging: hold the app on it to go to the dock or the desktops. */
+/**
+ * A button at the left edge (the right one with [onRight]) while dragging: hold the app on it
+ * to go to the dock or the desktops.
+ */
 @Composable
 private fun EdgeButton(
     label: String,
@@ -867,16 +912,17 @@ private fun EdgeButton(
     hovered: Boolean,
     onBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier,
+    onRight: Boolean = false,
 ) {
     Surface(
-        shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
+        shape = if (onRight) RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp) else RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
         color = if (hovered) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
         // Only the visible button counts, so the first drawer column stays free for folders.
-        modifier = modifier.onGloballyPositioned { onBounds(it.boundsInRoot()) },
+        modifier = modifier.fillMaxWidth().onGloballyPositioned { onBounds(it.boundsInRoot()) },
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 20.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 20.dp),
         ) {
             val tint = if (hovered) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
             Image(
@@ -944,6 +990,9 @@ private fun DraggedIcon(drag: DragController) {
 }
 
 private val DRAGGED_ICON_SIZE = 56.dp
+
+/** The strip along the screen edge across from the dock that takes the edge swipes. */
+private val EDGE_SWIPE_WIDTH = 24.dp
 
 /** The blur at 100% in the settings. */
 private val MAX_BLUR = 32.dp

@@ -153,14 +153,21 @@ private fun Hint(text: String) {
 /** A favourite: tap opens the contact; the two buttons call or text the main number. */
 @Composable
 fun ContactRow(contact: Contact, onOpen: () -> Unit, onCall: () -> Unit, onMessage: () -> Unit) {
+    val mirrored = LocalMirrored.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpen)
-            .padding(start = 24.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
+            .padding(start = if (mirrored) 8.dp else 24.dp, end = if (mirrored) 24.dp else 8.dp, top = 6.dp, bottom = 6.dp)
             .testTag("contact_row"),
     ) {
+        // Left-handed: the buttons come first, under the thumb.
+        if (mirrored && contact.number != null) {
+            RoundIconButton(R.drawable.ic_call, stringResource(R.string.call), onCall)
+            RoundIconButton(R.drawable.ic_message, stringResource(R.string.send_message), onMessage)
+            Spacer(Modifier.width(8.dp))
+        }
         ContactPhoto(contact)
         Spacer(Modifier.width(16.dp))
         Text(
@@ -170,7 +177,7 @@ fun ContactRow(contact: Contact, onOpen: () -> Unit, onCall: () -> Unit, onMessa
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (contact.number != null) {
+        if (!mirrored && contact.number != null) {
             RoundIconButton(R.drawable.ic_call, stringResource(R.string.call), onCall)
             RoundIconButton(R.drawable.ic_message, stringResource(R.string.send_message), onMessage)
         }

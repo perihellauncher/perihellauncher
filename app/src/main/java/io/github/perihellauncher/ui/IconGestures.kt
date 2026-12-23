@@ -64,6 +64,8 @@ import kotlin.math.abs
  */
 class IconSwipes(
     val showDots: Boolean,
+    /** With the dock on the left, a dock icon's side swipe goes to the right. */
+    val sideToRight: Boolean = false,
     val handlers: (target: String, app: LoadedApp?, folderApps: List<LoadedApp>?) -> Map<Swipe, () -> Unit>,
 )
 
@@ -83,13 +85,15 @@ fun swipesFor(target: String?, app: LoadedApp?, folderApps: List<LoadedApp>? = n
 /**
  * Runs a swipe on an icon. Only directions in [handlers] are taken; any other swipe is
  * left to the screen below, so swiping down on a desktop icon without a swipe still
- * closes the desktops. [Swipe.SIDE] is a swipe to the left, towards the middle of the screen.
+ * closes the desktops. [Swipe.SIDE] is a swipe towards the middle of the screen: to the left,
+ * or to the right when the dock is on the left.
  */
 @Composable
 fun Modifier.iconSwipes(handlers: Map<Swipe, () -> Unit>): Modifier {
     if (handlers.isEmpty()) return this
     val current by rememberUpdatedState(handlers)
     val minPx = with(LocalDensity.current) { ICON_SWIPE.toPx() }
+    val toRight by rememberUpdatedState(LocalIconSwipes.current?.sideToRight == true)
     return pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
@@ -103,7 +107,7 @@ fun Modifier.iconSwipes(handlers: Map<Swipe, () -> Unit>): Modifier {
                     val far = when (swipe) {
                         Swipe.UP -> total.y < -minPx
                         Swipe.DOWN -> total.y > minPx
-                        Swipe.SIDE -> total.x < -minPx
+                        Swipe.SIDE -> if (toRight) total.x > minPx else total.x < -minPx
                         null -> false
                     }
                     if (swipe != null && far) current[swipe]?.invoke()
@@ -114,7 +118,7 @@ fun Modifier.iconSwipes(handlers: Map<Swipe, () -> Unit>): Modifier {
                 if (claimed == null && total.getDistance() > viewConfiguration.touchSlop) {
                     val direction = when {
                         abs(total.y) >= abs(total.x) -> if (total.y < 0) Swipe.UP else Swipe.DOWN
-                        total.x < 0 -> Swipe.SIDE
+                        (total.x > 0) == toRight -> Swipe.SIDE
                         else -> null
                     }
                     if (direction == null || direction !in current) break

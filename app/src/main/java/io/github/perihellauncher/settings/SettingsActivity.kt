@@ -192,6 +192,10 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
     val grid by viewModel.desktopGrid.collectAsStateWithLifecycle()
     val drawerColumns by viewModel.drawerColumns.collectAsStateWithLifecycle()
     val dockSlots by viewModel.dockSlots.collectAsStateWithLifecycle()
+    val dockEndless by viewModel.dockEndless.collectAsStateWithLifecycle()
+    val desktopEndless by viewModel.desktopEndless.collectAsStateWithLifecycle()
+    val dockLeft by viewModel.dockLeft.collectAsStateWithLifecycle()
+    val mirrored by viewModel.mirrored.collectAsStateWithLifecycle()
     val gestureDots by viewModel.gestureDots.collectAsStateWithLifecycle()
     val screenGestures by viewModel.screenGestures.collectAsStateWithLifecycle()
     val dockSwipe by viewModel.dockSwipe.collectAsStateWithLifecycle()
@@ -362,6 +366,38 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
                 onClick = { editingGrid = GridKind.DOCK },
                 chevron = true,
                 modifier = Modifier.testTag("setting_dock_grid"),
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.setting_dock_endless),
+                summary = stringResource(R.string.setting_dock_endless_summary),
+                checked = dockEndless,
+                onChange = viewModel::setDockEndless,
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.setting_desktop_endless),
+                summary = stringResource(R.string.setting_desktop_endless_summary),
+                checked = desktopEndless,
+                onChange = viewModel::setDesktopEndless,
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.setting_dock_left),
+                summary = stringResource(R.string.setting_dock_left_summary),
+                checked = dockLeft,
+                onChange = viewModel::setDockLeft,
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.setting_mirrored),
+                summary = stringResource(R.string.setting_mirrored_summary),
+                checked = mirrored,
+                onChange = viewModel::setMirrored,
             )
         }
         item {
