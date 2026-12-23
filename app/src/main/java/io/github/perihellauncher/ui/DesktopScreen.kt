@@ -72,6 +72,7 @@ import io.github.perihellauncher.core.Swipe
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.ui.theme.OnWallpaper
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -470,12 +471,21 @@ private fun Modifier.endlessPages(pagerState: PagerState, enabled: Boolean): Mod
             if (!isEnabled || fingers > 1 || count < 2 || abs(total.x) < minPx || abs(total.x) < abs(total.y) * 2) return@awaitEachGesture
             val current = pagerState.currentPage
             if (current != startPage) return@awaitEachGesture
-            when {
-                total.x < 0 && current == count - 1 -> scope.launch { pagerState.animateScrollToPage(0) }
-                total.x > 0 && current == 0 -> scope.launch { pagerState.animateScrollToPage(count - 1) }
+            val target = when {
+                total.x < 0 && current == count - 1 -> 0
+                total.x > 0 && current == 0 -> count - 1
+                else -> return@awaitEachGesture
+            }
+            scope.launch {
+                // The pager settles its own fling after the finger lifts, and that would cancel
+                // a page turn started now: wait until it is done.
+                delay(WRAP_SETTLE_MS)
+                snapshotFlow { pagerState.isScrollInProgress }.first { !it }
+                pagerState.animateScrollToPage(target)
             }
         }
     }
 }
 
 private val WRAP_SWIPE = 64.dp
+private const val WRAP_SETTLE_MS = 50L
