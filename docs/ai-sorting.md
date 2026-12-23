@@ -54,7 +54,7 @@ The app names then never leave your home network.
 
 - **Bionic:** turn on the **Local API server** and use its base URL in the OpenAI format, the one that ends in `/v1`.
 
-Any other program with a server in the OpenAI format works the same way. Leave the key empty (unless the server asks for one) and type the model name exactly as the program shows it. **Which model:** an "instruct" model without long thinking is by far the fastest; for example `qwen2.5-14b-instruct` or `qwen2.5-coder-14b-instruct` sorts in seconds. Models that think first (reasoning models) can take minutes on a home computer.
+Any other program with a server in the OpenAI format works the same way. Leave the key empty (unless the server asks for one) and type the model name exactly as the program shows it. **Which model:** an "instruct" model without long thinking is by far the fastest; for example `qwen2.5-14b-instruct` answers within a minute. Avoid coding models such as `qwen2.5-coder`: they are fast but make almost one tab per app. Gemma 4 sorts best, but slower because it thinks first. Models that think first (reasoning models) can take minutes on a home computer.
 
 Phone and computer must be on the same network, and the computer's firewall must allow the port. Away from home, a private network such as Tailscale works too: then use the computer's Tailscale address.
 
