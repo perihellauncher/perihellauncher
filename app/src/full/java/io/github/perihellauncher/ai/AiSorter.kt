@@ -32,11 +32,12 @@ object AiSorter {
         val list = names.mapIndexed { i, name -> "$i. $name" }.joinToString("\n")
         return """
             These are the apps on someone's phone, by number. Group them into drawer tabs
-            for their home screen: 3 to 8 tabs of apps that belong together, each with a
-            short name of one or two words in this language: $language. Put every app in
-            the one tab that fits it best; leave out an app only if no tab fits at all.
-            Avoid tabs with a single app: put such an app in the closest tab. Only call a
-            tab Games if its apps really are games.
+            for their home screen: between 3 and 8 tabs in total, never more. Each tab is a
+            broad kind of app with at least 3 apps, such as communication, media, tools,
+            system, travel or shopping, with a short name of one or two words in this
+            language: $language. A tab per app is wrong: put every app in the broad tab that
+            fits it best, and leave out an app only if no tab fits at all. Only call a tab
+            Games if its apps really are games.
             Answer with JSON only, in this form: {"tabs": [{"name": "Games", "apps": [0, 4]}]}
 
             $list
@@ -149,6 +150,17 @@ object AiSorter {
             val apps = tab.getJSONArray("apps")
             val members = (0 until apps.length()).map { apps.optInt(it, -1) }.filter { it in 0 until count && used.add(it) }
             if (name.isEmpty() || members.isEmpty()) null else SuggestedTab(name, members)
-        }
+        }.let(::tidy)
     }
+
+    /**
+     * Small models often ignore the limits and make a tab per app. Tabs with one app are
+     * dropped (those apps stay in Unsorted), and of more than [MAX_TABS] only the biggest stay.
+     */
+    internal fun tidy(tabs: List<SuggestedTab>): List<SuggestedTab> {
+        val kept = tabs.filter { it.apps.size >= 2 }
+        return if (kept.size <= MAX_TABS) kept else kept.sortedByDescending { it.apps.size }.take(MAX_TABS)
+    }
+
+    private const val MAX_TABS = 8
 }
