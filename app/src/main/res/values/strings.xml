@@ -251,16 +251,23 @@
         <item quantity="other">%d places</item>
     </plurals>
     <string name="ai_sort">Sort with AI</string>
-    <string name="ai_sort_hint">Claude proposes tabs for the apps that are in no tab yet. Uses your own Claude API key; only app names are sent, after you confirm.</string>
+    <string name="ai_sort_hint">An AI service of your choice proposes tabs for the apps that are in no tab yet, with your own API key. Only app names are sent, after you confirm.</string>
     <string name="ai_key">Claude API key</string>
-    <string name="ai_key_hint">Make a key at console.anthropic.com. It stays on this phone and is never part of a backup. Leave the field empty to remove it.</string>
-    <string name="ai_key_change">Change API key</string>
+    <string name="ai_key_hint">Make a key with the service you picked. It is stored encrypted on this phone and is never part of a backup. Leave the model empty to use the one shown.</string>
     <string name="ai_confirm_title">Send these app names?</string>
-    <string name="ai_confirm_text">These %1$d app names go to Claude (Anthropic). Nothing else leaves your phone.</string>
+    <string name="ai_confirm_text">These %1$d app names go to %2$s. Nothing else leaves your phone.</string>
     <string name="ai_send">Send</string>
-    <string name="ai_waiting">Claude is sorting…</string>
+    <string name="ai_waiting">Sorting…</string>
     <string name="ai_preview_title">Proposed tabs</string>
     <string name="ai_apply">Apply</string>
     <string name="ai_failed_title">Sorting failed</string>
-    <string name="ai_failed">No answer from Claude. Check the API key and the internet connection, and try again.</string>
+    <string name="ai_failed">No answer from the AI service. Check the key, the model and the internet connection, and try again.</string>
+    <string name="ai_setup">AI service</string>
+    <string name="ai_setup_current">AI service: %1$s</string>
+    <string name="ai_custom">Own server (OpenAI format, e.g. Ollama)</string>
+    <string name="ai_url">Server address</string>
+    <string name="ai_key_optional">API key (if the server needs one)</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_guide">How do I get a key?</string>
+    <string name="ai_guide_url">https://github.com/perihellauncher/perihellauncher/blob/main/docs/ai-sorting.md</string>
 </resources>

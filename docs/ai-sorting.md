@@ -1,0 +1,71 @@
+# Sorting the drawer with AI
+
+*Nederlands: [ai-sorting.nl.md](ai-sorting.nl.md)*
+
+The full edition of Perihel can ask an AI service to group your apps into drawer tabs. It is optional and off until you set it up. The standard edition has no internet access and does not have this feature.
+
+## What is sent, and what it costs
+
+- Only the names of the apps that are in no tab yet (or all apps, if every app already has a tab). Perihel shows you the list first and sends nothing before you tap **Send**.
+- No contacts, messages, usage figures or anything else.
+- You use your own API key, so the service bills you, not Perihel. One sort is a small request: with the online services it usually costs well under one cent. Some services have a free tier or starting credit.
+- The key is stored encrypted on your phone (with the Android keystore) and is never part of a backup.
+
+## Getting an API key
+
+Websites change often; if a button has moved, look for "API keys" in the account menu.
+
+### Claude (Anthropic)
+1. Go to [platform.claude.com](https://platform.claude.com) and sign up or log in. This is a separate account from a Claude.ai subscription.
+2. Add credit under **Billing** (prepaid; a subscription does not cover the API).
+3. Open **API keys**, click **Create key**, give it a name such as "Perihel" and copy it. It is shown only once.
+4. Default model in Perihel: `claude-opus-5-6`. This model needs the standard 30-day data retention on your account.
+
+### ChatGPT (OpenAI)
+1. Go to [platform.openai.com](https://platform.openai.com) (not chatgpt.com) and sign up or log in.
+2. Add a payment method or prepaid credit under **Billing**. A ChatGPT Plus subscription does not cover the API.
+3. Click **API keys** → **Create new secret key**, name it and copy it. It is shown only once.
+4. Default model in Perihel: `gpt-6-luna`.
+
+### Gemini (Google)
+1. Go to [aistudio.google.com/apikey](https://aistudio.google.com/apikey) and log in with a Google account.
+2. Click **Create API key** and copy it. New accounts get a project and a key after accepting the terms.
+3. Default model in Perihel: `gemini-3.8-flash`. Check Google's pricing page for the free tier and its conditions.
+
+### Mistral
+1. Go to [console.mistral.ai](https://console.mistral.ai) and sign up or log in.
+2. Choose a plan with API access and add a payment method under billing.
+3. Open [API keys](https://console.mistral.ai/api-keys), click **New key**, give it a name and an expiry date, and copy it. It is shown only once.
+4. Default model in Perihel: `mistral-small-latest`.
+
+### OpenRouter (many models with one key)
+1. Go to [openrouter.ai](https://openrouter.ai), log in and add credit.
+2. Create a key under **Keys**.
+3. In Perihel choose **Own server**, address `https://openrouter.ai/api/v1`, paste the key and type the model name as OpenRouter shows it (for example `mistralai/mistral-small`).
+
+**Tip:** set a monthly spending limit in your account. Then a lost or leaked key can never cost much.
+
+## Free and local: Ollama or LM Studio on your computer
+
+The app names then never leave your home network.
+
+- **Ollama:** install it from [ollama.com](https://ollama.com), download a model (for example `ollama pull llama3.2`), and let it listen on your network by setting the environment variable `OLLAMA_HOST=0.0.0.0` before starting it. Address in Perihel: `http://<your-computer's-IP>:11434/v1`.
+- **LM Studio:** download a model, open the **Developer** tab, start the server and turn on **Serve on local network**. Address in Perihel: `http://<your-computer's-IP>:1234/v1`.
+
+Leave the key empty and type the model name exactly as the program shows it. Phone and computer must be on the same network, and the computer's firewall must allow the port.
+
+## Setting it up in Perihel
+
+1. Open Perihel's settings → **App drawer** → **Tabs**.
+2. Tap **AI service: …** under **Sort with AI**.
+3. Pick the service, paste your key, and fill in the address (only for Own server). Leave **Model** empty to use the default shown in grey, or type another one.
+4. Tap **Save**. Perihel shows the app names it will send; tap **Send**.
+5. Look at the proposed tabs and tap **Apply**, or **Cancel** to keep everything as it was.
+
+If it fails, check the key, the model name, your credit and the internet connection.
+
+## Safety
+
+- Never share your key; whoever has it can spend your credit.
+- If you lose your phone or think the key leaked, delete it on the service's website and make a new one.
+- To remove a key from Perihel, empty the key field and tap **Save**.

@@ -51,7 +51,7 @@ Because the whole project is open, you don't have to take my word for any of thi
 | 0.5.3 ✓ | Screen gestures on the empty background, each with an action you choose: for example double tap to lock the screen (full edition only: it needs an accessibility service, which Play Protect flags for apps outside the Play Store; it keeps fingerprint unlock working), pinch for the settings, swipe down with two fingers to open Quick Settings (one finger keeps opening the notifications; works in both editions, with the same permission the notifications already use). Gestures on the dock: swipe up or down over the dock for brightness or volume, or to jump to the last desktop (an option, because the same swipe also scrolls between dock pages). Lock the layout: a switch that prevents apps, folders and pages from being moved or removed by accident |
 | 0.5.4 ✓ | Fast scroll in the A-Z drawer: slide your thumb over the letter bar, a big letter pops up and every new letter gives a subtle vibration (can be switched off). Reachability in the drawer: an option that moves the icons to the lower half of the screen, within thumb reach, like the left page |
 | 0.5.5 ✓ | Extra dock pages, endless scrolling of the dock (after the last dock page comes the first again, switchable on and off), dock on the left. The same endless scrolling as an option for the desktops, where holding an app at the right edge of the last page still makes a new page. Brightness, volume or last desktop by swiping along the screen edge across from the dock, and a switch that mirrors the drawer letter bar and the contact buttons for left-handed use |
-| 0.5.6 ✓ | Automatic tabs by app kind (games, music, video, photos, social, news, maps, productivity) that keep taking in new apps, optional AI sorting with your own Claude API key (full edition only), backup and restore to a file. Give every drawer tab its own colour |
+| 0.5.6 ✓ | Automatic tabs by app kind (games, music, video, photos, social, news, maps, productivity) that keep taking in new apps, optional AI sorting with your own API key for Claude, ChatGPT, Gemini, Mistral or a server of your own such as Ollama (full edition only), backup and restore to a file. Give every drawer tab its own colour |
 | 0.5.7 | Left page: an extra place for apps you pin there yourself, set the height of each part (favourite contacts, most used apps, pinned apps), and reset the most used apps |
 | 0.6 | Widgets (also the clock), icon packs, Samsung Secure Folder, the app drawer button also as a widget, drop the odd "put back" menu |
 | 0.6.1 | Icons: size in % separately for every place (middle screen, dock, desktops, drawer, folders, left page, search). Icon shapes as in the [reference](docs/reference/nova-icon-shape.png): round, squircle, rounded square, flower, more shapes and a custom one; reshape legacy icons, icon shadow on or off, wiggle while dragging. Resize a single icon on its own, on top of the size for its place |
@@ -92,13 +92,13 @@ Every release has two APKs, signed with the same key and with the same app id, s
 | Search in text messages | | ✓ |
 | Notification badges | | ✓ |
 | Lock the screen with a gesture | | ✓ |
-| Sort the drawer with AI (your own Claude API key) | | ✓ |
+| Sort the drawer with AI (your own API key: Claude, ChatGPT, Gemini, Mistral or a server of your own) | | ✓ |
 | Play Protect warning | no | likely, see below |
 | File | `perihel-launcher-<version>.apk` | `perihel-launcher-full-<version>.apk` |
 
 Searching text messages, counting notifications and locking the screen need permissions (`READ_SMS`, notification access and an accessibility service) that Google treats as risky for apps from outside the Play Store. Play Protect looks at the permissions in the APK, not at whether you switch the features on, so the standard edition simply leaves them out. Take the full edition if you want those features. The accessibility service only locks the screen: it reads nothing and gets no events.
 
-The standard edition has no internet permission at all. The full edition has it only for AI sorting: when you start it, Perihel shows the app names it will send to Claude, and nothing goes out before you confirm.
+The standard edition has no internet permission at all. The full edition has it only for AI sorting: when you start it, Perihel shows the app names it will send to the AI service you picked, and nothing goes out before you confirm. How to get an API key and set it up: [docs/ai-sorting.md](docs/ai-sorting.md).
 
 ## Testing and feedback
 

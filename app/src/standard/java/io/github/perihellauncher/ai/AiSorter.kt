@@ -6,6 +6,6 @@ object AiSorter {
     const val AVAILABLE = false
 
     @Suppress("UNUSED_PARAMETER")
-    suspend fun sort(apiKey: String, names: List<String>, language: String): List<SuggestedTab> =
+    suspend fun sort(settings: AiSettings, names: List<String>, language: String): List<SuggestedTab> =
         throw AiSortException("not in this edition")
 }

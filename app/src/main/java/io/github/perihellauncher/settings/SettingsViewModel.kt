@@ -11,6 +11,8 @@ import io.github.perihellauncher.core.DrawerConfig
 import io.github.perihellauncher.core.DockPage
 import io.github.perihellauncher.data.SecretStore
 import io.github.perihellauncher.ai.SuggestedTab
+import io.github.perihellauncher.ai.AiProvider
+import io.github.perihellauncher.ai.AiSettings
 import io.github.perihellauncher.ai.AiSorter
 import io.github.perihellauncher.core.DrawerGrid
 import io.github.perihellauncher.data.DesktopStore
@@ -198,9 +200,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setTabColor(id: String, color: Int?) = update { it.withTabColor(id, color) }
 
     private val secrets = SecretStore(application)
-    val claudeKey: StateFlow<String> = secrets.claudeKey.stateIn(viewModelScope, SharingStarted.Eagerly, "")
+    val aiSettings: StateFlow<Map<AiProvider, AiSettings>> = secrets.all.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    val aiProvider: StateFlow<AiProvider> = secrets.chosen.stateIn(viewModelScope, SharingStarted.Eagerly, AiProvider.CLAUDE)
 
-    fun setClaudeKey(value: String) = launch { secrets.setClaudeKey(value) }
+    /** The settings of the chosen provider. */
+    fun aiCurrent(): AiSettings = aiSettings.value[aiProvider.value] ?: AiSettings(aiProvider.value)
+
+    fun saveAi(settings: AiSettings) = launch { secrets.save(settings) }
 
     /** The apps AI sorting would look at: those in no own tab yet, or all apps when every app has one. */
     fun aiCandidates(): List<LoadedApp> {
@@ -210,9 +216,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         return visible.filter { it.key !in inTab }.ifEmpty { visible }
     }
 
-    /** Asks Claude for tabs; null when that failed. Only the app names leave the phone. */
-    suspend fun aiSort(apps: List<LoadedApp>, language: String): List<SuggestedTab>? =
-        runCatching { AiSorter.sort(claudeKey.value, apps.map { it.label }, language) }.getOrNull()
+    /** Asks the chosen AI for tabs; null when that failed. Only the app names leave the phone. */
+    suspend fun aiSort(settings: AiSettings, apps: List<LoadedApp>, language: String): List<SuggestedTab>? =
+        runCatching { AiSorter.sort(settings, apps.map { it.label }, language) }.getOrNull()
 
     /** Adds the proposed tabs, each with its apps. */
     fun applyAiTabs(tabs: List<SuggestedTab>, apps: List<LoadedApp>) = update { cfg ->

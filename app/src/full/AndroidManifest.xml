@@ -11,10 +11,12 @@
     <uses-permission android:name="android.permission.READ_SMS" />
     <!-- Works on devices without a phone too; text search is then simply empty. -->
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
-    <!-- AI sorting of the drawer tabs: app names go to the Claude API, only after the user confirms. -->
+    <!-- AI sorting of the drawer tabs: app names go to the AI service the user picked, only after they confirm. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <application>
+    <!-- Plain http is allowed for AI sorting through a server of the user's own on the home
+         network (Ollama, LM Studio); the online services are reached over https. -->
+    <application android:usesCleartextTraffic="true">
         <!-- Counts notifications per app for the badges, once the user allows notification access. -->
         <service
             android:name=".system.BadgeService"

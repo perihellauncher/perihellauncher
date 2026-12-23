@@ -2,6 +2,16 @@
 package io.github.perihellauncher.settings
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.RadioButton
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import io.github.perihellauncher.ai.AiProvider
+import io.github.perihellauncher.ai.AiSettings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -52,13 +63,15 @@ private sealed interface AiStep {
 /** The "Sort with AI" button and its dialogs (full edition only). */
 @Composable
 fun AiSortButton(viewModel: SettingsViewModel) {
-    val key by viewModel.claudeKey.collectAsStateWithLifecycle()
+    val all by viewModel.aiSettings.collectAsStateWithLifecycle()
+    val provider by viewModel.aiProvider.collectAsStateWithLifecycle()
+    val current = all[provider] ?: AiSettings(provider)
     var step by remember { mutableStateOf<AiStep?>(null) }
     val scope = rememberCoroutineScope()
 
     Column {
         TextButton(
-            onClick = { step = if (key.isBlank()) AiStep.Key else AiStep.Confirm(viewModel.aiCandidates()) },
+            onClick = { step = if (!current.ready) AiStep.Key else AiStep.Confirm(viewModel.aiCandidates()) },
             modifier = Modifier.padding(horizontal = 16.dp).testTag("ai_sort"),
         ) {
             Image(
@@ -76,54 +89,32 @@ fun AiSortButton(viewModel: SettingsViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
         )
-        if (key.isNotBlank()) {
-            TextButton(onClick = { step = AiStep.Key }, modifier = Modifier.padding(horizontal = 16.dp).testTag("ai_key_change")) {
-                Text(stringResource(R.string.ai_key_change))
-            }
+        TextButton(onClick = { step = AiStep.Key }, modifier = Modifier.padding(horizontal = 16.dp).testTag("ai_setup")) {
+            Text(stringResource(R.string.ai_setup_current, providerName(provider)))
         }
     }
 
     val language = LocalConfiguration.current.locales[0].getDisplayLanguage(Locale.ENGLISH)
-    when (val current = step) {
+    when (val shown = step) {
         null -> Unit
-        AiStep.Key -> {
-            var typed by remember { mutableStateOf(key) }
-            AlertDialog(
-                onDismissRequest = { step = null },
-                title = { Text(stringResource(R.string.ai_key)) },
-                text = {
-                    Column {
-                        Text(stringResource(R.string.ai_key_hint), style = MaterialTheme.typography.bodyMedium)
-                        Spacer(Modifier.size(12.dp))
-                        OutlinedTextField(
-                            value = typed,
-                            onValueChange = { typed = it },
-                            singleLine = true,
-                            label = { Text(stringResource(R.string.ai_key)) },
-                            visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            modifier = Modifier.fillMaxWidth().testTag("ai_key_field"),
-                        )
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        viewModel.setClaudeKey(typed)
-                        step = if (typed.isBlank()) null else AiStep.Confirm(viewModel.aiCandidates())
-                    }) { Text(stringResource(R.string.save)) }
-                },
-                dismissButton = { TextButton(onClick = { step = null }) { Text(stringResource(R.string.cancel)) } },
-            )
-        }
+        AiStep.Key -> AiSetupDialog(
+            all = all,
+            chosen = provider,
+            onSave = { settings ->
+                viewModel.saveAi(settings)
+                step = if (settings.ready) AiStep.Confirm(viewModel.aiCandidates()) else null
+            },
+            onDismiss = { step = null },
+        )
         is AiStep.Confirm -> AlertDialog(
             onDismissRequest = { step = null },
             title = { Text(stringResource(R.string.ai_confirm_title)) },
             text = {
                 Column {
-                    Text(stringResource(R.string.ai_confirm_text, current.apps.size), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.ai_confirm_text, shown.apps.size, providerName(provider)), style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.size(8.dp))
                     LazyColumn(Modifier.heightIn(max = 280.dp)) {
-                        items(current.apps) { app ->
+                        items(shown.apps) { app ->
                             Text(app.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -131,12 +122,12 @@ fun AiSortButton(viewModel: SettingsViewModel) {
             },
             confirmButton = {
                 TextButton(
-                    enabled = current.apps.isNotEmpty(),
+                    enabled = shown.apps.isNotEmpty(),
                     onClick = {
                         step = AiStep.Waiting
                         scope.launch {
-                            val tabs = viewModel.aiSort(current.apps, language)
-                            step = if (tabs.isNullOrEmpty()) AiStep.Failed else AiStep.Preview(tabs, current.apps)
+                            val tabs = viewModel.aiSort(viewModel.aiCurrent(), shown.apps, language)
+                            step = if (tabs.isNullOrEmpty()) AiStep.Failed else AiStep.Preview(tabs, shown.apps)
                         }
                     },
                     modifier = Modifier.testTag("ai_send"),
@@ -155,10 +146,10 @@ fun AiSortButton(viewModel: SettingsViewModel) {
             title = { Text(stringResource(R.string.ai_preview_title)) },
             text = {
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    items(current.tabs) { tab ->
+                    items(shown.tabs) { tab ->
                         Text(tab.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
                         Text(
-                            tab.apps.mapNotNull { current.apps.getOrNull(it)?.label }.joinToString(", "),
+                            tab.apps.mapNotNull { shown.apps.getOrNull(it)?.label }.joinToString(", "),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -167,7 +158,7 @@ fun AiSortButton(viewModel: SettingsViewModel) {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.applyAiTabs(current.tabs, current.apps)
+                    viewModel.applyAiTabs(shown.tabs, shown.apps)
                     step = null
                 }, modifier = Modifier.testTag("ai_apply")) { Text(stringResource(R.string.ai_apply)) }
             },
@@ -180,4 +171,81 @@ fun AiSortButton(viewModel: SettingsViewModel) {
             confirmButton = { TextButton(onClick = { step = null }) { Text(stringResource(R.string.ok)) } },
         )
     }
+}
+
+@Composable
+private fun providerName(provider: AiProvider): String =
+    if (provider == AiProvider.CUSTOM) stringResource(R.string.ai_custom) else provider.label
+
+/** Pick the AI service and fill in its key, and if wanted another model or the server address. */
+@Composable
+private fun AiSetupDialog(
+    all: Map<AiProvider, AiSettings>,
+    chosen: AiProvider,
+    onSave: (AiSettings) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var provider by remember { mutableStateOf(chosen) }
+    // What was typed per provider, so switching back and forth keeps it.
+    val typed = remember { mutableStateMapOf<AiProvider, AiSettings>().apply { AiProvider.entries.forEach { put(it, all[it] ?: AiSettings(it)) } } }
+    val settings = typed.getValue(provider)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.ai_setup)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                AiProvider.entries.forEach { p ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = p == provider, role = Role.RadioButton) { provider = p }
+                            .testTag("ai_provider_${p.name}"),
+                    ) {
+                        RadioButton(selected = p == provider, onClick = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(providerName(p))
+                    }
+                }
+                Spacer(Modifier.size(8.dp))
+                if (provider == AiProvider.CUSTOM) {
+                    OutlinedTextField(
+                        value = settings.url,
+                        onValueChange = { typed[provider] = settings.copy(url = it) },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.ai_url)) },
+                        placeholder = { Text("http://192.168.1.10:11434/v1") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        modifier = Modifier.fillMaxWidth().testTag("ai_url_field"),
+                    )
+                }
+                OutlinedTextField(
+                    value = settings.key,
+                    onValueChange = { typed[provider] = settings.copy(key = it) },
+                    singleLine = true,
+                    label = { Text(stringResource(if (provider.needsKey) R.string.ai_key else R.string.ai_key_optional)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth().testTag("ai_key_field"),
+                )
+                OutlinedTextField(
+                    value = settings.model,
+                    onValueChange = { typed[provider] = settings.copy(model = it) },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.ai_model)) },
+                    placeholder = { Text(provider.defaultModel) },
+                    modifier = Modifier.fillMaxWidth().testTag("ai_model_field"),
+                )
+                Spacer(Modifier.size(8.dp))
+                Text(stringResource(R.string.ai_key_hint), style = MaterialTheme.typography.bodySmall)
+                val uriHandler = LocalUriHandler.current
+                val guide = stringResource(R.string.ai_guide_url)
+                TextButton(onClick = { runCatching { uriHandler.openUri(guide) } }, modifier = Modifier.testTag("ai_guide")) {
+                    Text(stringResource(R.string.ai_guide))
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(settings) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
