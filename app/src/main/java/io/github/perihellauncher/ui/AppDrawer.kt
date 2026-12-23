@@ -57,6 +57,21 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntOffset
+import android.view.HapticFeedbackConstants
+import kotlin.math.roundToInt
 import io.github.perihellauncher.R
 import io.github.perihellauncher.ui.theme.LocalLook
 import io.github.perihellauncher.data.LoadedApp
@@ -82,6 +97,8 @@ fun AppDrawer(
     onOpenFolder: (UiItem.Folder) -> Unit,
     modifier: Modifier = Modifier,
     columns: Int = 4,
+    scrollHaptics: Boolean = true,
+    reachable: Boolean = false,
 ) {
     val bars = WindowInsets.systemBars.asPaddingValues()
     val drag = LocalDragController.current
@@ -113,6 +130,8 @@ fun AppDrawer(
                 gridState = gridStateFor(tab.id),
                 bottomInset = if (showTabBar) 0.dp else bars.calculateBottomPadding(),
                 columns = columns,
+                scrollHaptics = scrollHaptics,
+                reachable = reachable,
                 onLaunch = onLaunch,
                 appActions = appActions,
                 folderActions = folderActions,
@@ -150,6 +169,8 @@ private fun TabGrid(
     gridState: LazyGridState,
     bottomInset: Dp,
     columns: Int,
+    scrollHaptics: Boolean,
+    reachable: Boolean,
     onLaunch: (LoadedApp) -> Unit,
     appActions: (LoadedApp) -> List<IconAction>,
     folderActions: (UiItem.Folder) -> List<IconAction>,
@@ -170,7 +191,13 @@ private fun TabGrid(
     val drag = LocalDragController.current
     val hover = drag?.hoverTarget
 
-    Box(Modifier.fillMaxSize()) {
+    // The letter under the thumb on the letter bar, and where it is (in root pixels).
+    var scrub by remember { mutableStateOf<Pair<String, Float>?>(null) }
+    var gridTop by remember { mutableFloatStateOf(0f) }
+
+    BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { gridTop = it.positionInRoot().y }) {
+        // Within thumb reach: the list and the letter bar start halfway down the screen.
+        val reachTop = if (reachable) maxHeight / 2 else 0.dp
         if (sections.isEmpty()) {
             Text(
                 text = stringResource(R.string.tab_empty),
@@ -185,7 +212,7 @@ private fun TabGrid(
             contentPadding = PaddingValues(
                 start = 12.dp + bars.calculateStartPadding(layoutDirection),
                 end = ALPHABET_BAR_WIDTH + bars.calculateEndPadding(layoutDirection),
-                top = 16.dp + bars.calculateTopPadding(),
+                top = 16.dp + bars.calculateTopPadding() + reachTop,
                 bottom = 16.dp + bottomInset,
             ),
             modifier = Modifier.fillMaxSize().testTag("drawer_grid"),
@@ -231,16 +258,38 @@ private fun TabGrid(
                 letters = sections.map { it.letter },
                 gridState = gridState,
                 headerIndex = headerIndex,
+                haptics = scrollHaptics,
+                onScrub = { letter, rootY -> scrub = letter?.let { it to rootY } },
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .padding(
-                        top = 16.dp + bars.calculateTopPadding(),
+                        top = 16.dp + bars.calculateTopPadding() + reachTop,
                         bottom = 16.dp + bottomInset,
                         end = bars.calculateEndPadding(layoutDirection),
                     )
                     .fillMaxHeight()
                     .width(ALPHABET_BAR_WIDTH),
             )
+        }
+        scrub?.let { (letter, rootY) ->
+            val density = LocalDensity.current
+            val half = with(density) { (LETTER_BUBBLE / 2).toPx() }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset { IntOffset(0, (rootY - gridTop - half).roundToInt().coerceAtLeast(0)) }
+                    .padding(end = ALPHABET_BAR_WIDTH + 12.dp + bars.calculateEndPadding(layoutDirection))
+                    .size(LETTER_BUBBLE)
+                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+                    .testTag("letter_bubble"),
+            ) {
+                Text(
+                    text = letter,
+                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
         }
     }
 }
@@ -286,9 +335,14 @@ private fun AlphabetBar(
     gridState: LazyGridState,
     headerIndex: Map<String, Int>,
     modifier: Modifier = Modifier,
+    haptics: Boolean = true,
+    onScrub: (letter: String?, rootY: Float) -> Unit = { _, _ -> },
 ) {
     val scope = rememberCoroutineScope()
+    val view = LocalView.current
     var heightPx by remember { mutableIntStateOf(1) }
+    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var lastLetter by remember { mutableStateOf<String?>(null) }
     // The letter whose section is at the top of the list right now.
     val current by remember(headerIndex) {
         derivedStateOf {
@@ -297,10 +351,24 @@ private fun AlphabetBar(
         }
     }
 
-    fun jumpTo(y: Float) {
+    fun jumpTo(y: Float, sliding: Boolean) {
         val i = (y / heightPx * letters.size).toInt().coerceIn(0, letters.lastIndex)
-        val target = headerIndex[letters[i]] ?: return
+        val letter = letters[i]
+        if (letter != lastLetter) {
+            lastLetter = letter
+            if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        }
+        if (sliding) {
+            val rootY = coordinates?.takeIf { it.isAttached }?.localToRoot(Offset(0f, y.coerceIn(0f, heightPx.toFloat())))?.y
+            if (rootY != null) onScrub(letter, rootY)
+        }
+        val target = headerIndex[letter] ?: return
         scope.launch { gridState.scrollToItem(target) }
+    }
+
+    fun endScrub() {
+        lastLetter = null
+        onScrub(null, 0f)
     }
 
     val description = stringResource(R.string.alphabet_index)
@@ -311,11 +379,19 @@ private fun AlphabetBar(
             .testTag("alphabet_bar")
             .semantics { contentDescription = description }
             .onSizeChanged { heightPx = it.height.coerceAtLeast(1) }
-            .pointerInput(letters) { detectTapGestures { jumpTo(it.y) } }
+            .onGloballyPositioned { coordinates = it }
+            .pointerInput(letters) {
+                detectTapGestures {
+                    jumpTo(it.y, sliding = false)
+                    lastLetter = null
+                }
+            }
             .pointerInput(letters) {
                 detectVerticalDragGestures(
-                    onDragStart = { jumpTo(it.y) },
-                    onVerticalDrag = { change, _ -> jumpTo(change.position.y) },
+                    onDragStart = { jumpTo(it.y, sliding = true) },
+                    onVerticalDrag = { change, _ -> jumpTo(change.position.y, sliding = true) },
+                    onDragEnd = ::endScrub,
+                    onDragCancel = ::endScrub,
                 )
             },
     ) {
@@ -335,6 +411,7 @@ private fun AlphabetBar(
 }
 
 private val ALPHABET_BAR_WIDTH = 28.dp
+private val LETTER_BUBBLE = 64.dp
 private val TAB_BAR_HEIGHT = 52.dp
 /** The tab bar band is a little lighter than the drawer behind it. */
 private const val TAB_BAR_SHARE = 0.9f

@@ -193,6 +193,10 @@
     <string name="lock_service_needed">Turn on the Perihel screen lock in the accessibility settings</string>
     <string name="lock_service_label">Perihel screen lock</string>
     <string name="lock_service_description">Lets Perihel lock the screen when you use the gesture you chose for it. It reads nothing on your screen and does nothing else.</string>
+    <string name="setting_drawer_reachable">Within thumb reach</string>
+    <string name="setting_drawer_reachable_summary">The list starts in the lower half of the screen and moves up as you scroll; the letter bar sits there too</string>
+    <string name="setting_scroll_haptics">Vibrate on every letter</string>
+    <string name="setting_scroll_haptics_summary">A short tick for every new letter while you slide over the letter bar</string>
     <string name="grid_places_label">Places</string>
     <plurals name="grid_columns">
         <item quantity="one">%d column</item>

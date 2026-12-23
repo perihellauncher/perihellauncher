@@ -2,7 +2,7 @@
 
 An open-source Android launcher with a tabbed app drawer and a dock on the side of the screen.
 
-> Status: beta (0.5.3). Usable, but expect changes between versions.
+> Status: beta (0.5.4). Usable, but expect changes between versions.
 
 <p><img src="docs/screenshots/home.png" width="180" alt="Middle screen with the side dock"> <img src="docs/screenshots/drawer.png" width="180" alt="App drawer with tabs"> <img src="docs/screenshots/left.png" width="180" alt="Left page: contacts and most used apps"> <img src="docs/screenshots/search.png" width="180" alt="Search"> <img src="docs/screenshots/desktop.png" width="180" alt="Desktop"> <img src="docs/screenshots/dark.png" width="180" alt="Dark, pure black, own colour"> <img src="docs/screenshots/settings.png" width="180" alt="Appearance settings"></p>
 
@@ -18,6 +18,7 @@ Because the whole project is open, you don't have to take my word for any of thi
 - A vertical dock against the right edge with 4 to 9 places (5 by default). Drag apps onto it from the drawer, a folder or the search results; long-press a dock icon for its menu. The app drawer button can be hidden.
 - An app drawer to the right of the middle screen: an A-Z list with letter headers and an alphabet bar.
 - **Tabs in the drawer:** make your own tabs, plus the built-in "Unsorted" (apps in none of your tabs) and "All apps" tabs. An app can be in several tabs. Swipe or tap the tab bar to switch; the drawer opens on the first tab or the one you used last.
+- **Fast scroll:** slide your thumb over the letter bar: a big letter shows where you are and every new letter gives a short tick (can be switched off). With "Within thumb reach" on, the drawer starts in the lower half of the screen.
 - **Folders in the drawer:** drop an app on another app to make a folder; drag apps in and out.
 - **Rename and hide apps:** the pencil in an app's menu renames it and picks its tabs; hidden apps are left out of the drawer and search.
 - **Desktops:** swipe up on the middle screen for your desktop pages, down to go back. Put apps anywhere on an adjustable grid (4 × 6 by default, up to 8 × 10, optionally on half cells), make folders by dropping one app on another (swipe up on a folder opens its first app), and add pages by holding an icon at the right edge. While dragging from the drawer or search, hold the app on the "Desktop" button to get there.
@@ -48,7 +49,7 @@ Because the whole project is open, you don't have to take my word for any of thi
 | 0.5.1 ✓ | Grid editor as in the [reference](docs/reference/nova-desktop-grid.png): a live preview of the grid with + and − for desktop columns and rows (up to 8 × 10), drawer columns (3–7) and dock places (4–9, 5 by default), plus subgrid positioning on the desktops (place icons on half cells) |
 | 0.5.2 ✓ | Icon gestures: tap opens the app, swiping on the same icon runs an action you choose per icon: one of the app's shortcuts (for example a new WhatsApp chat), another app, or a folder that stays hidden behind the icon (cover folder). Up and down on the desktops, towards the screen in the dock; not in the drawer, where swipes scroll and switch tabs |
 | 0.5.3 ✓ | Screen gestures on the empty background, each with an action you choose: for example double tap to lock the screen (full edition only: it needs an accessibility service, which Play Protect flags for apps outside the Play Store; it keeps fingerprint unlock working), pinch for the settings, swipe down with two fingers to open Quick Settings (one finger keeps opening the notifications; works in both editions, with the same permission the notifications already use). Gestures on the dock: swipe up or down over the dock for brightness or volume, or to jump to the last desktop (an option, because the same swipe also scrolls between dock pages). Lock the layout: a switch that prevents apps, folders and pages from being moved or removed by accident |
-| 0.5.4 | Fast scroll in the A-Z drawer: slide your thumb over the letter bar, a big letter pops up and every new letter gives a subtle vibration (can be switched off). Reachability in the drawer: an option that moves the icons to the lower half of the screen, within thumb reach, like the left page |
+| 0.5.4 ✓ | Fast scroll in the A-Z drawer: slide your thumb over the letter bar, a big letter pops up and every new letter gives a subtle vibration (can be switched off). Reachability in the drawer: an option that moves the icons to the lower half of the screen, within thumb reach, like the left page |
 | 0.5.5 | Extra dock pages, endless scrolling of the dock (after the last dock page comes the first again, switchable on and off), dock on the left. The same endless scrolling as an option for the desktops, where holding an app at the right edge of the last page still makes a new page |
 | 0.5.6 | Automatic tabs, optional AI sorting, backup and restore. Give every drawer tab its own colour |
 | 0.5.7 | Left page: an extra place for apps you pin there yourself, set the height of each part (favourite contacts, most used apps, pinned apps), and reset the most used apps |

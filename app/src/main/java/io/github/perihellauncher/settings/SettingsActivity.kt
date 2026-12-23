@@ -184,6 +184,8 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
     val showUnsorted by viewModel.showUnsorted.collectAsStateWithLifecycle()
     val showAll by viewModel.showAll.collectAsStateWithLifecycle()
     val openOnLast by viewModel.openOnLastTab.collectAsStateWithLifecycle()
+    val scrollHaptics by viewModel.scrollHaptics.collectAsStateWithLifecycle()
+    val drawerReachable by viewModel.drawerReachable.collectAsStateWithLifecycle()
     val grid by viewModel.desktopGrid.collectAsStateWithLifecycle()
     val drawerColumns by viewModel.drawerColumns.collectAsStateWithLifecycle()
     val dockSlots by viewModel.dockSlots.collectAsStateWithLifecycle()
@@ -424,6 +426,22 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
                 summary = stringResource(R.string.settings_show_all_summary),
                 checked = showAll,
                 onChange = viewModel::setShowAll,
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.setting_drawer_reachable),
+                summary = stringResource(R.string.setting_drawer_reachable_summary),
+                checked = drawerReachable,
+                onChange = viewModel::setDrawerReachable,
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.setting_scroll_haptics),
+                summary = stringResource(R.string.setting_scroll_haptics_summary),
+                checked = scrollHaptics,
+                onChange = viewModel::setScrollHaptics,
             )
         }
         item {

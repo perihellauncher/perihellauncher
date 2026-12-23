@@ -176,6 +176,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val drawerColumns: StateFlow<Int> = drawerStore.columns
         .stateIn(viewModelScope, SharingStarted.Eagerly, DrawerGrid.DEFAULT_COLUMNS)
 
+    val scrollHaptics: StateFlow<Boolean> = drawerStore.scrollHaptics
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    val drawerReachable: StateFlow<Boolean> = drawerStore.reachable
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     val openOnLastTab: StateFlow<Boolean> = drawerStore.openOnLastTab
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 

@@ -90,6 +90,16 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setDrawerColumns(value: Int) = launch { store.setColumns(value) }
 
+    val scrollHaptics: StateFlow<Boolean> = store.scrollHaptics
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setScrollHaptics(value: Boolean) = launch { store.setScrollHaptics(value) }
+
+    val drawerReachable: StateFlow<Boolean> = store.reachable
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setDrawerReachable(value: Boolean) = launch { store.setReachable(value) }
+
     val dockSlots: StateFlow<Int> = dockStore.slots
         .stateIn(viewModelScope, SharingStarted.Eagerly, DockPage.DEFAULT_SLOTS)
 

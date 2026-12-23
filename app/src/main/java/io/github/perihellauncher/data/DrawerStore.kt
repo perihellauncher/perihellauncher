@@ -28,6 +28,17 @@ class DrawerStore(context: Context) {
     private val openOnLastKey = booleanPreferencesKey("open_on_last_tab")
     private val lastTabKey = stringPreferencesKey("last_tab")
     private val columnsKey = intPreferencesKey("columns")
+    private val scrollHapticsKey = booleanPreferencesKey("scroll_haptics")
+    private val reachableKey = booleanPreferencesKey("reachable")
+
+    /** A short tick for every new letter while sliding over the letter bar; on by default. */
+    val scrollHaptics: Flow<Boolean> = store.data.map { it[scrollHapticsKey] ?: true }.distinctUntilChanged()
+
+    /** The list starts in the lower half of the screen, within thumb reach; off by default. */
+    val reachable: Flow<Boolean> = store.data.map { it[reachableKey] ?: false }.distinctUntilChanged()
+
+    suspend fun setScrollHaptics(value: Boolean) = store.edit { it[scrollHapticsKey] = value }
+    suspend fun setReachable(value: Boolean) = store.edit { it[reachableKey] = value }
 
     val config: Flow<DrawerConfig> = store.data.map { DrawerConfig.parse(it[configKey]) }.distinctUntilChanged()
 
