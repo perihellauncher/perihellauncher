@@ -75,6 +75,7 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import io.github.perihellauncher.data.ScrubFocus
+import androidx.compose.runtime.rememberUpdatedState
 import io.github.perihellauncher.R
 import io.github.perihellauncher.ui.theme.LocalLook
 import io.github.perihellauncher.data.LoadedApp
@@ -352,6 +353,9 @@ private fun AlphabetBar(
     var heightPx by remember { mutableIntStateOf(1) }
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var lastLetter by remember { mutableStateOf<String?>(null) }
+    // Read when a letter changes, so switching the ticks off works without restarting the gesture handlers.
+    val hapticsOn by rememberUpdatedState(haptics)
+    val currentOnScrub by rememberUpdatedState(onScrub)
     // The letter whose section is at the top of the list right now.
     val current by remember(headerIndex) {
         derivedStateOf {
@@ -365,11 +369,11 @@ private fun AlphabetBar(
         val letter = letters[i]
         if (letter != lastLetter) {
             lastLetter = letter
-            if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            if (hapticsOn) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         }
         if (sliding) {
             val rootY = coordinates?.takeIf { it.isAttached }?.localToRoot(Offset(0f, y.coerceIn(0f, heightPx.toFloat())))?.y
-            if (rootY != null) onScrub(letter, rootY)
+            if (rootY != null) currentOnScrub(letter, rootY)
         }
         val target = headerIndex[letter] ?: return
         scope.launch { gridState.scrollToItem(target) }
@@ -377,7 +381,7 @@ private fun AlphabetBar(
 
     fun endScrub() {
         lastLetter = null
-        onScrub(null, 0f)
+        currentOnScrub(null, 0f)
     }
 
     val description = stringResource(R.string.alphabet_index)
