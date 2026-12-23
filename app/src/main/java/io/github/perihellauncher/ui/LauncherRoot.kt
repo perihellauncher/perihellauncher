@@ -37,6 +37,8 @@ import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -743,8 +745,11 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
             if (showToDock || showToDesktop) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
-                    // Across from the dock, so they never cover it.
-                    modifier = Modifier.align(if (dockLeft) Alignment.CenterEnd else Alignment.CenterStart),
+                    // Across from the dock, so they never cover it; both as wide as the widest,
+                    // and flat against the screen edge.
+                    modifier = Modifier
+                        .align(if (dockLeft) Alignment.CenterEnd else Alignment.CenterStart)
+                        .width(IntrinsicSize.Max),
                 ) {
                     if (showToDock) {
                         EdgeButton(
@@ -913,11 +918,11 @@ private fun EdgeButton(
         shape = if (onRight) RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp) else RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
         color = if (hovered) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
         // Only the visible button counts, so the first drawer column stays free for folders.
-        modifier = modifier.onGloballyPositioned { onBounds(it.boundsInRoot()) },
+        modifier = modifier.fillMaxWidth().onGloballyPositioned { onBounds(it.boundsInRoot()) },
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 20.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 20.dp),
         ) {
             val tint = if (hovered) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
             Image(
