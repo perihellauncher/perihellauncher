@@ -111,11 +111,11 @@ fun AiSortButton(viewModel: SettingsViewModel) {
             title = { Text(stringResource(R.string.ai_confirm_title)) },
             text = {
                 Column {
-                    Text(stringResource(R.string.ai_confirm_text, shown.apps.size, providerName(provider)), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.ai_confirm_text, shown.apps.distinctBy { it.label }.size, providerName(provider)), style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.size(8.dp))
                     LazyColumn(Modifier.heightIn(max = 280.dp)) {
-                        items(shown.apps) { app ->
-                            Text(app.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        items(shown.apps.map { it.label }.distinct()) { label ->
+                            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -146,7 +146,9 @@ fun AiSortButton(viewModel: SettingsViewModel) {
             text = { CircularProgressIndicator() },
             confirmButton = {},
         )
-        is AiStep.Preview -> AlertDialog(
+        is AiStep.Preview -> {
+            val names = remember(shown) { shown.apps.map { it.label }.distinct() }
+            AlertDialog(
             onDismissRequest = { step = null },
             title = { Text(stringResource(R.string.ai_preview_title)) },
             text = {
@@ -154,7 +156,7 @@ fun AiSortButton(viewModel: SettingsViewModel) {
                     items(shown.tabs) { tab ->
                         Text(tab.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
                         Text(
-                            tab.apps.mapNotNull { shown.apps.getOrNull(it)?.label }.joinToString(", "),
+                            tab.apps.mapNotNull { names.getOrNull(it) }.joinToString(", "),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -168,7 +170,8 @@ fun AiSortButton(viewModel: SettingsViewModel) {
                 }, modifier = Modifier.testTag("ai_apply")) { Text(stringResource(R.string.ai_apply)) }
             },
             dismissButton = { TextButton(onClick = { step = null }) { Text(stringResource(R.string.cancel)) } },
-        )
+            )
+        }
         is AiStep.Failed -> AlertDialog(
             onDismissRequest = { step = null },
             title = { Text(stringResource(R.string.ai_failed_title)) },

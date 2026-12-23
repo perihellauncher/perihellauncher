@@ -222,14 +222,19 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
      * holds the reason, which is also written to the log (tag "Perihel").
      */
     suspend fun aiSort(settings: AiSettings, apps: List<LoadedApp>, language: String): Result<List<SuggestedTab>> =
-        runCatching { AiSorter.sort(settings, apps.map { it.label }, language) }
+        runCatching { AiSorter.sort(settings, apps.map { it.label }.distinct(), language) }
             .onFailure { Log.w("Perihel", "AI sorting failed", it) }
 
-    /** Adds the proposed tabs, each with its apps. */
+    /**
+     * Adds the proposed tabs. The AI saw every name once, so an app that is both personal and
+     * in the work profile goes into the tab with both copies.
+     */
     fun applyAiTabs(tabs: List<SuggestedTab>, apps: List<LoadedApp>) = update { cfg ->
+        val names = apps.map { it.label }.distinct()
         tabs.fold(cfg) { acc, tab ->
             val id = UUID.randomUUID().toString()
-            acc.withTabAdded(id, tab.name).withTabApps(id, tab.apps.mapNotNull { apps.getOrNull(it)?.key }.toSet())
+            val chosen = tab.apps.mapNotNull { names.getOrNull(it) }.toSet()
+            acc.withTabAdded(id, tab.name).withTabApps(id, apps.filter { it.label in chosen }.map { it.key }.toSet())
         }
     }
 

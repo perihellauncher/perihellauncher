@@ -35,6 +35,8 @@ object AiSorter {
             for their home screen: 3 to 8 tabs of apps that belong together, each with a
             short name of one or two words in this language: $language. Put every app in
             the one tab that fits it best; leave out an app only if no tab fits at all.
+            Avoid tabs with a single app: put such an app in the closest tab. Only call a
+            tab Games if its apps really are games.
             Answer with JSON only, in this form: {"tabs": [{"name": "Games", "apps": [0, 4]}]}
 
             $list
