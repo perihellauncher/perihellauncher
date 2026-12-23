@@ -54,7 +54,19 @@ De app-namen verlaten dan je thuisnetwerk niet.
 
 - **Bionic:** zet de **Local API server** aan en gebruik de basis-URL in het OpenAI-formaat, die eindigt op `/v1`.
 
-Elk ander programma met een server in het OpenAI-formaat werkt op dezelfde manier. Laat de sleutel leeg (tenzij de server er een vraagt) en typ de modelnaam precies zoals het programma hem toont. **Welk model:** een "instruct"-model dat niet eerst lang nadenkt is veruit het snelst, bijvoorbeeld `qwen2.5-14b-instruct` antwoordt binnen een minuut. Vermijd codemodellen zoals `qwen2.5-coder`: die zijn snel maar maken bijna één tab per app. Gemma 4 sorteert het best, maar trager omdat het eerst nadenkt. Modellen die eerst nadenken (redeneermodellen) kunnen op een thuiscomputer minuten nodig hebben.
+Elk ander programma met een server in het OpenAI-formaat werkt op dezelfde manier. Laat de sleutel leeg (tenzij de server er een vraagt) en typ de modelnaam precies zoals het programma hem toont. **Welk model:** gemeten op een thuiscomputer met een RTX 3080 Ti (12 GB) via Bionic, december 2026, bij het sorteren van zo'n 20 tot 40 apps:
+
+| Model | Tijd | Resultaat |
+|---|---|---|
+| `deepseek-r1-distill-qwen-14b` | ongeveer 1¾ min | Beste: 6 duidelijke tabs, geen enkele met één app |
+| `gemma-4-12b-qat` | ongeveer 3 min | Goed: 5 logische tabs |
+| `qwen2.5-coder-14b-instruct` | ongeveer 6 s | Bruikbaar: 5 tabs, enkele apps blijven over |
+| `mimo-v2.6-distill-qwen-9b` | ongeveer 1¾ min | Matig: sommige apps in de verkeerde tab |
+| `llama-3.3-8b-instruct` | — | Afgeraden: schrijft door tot zijn limiet, geen bruikbaar antwoord |
+
+Modellen die eerst nadenken (DeepSeek R1, Gemma 4) delen het best in, maar besteden meer dan 90% van de tijd aan nadenken. Om elk model sneller te maken: zet in de server de context op 8k en 1 parallelle slot, zodat het hele model in het geheugen van de grafische kaart past. Kan je in de server het nadenken uitzetten, dan scheelt dat het grootste deel van de wachttijd.
+
+Nog niet getest, maar het proberen waard: `qwen2.5-14b-instruct`, `qwen3-14b` of `qwen3-8b` met nadenken uit, `phi-4`, `mistral-nemo-instruct-2407`.
 
 Telefoon en computer moeten op hetzelfde netwerk zitten, en de firewall van de computer moet de poort doorlaten. Buitenshuis werkt een privénetwerk zoals Tailscale ook: gebruik dan het Tailscale-adres van de computer.
 

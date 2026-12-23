@@ -54,7 +54,19 @@ The app names then never leave your home network.
 
 - **Bionic:** turn on the **Local API server** and use its base URL in the OpenAI format, the one that ends in `/v1`.
 
-Any other program with a server in the OpenAI format works the same way. Leave the key empty (unless the server asks for one) and type the model name exactly as the program shows it. **Which model:** an "instruct" model without long thinking is by far the fastest; for example `qwen2.5-14b-instruct` answers within a minute. Avoid coding models such as `qwen2.5-coder`: they are fast but make almost one tab per app. Gemma 4 sorts best, but slower because it thinks first. Models that think first (reasoning models) can take minutes on a home computer.
+Any other program with a server in the OpenAI format works the same way. Leave the key empty (unless the server asks for one) and type the model name exactly as the program shows it. **Which model:** measured on a home computer with an RTX 3080 Ti (12 GB) through Bionic, December 2026, sorting about 20 to 40 apps:
+
+| Model | Time | Result |
+|---|---|---|
+| `deepseek-r1-distill-qwen-14b` | about 1¾ min | Best: 6 clear tabs, none with a single app |
+| `gemma-4-12b-qat` | about 3 min | Good: 5 sensible tabs |
+| `qwen2.5-coder-14b-instruct` | about 6 s | Usable: 5 tabs, a few apps left over |
+| `mimo-v2.6-distill-qwen-9b` | about 1¾ min | Fair: some apps in the wrong tab |
+| `llama-3.3-8b-instruct` | — | Not recommended: keeps writing until its limit, no usable answer |
+
+Models that think first (DeepSeek R1, Gemma 4) sort best but spend over 90% of the time thinking. To make any model faster, set the context to 8k and 1 parallel slot in the server, so the whole model fits in the graphics card's memory; if the server lets you turn thinking off, that saves most of the wait.
+
+Not tested yet, but worth a try: `qwen2.5-14b-instruct`, `qwen3-14b` or `qwen3-8b` with thinking off, `phi-4`, `mistral-nemo-instruct-2407`.
 
 Phone and computer must be on the same network, and the computer's firewall must allow the port. Away from home, a private network such as Tailscale works too: then use the computer's Tailscale address.
 
