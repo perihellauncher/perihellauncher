@@ -72,6 +72,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
 import android.view.HapticFeedbackConstants
 import kotlin.math.roundToInt
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import io.github.perihellauncher.data.ScrubFocus
 import io.github.perihellauncher.R
 import io.github.perihellauncher.ui.theme.LocalLook
 import io.github.perihellauncher.data.LoadedApp
@@ -99,6 +102,7 @@ fun AppDrawer(
     columns: Int = 4,
     scrollHaptics: Boolean = true,
     reachable: Boolean = false,
+    scrubFocus: ScrubFocus = ScrubFocus.DIM,
 ) {
     val bars = WindowInsets.systemBars.asPaddingValues()
     val drag = LocalDragController.current
@@ -132,6 +136,7 @@ fun AppDrawer(
                 columns = columns,
                 scrollHaptics = scrollHaptics,
                 reachable = reachable,
+                scrubFocus = scrubFocus,
                 onLaunch = onLaunch,
                 appActions = appActions,
                 folderActions = folderActions,
@@ -171,6 +176,7 @@ private fun TabGrid(
     columns: Int,
     scrollHaptics: Boolean,
     reachable: Boolean,
+    scrubFocus: ScrubFocus,
     onLaunch: (LoadedApp) -> Unit,
     appActions: (LoadedApp) -> List<IconAction>,
     folderActions: (UiItem.Folder) -> List<IconAction>,
@@ -218,11 +224,14 @@ private fun TabGrid(
             modifier = Modifier.fillMaxSize().testTag("drawer_grid"),
         ) {
             sections.forEach { section ->
+                // While sliding over the letter bar, the other letters step back.
+                val faded = scrubFocus != ScrubFocus.OFF && scrub != null && scrub?.first != section.letter
+                val focus = Modifier.scrubFaded(faded, blur = scrubFocus == ScrubFocus.DIM_BLUR)
                 item(key = "header_${section.letter}", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
                     Text(
                         text = section.letter,
                         style = OnWallpaper.style(MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)),
-                        modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 4.dp),
+                        modifier = focus.padding(start = 12.dp, top = 12.dp, bottom = 4.dp),
                     )
                 }
                 items(section.items, key = { it.id }, contentType = { if (it is UiItem.Folder) "folder" else "app" }) { item ->
@@ -235,7 +244,7 @@ private fun TabGrid(
                             showLabel = true,
                             dragSource = DragSource.DRAWER,
                             highlighted = highlighted,
-                            modifier = Modifier
+                            modifier = focus
                                 .drawerDropTarget(tab.id, item.id, app = item.app.key)
                                 .testTag("app_tile"),
                         )
@@ -244,7 +253,7 @@ private fun TabGrid(
                             onClick = { onOpenFolder(item) },
                             actions = { folderActions(item) },
                             highlighted = highlighted,
-                            modifier = Modifier
+                            modifier = focus
                                 .drawerDropTarget(tab.id, item.id, folderId = item.folder.id)
                                 .testTag("folder_tile"),
                         )
@@ -410,6 +419,15 @@ private fun AlphabetBar(
     }
 }
 
+/** Apps under other letters while scrubbing: darker, and blurred when asked. */
+private fun Modifier.scrubFaded(faded: Boolean, blur: Boolean): Modifier = when {
+    !faded -> this
+    blur -> this.alpha(SCRUB_FADED_ALPHA).blur(SCRUB_BLUR)
+    else -> this.alpha(SCRUB_FADED_ALPHA)
+}
+
+private const val SCRUB_FADED_ALPHA = 0.3f
+private val SCRUB_BLUR = 4.dp
 private val ALPHABET_BAR_WIDTH = 28.dp
 private val LETTER_BUBBLE = 64.dp
 private val TAB_BAR_HEIGHT = 52.dp

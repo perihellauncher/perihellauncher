@@ -197,6 +197,10 @@
     <string name="setting_drawer_reachable_summary">The list starts in the lower half of the screen and moves up as you scroll; the letter bar sits there too</string>
     <string name="setting_scroll_haptics">Vibrate on every letter</string>
     <string name="setting_scroll_haptics_summary">A short tick for every new letter while you slide over the letter bar</string>
+    <string name="setting_scrub_focus">Other letters while sliding over the letter bar</string>
+    <string name="scrub_focus_dim">Darker</string>
+    <string name="scrub_focus_dim_blur">Darker and blurred</string>
+    <string name="scrub_focus_off">Unchanged</string>
     <string name="grid_places_label">Places</string>
     <plurals name="grid_columns">
         <item quantity="one">%d column</item>

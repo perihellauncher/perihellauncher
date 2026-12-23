@@ -197,6 +197,10 @@
     <string name="setting_drawer_reachable_summary">De lijst begint in de onderste helft van het scherm en schuift mee omhoog als je scrolt; de letterbalk staat daar ook</string>
     <string name="setting_scroll_haptics">Trillen bij elke letter</string>
     <string name="setting_scroll_haptics_summary">Een korte tik bij elke nieuwe letter als je over de letterbalk schuift</string>
+    <string name="setting_scrub_focus">Andere letters tijdens het schuiven over de letterbalk</string>
+    <string name="scrub_focus_dim">Donkerder</string>
+    <string name="scrub_focus_dim_blur">Donkerder en wazig</string>
+    <string name="scrub_focus_off">Ongewijzigd</string>
     <string name="grid_places_label">Plaatsen</string>
     <plurals name="grid_columns">
         <item quantity="one">%d kolom</item>

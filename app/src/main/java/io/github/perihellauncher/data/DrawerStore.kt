@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
+/** While sliding over the letter bar: apps under other letters stay, turn darker, or turn darker and blurred. */
+enum class ScrubFocus { OFF, DIM, DIM_BLUR }
+
 private val Context.drawerDataStore by preferencesDataStore(name = "drawer")
 
 /**
@@ -30,6 +33,14 @@ class DrawerStore(context: Context) {
     private val columnsKey = intPreferencesKey("columns")
     private val scrollHapticsKey = booleanPreferencesKey("scroll_haptics")
     private val reachableKey = booleanPreferencesKey("reachable")
+    private val scrubFocusKey = stringPreferencesKey("scrub_focus")
+
+    /** What happens to apps under other letters while sliding over the letter bar; darker by default. */
+    val scrubFocus: Flow<ScrubFocus> = store.data
+        .map { prefs -> ScrubFocus.entries.firstOrNull { it.name == prefs[scrubFocusKey] } ?: ScrubFocus.DIM }
+        .distinctUntilChanged()
+
+    suspend fun setScrubFocus(value: ScrubFocus) = store.edit { it[scrubFocusKey] = value.name }
 
     /** A short tick for every new letter while sliding over the letter bar; on by default. */
     val scrollHaptics: Flow<Boolean> = store.data.map { it[scrollHapticsKey] ?: true }.distinctUntilChanged()

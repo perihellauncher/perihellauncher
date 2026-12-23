@@ -111,6 +111,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     val drawerColumns by viewModel.drawerColumns.collectAsStateWithLifecycle()
     val scrollHaptics by viewModel.scrollHaptics.collectAsStateWithLifecycle()
     val drawerReachable by viewModel.drawerReachable.collectAsStateWithLifecycle()
+    val scrubFocus by viewModel.scrubFocus.collectAsStateWithLifecycle()
     val dock by viewModel.dock.collectAsStateWithLifecycle()
     val showDrawerButton by viewModel.drawerButton.collectAsStateWithLifecycle()
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
@@ -575,6 +576,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                         columns = drawerColumns,
                         scrollHaptics = scrollHaptics,
                         reachable = drawerReachable,
+                        scrubFocus = scrubFocus,
                     )
                 }
             }

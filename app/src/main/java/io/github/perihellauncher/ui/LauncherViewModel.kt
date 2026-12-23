@@ -37,6 +37,7 @@ import io.github.perihellauncher.data.DefaultDock
 import io.github.perihellauncher.data.DesktopStore
 import io.github.perihellauncher.data.DockStore
 import io.github.perihellauncher.data.DrawerStore
+import io.github.perihellauncher.data.ScrubFocus
 import io.github.perihellauncher.data.GestureStore
 import io.github.perihellauncher.data.LoadedApp
 import kotlinx.coroutines.Dispatchers
@@ -181,6 +182,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     val drawerReachable: StateFlow<Boolean> = drawerStore.reachable
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val scrubFocus: StateFlow<ScrubFocus> = drawerStore.scrubFocus
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ScrubFocus.DIM)
 
     val openOnLastTab: StateFlow<Boolean> = drawerStore.openOnLastTab
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
