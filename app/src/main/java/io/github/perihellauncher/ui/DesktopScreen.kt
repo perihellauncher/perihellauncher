@@ -3,6 +3,7 @@ package io.github.perihellauncher.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +62,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.R
 import io.github.perihellauncher.core.Cell
+import io.github.perihellauncher.core.ScreenGesture
 import io.github.perihellauncher.core.Swipe
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.ui.theme.OnWallpaper
@@ -88,6 +90,7 @@ fun DesktopScreen(
     onClose: () -> Unit,
     emptySpotActions: (page: Int) -> List<IconAction>,
     modifier: Modifier = Modifier,
+    screenGestures: Map<ScreenGesture, () -> Unit> = emptyMap(),
 ) {
     val drag = LocalDragController.current
     val dragging = drag?.isDragging == true
@@ -151,7 +154,8 @@ fun DesktopScreen(
                     onVerticalDrag = { _, dy -> total += dy },
                     onDragEnd = { if (total > swipeThresholdPx) onClose() },
                 )
-            },
+            }
+            .twoFingerGestures(screenGestures),
     ) {
         HorizontalPager(
             state = pagerState,
@@ -173,6 +177,7 @@ fun DesktopScreen(
                 folderActions = folderActions,
                 onOpenFolder = onOpenFolder,
                 emptySpotActions = { emptySpotActions(page) },
+                onDoubleTap = screenGestures[ScreenGesture.DOUBLE_TAP],
             )
         }
         Box(
@@ -204,7 +209,9 @@ private fun DesktopPageGrid(
     folderActions: (UiDesktopItem.Folder) -> List<IconAction>,
     onOpenFolder: (UiDesktopItem.Folder) -> Unit,
     emptySpotActions: () -> List<IconAction>,
+    onDoubleTap: (() -> Unit)? = null,
 ) {
+    val currentDoubleTap by rememberUpdatedState(onDoubleTap)
     val drag = LocalDragController.current
     val haptics = LocalHapticFeedback.current
     val currentItems by rememberUpdatedState(items)
@@ -228,8 +235,10 @@ private fun DesktopPageGrid(
                 .fillMaxSize()
                 .testTag("desktop_grid")
                 // Long press on an empty spot: page options.
-                .pointerInput(columns, rows, subgrid) {
+                .pointerInput(columns, rows, subgrid, onDoubleTap != null) {
                     detectTapGestures(
+                        // Taps on icons are taken by the icons, so this only sees empty spots.
+                        onDoubleTap = if (onDoubleTap != null) { _ -> currentDoubleTap?.invoke() } else null,
                         onLongPress = { at ->
                             val x = at.x / (size.width.toFloat() / columns)
                             val y = at.y / (size.height.toFloat() / rows)
@@ -318,6 +327,7 @@ private fun Modifier.cellWidth(width: Dp): Modifier = this.width(width).padding(
  * A folder on the desktop. Tap opens it, swipe up opens its first app (or what is set), long press
  * shows its menu, and moving after the long press drags it.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun DesktopFolderTile(
     folder: UiDesktopItem.Folder,
@@ -331,6 +341,7 @@ private fun DesktopFolderTile(
     var menuOpen by remember { mutableStateOf(false) }
     val drag = LocalDragController.current
     val first = folder.apps.firstOrNull() ?: return
+    val locked = LocalLayoutLocked.current
     val swipes = swipesFor(folder.id, null, folder.apps)
     val showDot = LocalIconSwipes.current?.showDots == true &&
         swipes.keys.any { it != Swipe.UP } // Swiping up to the first app is the default, so it gets no dot.
@@ -343,13 +354,21 @@ private fun DesktopFolderTile(
                 .alpha(if (beingDragged) 0.3f else 1f)
                 .semantics { contentDescription = folder.name }
                 .iconSwipes(swipes)
-                .clickable(onClick = onClick)
-                .appDrag(
-                    app = first,
-                    source = DragSource.DESKTOP,
-                    onLongPress = { menuOpen = true },
-                    onDragStarted = { menuOpen = false },
-                    itemId = folder.id,
+                .then(
+                    if (locked) {
+                        // A locked layout: the folder stays put, a long press only opens its menu.
+                        Modifier.combinedClickable(onClick = onClick, onLongClick = { menuOpen = true })
+                    } else {
+                        Modifier
+                            .clickable(onClick = onClick)
+                            .appDrag(
+                                app = first,
+                                source = DragSource.DESKTOP,
+                                onLongPress = { menuOpen = true },
+                                onDragStarted = { menuOpen = false },
+                                itemId = folder.id,
+                            )
+                    },
                 )
                 .padding(vertical = 6.dp),
         ) {

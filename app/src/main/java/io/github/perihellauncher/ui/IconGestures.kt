@@ -69,6 +69,9 @@ class IconSwipes(
 
 val LocalIconSwipes = compositionLocalOf<IconSwipes?> { null }
 
+/** True while the layout is locked: desktop and dock icons can then not be dragged. */
+val LocalLayoutLocked = compositionLocalOf { false }
+
 /** The swipes of one icon, or none when the icon has no place that keeps swipes. */
 @Composable
 fun swipesFor(target: String?, app: LoadedApp?, folderApps: List<LoadedApp>? = null): Map<Swipe, () -> Unit> {
@@ -285,7 +288,7 @@ fun GestureDialog(
 
 /** A list of apps to pick one or more from, with a filter on top. Picked apps keep the order they were picked in. */
 @Composable
-private fun AppPickerDialog(
+internal fun AppPickerDialog(
     title: String,
     apps: List<LoadedApp>,
     initial: Set<AppKey>,

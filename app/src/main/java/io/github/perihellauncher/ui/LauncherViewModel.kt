@@ -18,7 +18,9 @@ import io.github.perihellauncher.core.DrawerItem
 import io.github.perihellauncher.core.DrawerTab
 import io.github.perihellauncher.core.DrawerTabs
 import io.github.perihellauncher.core.GestureAction
+import io.github.perihellauncher.core.DockSwipe
 import io.github.perihellauncher.core.IconGestures
+import io.github.perihellauncher.core.ScreenGestures
 import io.github.perihellauncher.core.Swipe
 import io.github.perihellauncher.core.TabKind
 import io.github.perihellauncher.data.LeftLayout
@@ -269,6 +271,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun appFor(key: AppKey): LoadedApp? = appsByKey.value[key]
 
+    val screenGestures: StateFlow<ScreenGestures> = gestureStore.screen
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ScreenGestures())
+
+    val dockSwipe: StateFlow<DockSwipe> = gestureStore.dockSwipe
+        .stateIn(viewModelScope, SharingStarted.Eagerly, DockSwipe.OFF)
+
+    val layoutLocked: StateFlow<Boolean> = gestureStore.layoutLocked
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setLayoutLocked(locked: Boolean) {
+        viewModelScope.launch { gestureStore.setLayoutLocked(locked) }
+    }
+
     fun setGesture(target: String, swipe: Swipe, action: GestureAction?) {
         viewModelScope.launch { gestureStore.update { it.with(target, swipe, action) } }
     }
@@ -302,6 +317,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val targets = layout.pages.flatMap { page -> page.items.map { it.id } }.toSet() +
                     dock.apps.map { IconGestures.dockTarget(it) }
                 gestureStore.update { it.keepOnly(targets, byKey.keys) }
+                gestureStore.updateScreen { it.keepOnly(byKey.keys) }
             }
     }
 

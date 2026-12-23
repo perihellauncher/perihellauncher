@@ -84,6 +84,8 @@ import io.github.perihellauncher.BuildConfig
 import io.github.perihellauncher.R
 import io.github.perihellauncher.core.AppSearch
 import io.github.perihellauncher.core.DesktopLayout
+import io.github.perihellauncher.core.DockSwipe
+import io.github.perihellauncher.core.ScreenGesture
 import io.github.perihellauncher.core.DrawerTab
 import io.github.perihellauncher.data.BadgeCorner
 import io.github.perihellauncher.data.BadgeStyle
@@ -186,6 +188,12 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
     val drawerColumns by viewModel.drawerColumns.collectAsStateWithLifecycle()
     val dockSlots by viewModel.dockSlots.collectAsStateWithLifecycle()
     val gestureDots by viewModel.gestureDots.collectAsStateWithLifecycle()
+    val screenGestures by viewModel.screenGestures.collectAsStateWithLifecycle()
+    val dockSwipe by viewModel.dockSwipe.collectAsStateWithLifecycle()
+    val layoutLocked by viewModel.layoutLocked.collectAsStateWithLifecycle()
+    val allApps by viewModel.apps.collectAsStateWithLifecycle()
+    var editingScreenGesture by remember { mutableStateOf<ScreenGesture?>(null) }
+    var editingDockSwipe by remember { mutableStateOf(false) }
     var editingGrid by remember { mutableStateOf<GridKind?>(null) }
     val sources by viewModel.searchSources.collectAsStateWithLifecycle()
     val theme by viewModel.theme.collectAsStateWithLifecycle()
@@ -236,6 +244,28 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
             rowsLabel = stringResource(R.string.grid_places_label),
         )
         null -> Unit
+    }
+    editingScreenGesture?.let { gesture ->
+        ScreenActionDialog(
+            gesture = gesture,
+            current = screenGestures.action(gesture),
+            apps = allApps,
+            onPick = { viewModel.setScreenGesture(gesture, it) },
+            onDismiss = { editingScreenGesture = null },
+        )
+    }
+    if (editingDockSwipe) {
+        DockSwipeDialog(
+            current = dockSwipe,
+            onPick = { value ->
+                viewModel.setDockSwipe(value)
+                // Brightness needs "Modify system settings"; asked for only now that it is chosen.
+                if (value == DockSwipe.BRIGHTNESS && !SystemActions.canChangeBrightness(context)) {
+                    SystemActions.openWriteSettings(context)
+                }
+            },
+            onDismiss = { editingDockSwipe = false },
+        )
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 16.dp)) {
         item {
@@ -335,6 +365,35 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
                 summary = stringResource(R.string.setting_gesture_dots_summary),
                 checked = gestureDots,
                 onChange = viewModel::setGestureDots,
+            )
+        }
+        item { SectionHeader(stringResource(R.string.settings_gestures)) }
+        ScreenGesture.entries.forEach { gesture ->
+            item {
+                SettingRow(
+                    title = screenGestureLabel(gesture),
+                    summary = screenActionLabel(screenGestures.action(gesture)) { key -> allApps.firstOrNull { it.key == key } },
+                    onClick = { editingScreenGesture = gesture },
+                    chevron = true,
+                    modifier = Modifier.testTag("setting_screen_${gesture.name.lowercase()}"),
+                )
+            }
+        }
+        item {
+            SettingRow(
+                title = stringResource(R.string.setting_dock_swipe),
+                summary = dockSwipeLabel(dockSwipe),
+                onClick = { editingDockSwipe = true },
+                chevron = true,
+                modifier = Modifier.testTag("setting_dock_swipe"),
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.setting_layout_locked),
+                summary = stringResource(R.string.setting_layout_locked_summary),
+                checked = layoutLocked,
+                onChange = viewModel::setLayoutLocked,
             )
         }
         item { SectionHeader(stringResource(R.string.settings_drawer)) }

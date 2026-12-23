@@ -16,7 +16,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import io.github.perihellauncher.core.DesktopLayout
+import io.github.perihellauncher.BuildConfig
+import io.github.perihellauncher.core.DockSwipe
 import io.github.perihellauncher.core.GestureAction
+import io.github.perihellauncher.core.ScreenAction
 import io.github.perihellauncher.core.IconGestures
 import io.github.perihellauncher.core.Swipe
 import io.github.perihellauncher.data.Shortcuts
@@ -121,6 +124,11 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     val gestures by viewModel.gestures.collectAsStateWithLifecycle()
     val gestureDots by viewModel.gestureDots.collectAsStateWithLifecycle()
     val allApps by viewModel.allApps.collectAsStateWithLifecycle()
+    val screenGestures by viewModel.screenGestures.collectAsStateWithLifecycle()
+    val dockSwipe by viewModel.dockSwipe.collectAsStateWithLifecycle()
+    val layoutLocked by viewModel.layoutLocked.collectAsStateWithLifecycle()
+    val lockedNow by rememberUpdatedState(layoutLocked)
+    val layoutLockedText = stringResource(R.string.layout_locked_notice)
     val badges = remember(badgeOptions, badgeCounts) { BadgeState(badgeOptions, badgeCounts) }
 
     // Permissions can change in the system settings while Perihel is in the background.
@@ -187,8 +195,11 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                 val overDock = !desktopOpen && d.isOverDock(hoverMarginPx)
                 val cell = if (desktopOpen) d.desktopCell() else null
                 val grid = d.desktopGrid
+                val changesLayout = (pager.currentPage == Page.CENTER && overDock) || d.isOverRemove() ||
+                    (desktopOpen && cell != null && grid != null)
                 when {
                     app == null -> Unit
+                    lockedNow && changesLayout -> Toast.makeText(context, layoutLockedText, Toast.LENGTH_SHORT).show()
                     pager.currentPage == Page.CENTER && overDock && movedItem !is UiDesktopItem.Folder -> {
                         val index = d.dockIndex(currentDock.map { it.key })
                         if (!viewModel.dropOnDock(app, index)) {
@@ -395,7 +406,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                 editingGestures = GestureEdit(IconGestures.dockTarget(app.key), app.label, app, listOf(Swipe.SIDE))
             },
             IconAction(removeFromDock, R.drawable.ic_close) { viewModel.removeFromDock(app) },
-        )
+        ).filter { !layoutLocked || it.label != removeFromDock }
     }
     val folderActions: (UiItem.Folder) -> List<IconAction> = { folder ->
         listOf(
@@ -417,7 +428,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                 editingGestures = GestureEdit(item.id, item.app.label, item.app, listOf(Swipe.UP, Swipe.DOWN))
             },
             IconAction(removeFromDesktop, R.drawable.ic_close) { viewModel.removeFromDesktop(item.id) },
-        )
+        ).filter { !layoutLocked || it.label != removeFromDesktop }
     }
     val desktopFolderActions: (UiDesktopItem.Folder) -> List<IconAction> = { folder ->
         listOf(
@@ -426,10 +437,20 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                 editingGestures = GestureEdit(folder.id, folder.name, null, listOf(Swipe.UP, Swipe.DOWN))
             },
             IconAction(removeFolder, R.drawable.ic_close) { viewModel.dissolveDesktopFolder(folder.id) },
-        )
+        ).filter { !layoutLocked || it.label != removeFolder }
     }
+    val lockLayout = stringResource(R.string.lock_layout)
+    val unlockLayout = stringResource(R.string.unlock_layout)
     val emptySpotActions: (Int) -> List<IconAction> = { page ->
-        listOf(
+        val lockToggle = if (layoutLocked) {
+            IconAction(unlockLayout, R.drawable.ic_lock_open) { viewModel.setLayoutLocked(false) }
+        } else {
+            IconAction(lockLayout, R.drawable.ic_lock) { viewModel.setLayoutLocked(true) }
+        }
+        if (layoutLocked) listOf(
+            lockToggle,
+            IconAction(settings, R.drawable.ic_settings) { context.startActivity(SettingsActivity.intent(context)) },
+        ) else listOf(
             IconAction(addPage, R.drawable.ic_add) {
                 showNewPage = true
                 viewModel.addDesktopPage()
@@ -438,14 +459,69 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                 if (currentDesktop.pages.getOrNull(page).isNullOrEmpty()) viewModel.removeDesktopPage(page) else confirmRemovePage = page
             },
             IconAction(gridLabel, R.drawable.ic_apps) { editingDesktopGrid = true },
+            lockToggle,
             IconAction(settings, R.drawable.ic_settings) { context.startActivity(SettingsActivity.intent(context)) },
         )
+    }
+
+    fun runScreenAction(action: ScreenAction) {
+        when (action) {
+            ScreenAction.Nothing -> Unit
+            ScreenAction.Notifications -> SystemActions.expandNotifications(context)
+            ScreenAction.QuickSettings -> SystemActions.expandQuickSettings(context)
+            ScreenAction.Search -> {
+                if (desktopVisible) closeDesktop()
+                scope.launch { pager.animateScrollToPage(Page.CENTER) }
+                searchOpen = true
+            }
+            ScreenAction.Drawer -> {
+                if (desktopVisible) closeDesktop()
+                scope.launch { pager.animateScrollToPage(Page.DRAWER) }
+            }
+            ScreenAction.Settings -> context.startActivity(SettingsActivity.intent(context))
+            ScreenAction.LockScreen -> SystemActions.lockScreen(context)
+            is ScreenAction.OpenApp -> viewModel.appFor(action.key)?.let(::launch)
+        }
+    }
+    val screenHandlers: Map<io.github.perihellauncher.core.ScreenGesture, () -> Unit> =
+        screenGestures.active(lockAllowed = BuildConfig.FULL_EDITION).mapValues { (_, action) -> { runScreenAction(action) } }
+
+    var brightnessShown by remember { mutableStateOf<Int?>(null) }
+    var lastPermissionPrompt by remember { mutableStateOf(0L) }
+    val brightnessNeeded = stringResource(R.string.brightness_permission_needed)
+    val dockStep: ((Boolean) -> Unit)? = when (dockSwipe) {
+        DockSwipe.OFF -> null
+        DockSwipe.VOLUME -> { up -> SystemActions.stepVolume(context, up) }
+        DockSwipe.BRIGHTNESS -> { up ->
+            val level = SystemActions.stepBrightness(context, if (up) 1 else -1)
+            if (level != null) {
+                brightnessShown = level
+            } else if (System.currentTimeMillis() - lastPermissionPrompt > PERMISSION_PROMPT_GAP_MS) {
+                // One prompt per swipe, not one per step.
+                lastPermissionPrompt = System.currentTimeMillis()
+                Toast.makeText(context, brightnessNeeded, Toast.LENGTH_LONG).show()
+                SystemActions.openWriteSettings(context)
+            }
+        }
+        DockSwipe.LAST_DESKTOP -> { _ ->
+            if (!desktopVisible) {
+                scope.launch { desktopPager.scrollToPage((currentDesktop.pages.size - 1).coerceAtLeast(0)) }
+                openDesktop()
+            }
+        }
+    }
+    LaunchedEffect(brightnessShown) {
+        if (brightnessShown != null) {
+            delay(BRIGHTNESS_LABEL_MS)
+            brightnessShown = null
+        }
     }
 
     CompositionLocalProvider(
         LocalDragController provides drag,
         LocalBadges provides badges,
         LocalIconSwipes provides iconSwipes,
+        LocalLayoutLocked provides layoutLocked,
     ) {
         Box(Modifier.fillMaxSize().onSizeChanged { rootSize = it }) {
             HorizontalPager(
@@ -484,6 +560,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                         showDrawerButton = showDrawerButton,
                         onSetDrawerButton = viewModel::setDrawerButton,
                         onSetDark = viewModel::setDark,
+                        screenGestures = screenHandlers,
                     )
                     Page.DRAWER -> AppDrawer(
                         tabs = tabs,
@@ -509,6 +586,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                     onOpenFolder = { desktopFolderId = it.id },
                     onClose = ::closeDesktop,
                     emptySpotActions = emptySpotActions,
+                    screenGestures = screenHandlers,
                     modifier = Modifier.offset {
                         IntOffset(0, ((1f - desktopProgress.value) * rootSize.height).roundToInt())
                     },
@@ -526,6 +604,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                     scope.launch { pager.animateScrollToPage(Page.DRAWER) }
                 },
                 onRemoveDrawerButton = { viewModel.setDrawerButton(false) },
+                onSwipeStep = dockStep,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .offset {
@@ -601,8 +680,8 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
             }
 
             val fromDrawer = drag.source == DragSource.DRAWER || drag.source == DragSource.FOLDER
-            val showToDock = drag.isDragging && fromDrawer && pager.currentPage == Page.DRAWER
-            val showToDesktop = drag.isDragging &&
+            val showToDock = drag.isDragging && fromDrawer && pager.currentPage == Page.DRAWER && !layoutLocked
+            val showToDesktop = drag.isDragging && !layoutLocked &&
                 (fromDrawer || drag.source == DragSource.SEARCH || drag.source == DragSource.DOCK) && !desktopVisible
             if (showToDock || showToDesktop) {
                 Column(
@@ -654,6 +733,20 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                         danger = true,
                         onBounds = { drag.removeBounds = it },
                         modifier = Modifier.testTag("remove_target"),
+                    )
+                }
+            }
+            brightnessShown?.let { level ->
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    modifier = Modifier.align(Alignment.Center).testTag("brightness_level"),
+                ) {
+                    Text(
+                        text = stringResource(R.string.brightness_level, level),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                     )
                 }
             }
@@ -836,3 +929,6 @@ private data class GestureEdit(val target: String, val title: String, val app: L
 
 /** A hidden folder opened by a swipe, named after its icon. */
 private data class HiddenFolderView(val name: String, val apps: List<LoadedApp>)
+
+private const val PERMISSION_PROMPT_GAP_MS = 2_000L
+private const val BRIGHTNESS_LABEL_MS = 1_200L
