@@ -39,6 +39,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -169,6 +170,9 @@ fun tabTitle(tab: UiTab): String = when (tab.kind) {
     TabKind.ALL -> stringResource(R.string.tab_all)
 }
 
+/** Left-handed: the letter bar on the left and contact buttons first. */
+val LocalMirrored = compositionLocalOf { false }
+
 @Composable
 private fun TabGrid(
     tab: UiTab,
@@ -197,6 +201,9 @@ private fun TabGrid(
     val layoutDirection = LocalLayoutDirection.current
     val drag = LocalDragController.current
     val hover = drag?.hoverTarget
+    val mirrored = LocalMirrored.current
+    val barStart = if (mirrored) ALPHABET_BAR_WIDTH else 12.dp
+    val barEnd = if (mirrored) 12.dp else ALPHABET_BAR_WIDTH
 
     // The letter under the thumb on the letter bar, and where it is (in root pixels).
     var scrub by remember { mutableStateOf<Pair<String, Float>?>(null) }
@@ -217,8 +224,8 @@ private fun TabGrid(
             columns = GridCells.Fixed(columns),
             state = gridState,
             contentPadding = PaddingValues(
-                start = 12.dp + bars.calculateStartPadding(layoutDirection),
-                end = ALPHABET_BAR_WIDTH + bars.calculateEndPadding(layoutDirection),
+                start = barStart + bars.calculateStartPadding(layoutDirection),
+                end = barEnd + bars.calculateEndPadding(layoutDirection),
                 top = 16.dp + bars.calculateTopPadding() + reachTop,
                 bottom = 16.dp + bottomInset,
             ),
@@ -271,11 +278,12 @@ private fun TabGrid(
                 haptics = scrollHaptics,
                 onScrub = { letter, rootY -> scrub = letter?.let { it to rootY } },
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
+                    .align(if (mirrored) Alignment.CenterStart else Alignment.CenterEnd)
                     .padding(
                         top = 16.dp + bars.calculateTopPadding() + reachTop,
                         bottom = 16.dp + bottomInset,
-                        end = bars.calculateEndPadding(layoutDirection),
+                        start = if (mirrored) bars.calculateStartPadding(layoutDirection) else 0.dp,
+                        end = if (mirrored) 0.dp else bars.calculateEndPadding(layoutDirection),
                     )
                     .fillMaxHeight()
                     .width(ALPHABET_BAR_WIDTH),
@@ -287,9 +295,12 @@ private fun TabGrid(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
+                    .align(if (mirrored) Alignment.TopStart else Alignment.TopEnd)
                     .offset { IntOffset(0, (rootY - gridTop - half).roundToInt().coerceAtLeast(0)) }
-                    .padding(end = ALPHABET_BAR_WIDTH + 12.dp + bars.calculateEndPadding(layoutDirection))
+                    .padding(
+                        start = if (mirrored) ALPHABET_BAR_WIDTH + 12.dp + bars.calculateStartPadding(layoutDirection) else 0.dp,
+                        end = if (mirrored) 0.dp else ALPHABET_BAR_WIDTH + 12.dp + bars.calculateEndPadding(layoutDirection),
+                    )
                     .size(LETTER_BUBBLE)
                     .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
                     .testTag("letter_bubble"),

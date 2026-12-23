@@ -3,6 +3,9 @@ package io.github.perihellauncher.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -93,6 +96,7 @@ fun DesktopScreen(
     emptySpotActions: (page: Int) -> List<IconAction>,
     modifier: Modifier = Modifier,
     screenGestures: Map<ScreenGesture, () -> Unit> = emptyMap(),
+    endless: Boolean = false,
 ) {
     val drag = LocalDragController.current
     val dragging = drag?.isDragging == true
@@ -157,7 +161,8 @@ fun DesktopScreen(
                     onDragEnd = { if (total > swipeThresholdPx) onClose() },
                 )
             }
-            .twoFingerGestures(screenGestures),
+            .twoFingerGestures(screenGestures)
+            .endlessPages(pagerState, enabled = endless && !dragging),
     ) {
         HorizontalPager(
             state = pagerState,
@@ -437,3 +442,40 @@ private val SWIPE_THRESHOLD = 48.dp
 private val EDGE_WIDTH = 14.dp
 private const val EDGE_DELAY_MS = 650L
 
+
+/**
+ * Endless pages: a swipe past the last page goes to the first, and back from the first to the
+ * last. Only watches the swipe (the pager itself stops at its ends) and never takes it.
+ */
+@Composable
+private fun Modifier.endlessPages(pagerState: PagerState, enabled: Boolean): Modifier {
+    val isEnabled by rememberUpdatedState(enabled)
+    val scope = rememberCoroutineScope()
+    val minPx = with(LocalDensity.current) { WRAP_SWIPE.toPx() }
+    return pointerInput(pagerState) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            // Only a swipe that starts on the first or last page and stays there wraps around.
+            val startPage = pagerState.currentPage
+            var total = Offset.Zero
+            var fingers = 1
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                fingers = maxOf(fingers, event.changes.count { it.pressed })
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                total += change.position - change.previousPosition
+                if (!change.pressed) break
+            }
+            val count = pagerState.pageCount
+            if (!isEnabled || fingers > 1 || count < 2 || abs(total.x) < minPx || abs(total.x) < abs(total.y) * 2) return@awaitEachGesture
+            val current = pagerState.currentPage
+            if (current != startPage) return@awaitEachGesture
+            when {
+                total.x < 0 && current == count - 1 -> scope.launch { pagerState.animateScrollToPage(0) }
+                total.x > 0 && current == 0 -> scope.launch { pagerState.animateScrollToPage(count - 1) }
+            }
+        }
+    }
+}
+
+private val WRAP_SWIPE = 64.dp

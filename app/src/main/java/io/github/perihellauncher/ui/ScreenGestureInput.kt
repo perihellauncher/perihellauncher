@@ -12,6 +12,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.core.ScreenGesture
 import kotlin.math.abs
@@ -68,24 +69,34 @@ private const val PINCH_RATIO = 0.7f
 private const val STEADY_RATIO = 0.35f
 
 /**
- * Swiping up or down over the dock, in steps: [onStep] runs with true (up) or false (down)
- * for every [DOCK_STEP] the finger travels. Taken only when the finger moves before a long
- * press would start, so holding and dragging an icon keeps working.
+ * Swiping up or down, in steps: [onStep] runs with true (up) or false (down) for every [step]
+ * the finger travels, or only for the first step with [once]. Taken only when the finger moves
+ * before a long press would start, so holding and dragging an icon keeps working. With
+ * [startsAt], only gestures that start where it returns true are taken.
  */
 @Composable
-fun Modifier.dockSwipeSteps(onStep: ((up: Boolean) -> Unit)?, paused: Boolean = false): Modifier {
+fun Modifier.dockSwipeSteps(
+    onStep: ((up: Boolean) -> Unit)?,
+    paused: Boolean = false,
+    step: Dp = DOCK_STEP,
+    once: Boolean = false,
+    startsAt: ((at: Offset, width: Int) -> Boolean)? = null,
+): Modifier {
     if (onStep == null) return this
     val current by rememberUpdatedState(onStep)
     // Read inside the gesture instead of removing the modifier: changing the dock's modifiers
     // while an icon starts dragging would cancel that drag.
     val isPaused by rememberUpdatedState(paused)
-    val stepPx = with(LocalDensity.current) { DOCK_STEP.toPx() }
-    return pointerInput(Unit) {
+    val currentStartsAt by rememberUpdatedState(startsAt)
+    val stepPx = with(LocalDensity.current) { step.toPx() }
+    return pointerInput(once) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             if (isPaused) return@awaitEachGesture
+            if (currentStartsAt?.invoke(down.position, size.width) == false) return@awaitEachGesture
             var travelled = 0f
             var claimed = false
+            var fired = false
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -101,9 +112,10 @@ fun Modifier.dockSwipeSteps(onStep: ((up: Boolean) -> Unit)?, paused: Boolean = 
                     }
                 } else {
                     travelled += dy
-                    while (abs(travelled) >= stepPx) {
+                    while (abs(travelled) >= stepPx && !(once && fired)) {
                         val up = travelled < 0
                         current(up)
+                        fired = true
                         travelled += if (up) stepPx else -stepPx
                     }
                 }

@@ -2,6 +2,15 @@
 package io.github.perihellauncher.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.layout.Layout
+import io.github.perihellauncher.core.DockLayout
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -44,30 +53,39 @@ import io.github.perihellauncher.ui.theme.LocalLook
 import io.github.perihellauncher.data.LoadedApp
 
 /**
- * The vertical dock against the right edge: the dock apps from top to
- * bottom and, unless removed, a nine-dot button at the bottom that opens the drawer.
+ * The vertical dock against the right edge (or the left one, with [onLeft]): the apps of dock
+ * page [page] from top to bottom and, unless removed, a nine-dot button at the bottom that
+ * opens the drawer. Swiping up or down on the dock turns the page; with [endless], the last
+ * page leads back to the first.
  *
- * Icons are added, reordered and removed by dragging. While an icon hovers over
- * the dock, a line shows where it will land.
+ * Icons are added, reordered and removed by dragging. While an icon hovers over the dock, a
+ * line shows where it will land. Held at the top or bottom of the dock, it turns the page; at
+ * the bottom of the last page it opens a new, empty page (up to [MAX_DOCK_PAGES]).
  */
 @Composable
 fun SideDock(
-    apps: List<LoadedApp>,
+    pages: List<List<LoadedApp>>,
+    page: Int,
+    onPageChange: (Int) -> Unit,
     showDrawerButton: Boolean,
     onLaunch: (LoadedApp) -> Unit,
     actionsFor: (LoadedApp) -> List<IconAction>,
     onOpenDrawer: () -> Unit,
     onRemoveDrawerButton: () -> Unit,
     modifier: Modifier = Modifier,
+    endless: Boolean = false,
+    onLeft: Boolean = false,
     hoverMargin: Dp = HOVER_MARGIN,
-    onSwipeStep: ((up: Boolean) -> Unit)? = null,
 ) {
     val drag = LocalDragController.current
     val dragging = drag?.isDragging == true
     DisposableEffect(drag) { onDispose { drag?.dockBounds = null } }
     // An empty dock stays out of sight, except as a drop target while dragging.
-    if (apps.isEmpty() && !showDrawerButton && !dragging) return
+    if (pages.all { it.isEmpty() } && !showDrawerButton && !dragging) return
 
+    // One past the last page is the new, empty page a dragged icon opened.
+    val shownPages = if (page >= pages.size) pages + listOf(emptyList()) else pages
+    val apps = shownPages.getOrElse(page) { emptyList() }
     val hoverMarginPx = with(LocalDensity.current) { hoverMargin.toPx() }
     val lineIndex = if (drag != null && dragging && drag.isOverDock(hoverMarginPx)) {
         drag.dockLineIndex(apps.map { it.key })
@@ -75,42 +93,137 @@ fun SideDock(
         -1
     }
 
+    // -1 or 1 while a dragged icon is held at the top or bottom of the dock.
+    val edgePx = with(LocalDensity.current) { DOCK_EDGE.toPx() }
+    val edge by remember(drag) {
+        derivedStateOf {
+            val bounds = drag?.dockBounds
+            if (drag == null || !drag.isDragging || bounds == null || !drag.isOverDock(hoverMarginPx)) {
+                0
+            } else {
+                when {
+                    drag.position.y <= bounds.top + edgePx -> -1
+                    drag.position.y >= bounds.bottom - edgePx -> 1
+                    else -> 0
+                }
+            }
+        }
+    }
+    val currentPage by rememberUpdatedState(page)
+    val currentPages by rememberUpdatedState(pages)
+    val turn by rememberUpdatedState(onPageChange)
+    LaunchedEffect(edge) {
+        if (edge == 0) return@LaunchedEffect
+        delay(DOCK_TURN_DELAY_MS)
+        val from = currentPage
+        val count = currentPages.size
+        when {
+            edge < 0 && from > 0 -> turn(from - 1)
+            edge > 0 && from < count - 1 -> turn(from + 1)
+            // The bottom of the last page: a new page, when the last one holds something.
+            edge > 0 && from == count - 1 && count < MAX_DOCK_PAGES && currentPages[from].isNotEmpty() -> turn(count)
+        }
+    }
+
     val dockDescription = stringResource(R.string.dock)
+    val corner = 24.dp
     Surface(
-        shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
+        shape = if (onLeft) RoundedCornerShape(topEnd = corner, bottomEnd = corner) else RoundedCornerShape(topStart = corner, bottomStart = corner),
         color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = LocalLook.current.dockAlpha),
         modifier = modifier
             .testTag("dock")
             .semantics { contentDescription = dockDescription }
             .onGloballyPositioned { drag?.dockBounds = it.boundsInRoot() }
-            .dockSwipeSteps(onSwipeStep, paused = dragging),
+            .dockSwipeSteps(
+                onStep = { up ->
+                    val count = currentPages.size
+                    val to = currentPage + if (up) 1 else -1
+                    when {
+                        to in 0 until count -> turn(to)
+                        endless && count > 1 -> turn((to + count) % count)
+                    }
+                },
+                paused = dragging,
+                step = PAGE_SWIPE,
+                once = true,
+            ),
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            // Scrolls only when the screen is too short, e.g. in landscape.
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = 64.dp)
-                .padding(start = 8.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-        ) {
-            apps.forEachIndexed { index, app ->
-                if (index == lineIndex) DropLine()
-                AppIcon(
-                    app = app,
-                    onClick = { onLaunch(app) },
-                    actions = { actionsFor(app) },
-                    dragSource = DragSource.DOCK,
-                    gestureTarget = IconGestures.dockTarget(app.key),
-                    modifier = Modifier.onGloballyPositioned { drag?.dockSlots?.put(app.key, it.boundsInRoot()) },
-                )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!onLeft) PageDots(shownPages.size, page)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                // Scrolls only when the screen is too short, e.g. in landscape.
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = 64.dp)
+                    .padding(
+                        start = if (onLeft || shownPages.size < 2) 8.dp else 2.dp,
+                        end = if (onLeft && shownPages.size > 1) 2.dp else 6.dp,
+                        top = 8.dp,
+                        bottom = 8.dp,
+                    ),
+            ) {
+                // Every page stays composed: an icon dragged from one page to another keeps its
+                // drag gesture, which lives in the page it came from. Only [page] is shown.
+                Layout(
+                    content = {
+                        shownPages.forEachIndexed { index, pageApps ->
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                pageApps.forEachIndexed { i, app ->
+                                    if (index == page && i == lineIndex) DropLine()
+                                    AppIcon(
+                                        app = app,
+                                        onClick = { onLaunch(app) },
+                                        actions = { actionsFor(app) },
+                                        dragSource = DragSource.DOCK,
+                                        gestureTarget = IconGestures.dockTarget(app.key),
+                                        modifier = Modifier.onGloballyPositioned {
+                                            if (index == currentPage) drag?.dockSlots?.put(app.key, it.boundsInRoot())
+                                        },
+                                    )
+                                }
+                                if (index == page && lineIndex == pageApps.size) DropLine()
+                                // Room to drop the first icon on.
+                                if (pageApps.isEmpty() && (!showDrawerButton || index > 0)) Box(Modifier.size(52.dp))
+                            }
+                        }
+                    },
+                ) { measurables, constraints ->
+                    val placeables = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
+                    val shown = placeables.getOrNull(page)
+                    layout(shown?.width ?: 0, shown?.height ?: 0) {
+                        placeables.forEachIndexed { index, placeable ->
+                            // The others wait far outside the screen.
+                            if (index == page) placeable.place(0, 0) else placeable.place(OFF_SCREEN, 0)
+                        }
+                    }
+                }
+                if (showDrawerButton) {
+                    DrawerButton(onOpenDrawer = onOpenDrawer, onRemove = onRemoveDrawerButton)
+                }
             }
-            if (lineIndex == apps.size) DropLine()
-            if (showDrawerButton) {
-                DrawerButton(onOpenDrawer = onOpenDrawer, onRemove = onRemoveDrawerButton)
-            } else if (apps.isEmpty()) {
-                // Room to drop the first icon on.
-                Box(Modifier.size(52.dp))
-            }
+            if (onLeft) PageDots(shownPages.size, page)
+        }
+    }
+}
+
+/** Small dots beside the dock that show the page, when there is more than one. */
+@Composable
+private fun PageDots(count: Int, current: Int) {
+    if (count < 2) return
+    Column(
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = Modifier.padding(horizontal = 5.dp).testTag("dock_page_dots"),
+    ) {
+        repeat(count) { index ->
+            Box(
+                Modifier
+                    .size(6.dp)
+                    .background(
+                        if (index == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+                        CircleShape,
+                    ),
+            )
         }
     }
 }
@@ -167,3 +280,8 @@ private fun DropLine() {
 }
 
 private val HOVER_MARGIN = 24.dp
+private val DOCK_EDGE = 36.dp
+private val PAGE_SWIPE = 40.dp
+private const val DOCK_TURN_DELAY_MS = 600L
+private const val OFF_SCREEN = 100_000
+const val MAX_DOCK_PAGES = DockLayout.MAX_PAGES

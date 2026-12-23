@@ -74,3 +74,72 @@ data class DockPage(val apps: List<AppKey>, val slots: Int = MAX_APPS) {
         }
     }
 }
+
+/**
+ * All dock pages, from the first to the last. Every page has the same number of places, an
+ * app is on one page at most, and there is always at least one page (maybe empty).
+ */
+data class DockLayout(val pages: List<DockPage>) {
+    val slots: Int get() = pages.firstOrNull()?.slots ?: DockPage.DEFAULT_SLOTS
+
+    /** Every app in the dock, page after page. */
+    val apps: List<AppKey> get() = pages.flatMap { it.apps }
+
+    fun page(index: Int): DockPage = pages.getOrElse(index) { DockPage(emptyList(), slots) }
+
+    /** The page that holds [key], or -1. */
+    fun pageOf(key: AppKey): Int = pages.indexOfFirst { key in it.apps }
+
+    /**
+     * Puts [key] at [index] on [page]; [page] may be one past the last page, which makes a new
+     * page (up to [MAX_PAGES]). An app from another page moves. Returns this when the page is full.
+     */
+    fun withInserted(page: Int, key: AppKey, index: Int): DockLayout {
+        if (page < 0 || page > pages.size || page >= MAX_PAGES) return this
+        val target = page(page)
+        val inserted = target.withInserted(key, index)
+        if (inserted == target && key !in target.apps) return this
+        val list = pages.map { it.withRemoved(key) }.toMutableList()
+        if (page == pages.size) list.add(inserted) else list[page] = inserted
+        return DockLayout(list).withoutEmptyPages()
+    }
+
+    fun withRemoved(key: AppKey): DockLayout = DockLayout(pages.map { it.withRemoved(key) }).withoutEmptyPages()
+
+    /** Changes the places on every page; apps below the last place leave the dock. */
+    fun withSlots(count: Int): DockLayout = DockLayout(pages.map { it.withSlots(count) }).withoutEmptyPages()
+
+    fun keepOnly(installed: Set<AppKey>): DockLayout = DockLayout(pages.map { it.keepOnly(installed) }).withoutEmptyPages()
+
+    /** Empty pages disappear; one empty page stays when the whole dock is empty. */
+    fun withoutEmptyPages(): DockLayout {
+        val kept = pages.filter { it.apps.isNotEmpty() }
+        return DockLayout(kept.ifEmpty { listOf(DockPage(emptyList(), slots)) })
+    }
+
+    /** The page after [from] when swiping, or null at the end; with [endless] it wraps around. */
+    fun nextPage(from: Int, forward: Boolean, endless: Boolean): Int? {
+        val to = from + if (forward) 1 else -1
+        return when {
+            to in pages.indices -> to
+            endless && pages.size > 1 -> (to + pages.size) % pages.size
+            else -> null
+        }
+    }
+
+    companion object {
+        const val MAX_PAGES = 5
+
+        fun of(page: DockPage) = DockLayout(listOf(page))
+
+        /** Reads one [DockPage.serialize] text per page; all pages get the same places. */
+        fun parse(texts: List<String>, slots: Int? = null): DockLayout {
+            val parsed = texts.take(MAX_PAGES).map { DockPage.parse(it, slots) }
+            val n = slots ?: (parsed.maxOfOrNull { it.slots } ?: DockPage.DEFAULT_SLOTS)
+            val seen = mutableSetOf<AppKey>()
+            // An app is on one page only: the first page that has it keeps it.
+            val pages = parsed.map { page -> DockPage(page.apps.filter { seen.add(it) }, n) }
+            return DockLayout(pages).withoutEmptyPages()
+        }
+    }
+}
