@@ -14,3 +14,8 @@
 -dontwarn javax.annotation.**
 -dontwarn org.slf4j.**
 -dontwarn com.google.errorprone.annotations.**
+-dontwarn com.google.auto.value.**
+-dontwarn io.opentelemetry.**
+-dontwarn com.github.victools.**
+-dontwarn java.lang.reflect.AnnotatedType
+-dontwarn java.lang.reflect.AnnotatedParameterizedType
