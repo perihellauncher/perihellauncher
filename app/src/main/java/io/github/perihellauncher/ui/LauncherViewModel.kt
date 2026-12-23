@@ -37,6 +37,7 @@ import io.github.perihellauncher.data.DefaultDock
 import io.github.perihellauncher.data.DesktopStore
 import io.github.perihellauncher.data.DockStore
 import io.github.perihellauncher.data.DrawerStore
+import io.github.perihellauncher.data.ScrubFocus
 import io.github.perihellauncher.data.GestureStore
 import io.github.perihellauncher.data.LoadedApp
 import kotlinx.coroutines.Dispatchers
@@ -175,6 +176,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     val drawerColumns: StateFlow<Int> = drawerStore.columns
         .stateIn(viewModelScope, SharingStarted.Eagerly, DrawerGrid.DEFAULT_COLUMNS)
+
+    val scrollHaptics: StateFlow<Boolean> = drawerStore.scrollHaptics
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    val drawerReachable: StateFlow<Boolean> = drawerStore.reachable
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val drawerFoldersLocked: StateFlow<Boolean> = drawerStore.foldersLocked
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val scrubFocus: StateFlow<ScrubFocus> = drawerStore.scrubFocus
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ScrubFocus.DIM)
 
     val openOnLastTab: StateFlow<Boolean> = drawerStore.openOnLastTab
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
@@ -419,6 +432,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun removeFromDesktop(id: String) = updateDesktop { it.withRemoved(id) }
 
     fun removeFromDesktopFolder(folderId: String, key: AppKey) = updateDesktop { it.withRemovedFromFolder(folderId, key, newId()) }
+
+    fun takeFromDesktopFolder(folderId: String, key: AppKey, page: Int, cell: Cell) =
+        updateDesktop { it.withTakenFromFolder(folderId, key, page, cell, newId(), folderName) }
+
+    fun leaveDesktopFolder(folderId: String, key: AppKey) = updateDesktop { it.withLeftFolder(folderId, key) }
 
     fun renameDesktopFolder(folderId: String, name: String) {
         if (name.isNotBlank()) updateDesktop { it.withFolderRenamed(folderId, name) }

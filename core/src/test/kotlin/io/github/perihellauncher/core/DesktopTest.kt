@@ -66,6 +66,28 @@ class DesktopLayoutTest {
     }
 
     @Test
+    fun dragOutOfFolderLandsOnTheCell() {
+        val layout = DesktopLayout()
+            .withAppDropped(0, Cell(0, 0), a, "1", "F")
+            .withAppDropped(0, Cell(0, 0), b, "2", "F")
+            .withAppDropped(0, Cell(0, 0), c, "3", "F")
+        val folderId = layout.pages[0].itemAt(Cell(0, 0))!!.id
+        val out = layout.withTakenFromFolder(folderId, a, 0, Cell(3, 4), "9", "F")
+        assertEquals(listOf(b, c), (out.pages[0].itemAt(Cell(0, 0)) as DesktopItem.Folder).apps)
+        assertEquals(a, (out.pages[0].itemAt(Cell(3, 4)) as DesktopItem.App).key)
+        // Back on its own folder: nothing changes.
+        assertEquals(layout, layout.withTakenFromFolder(folderId, a, 0, Cell(0, 0), "9", "F"))
+        // The second-last app out: the folder turns back into the last app.
+        val two = out.withTakenFromFolder(folderId, b, 0, Cell(1, 1), "8", "F")
+        assertEquals(c, (two.pages[0].itemAt(Cell(0, 0)) as DesktopItem.App).key)
+        assertEquals(b, (two.pages[0].itemAt(Cell(1, 1)) as DesktopItem.App).key)
+        // Off the desktop: the app leaves the folder and goes nowhere.
+        val left = layout.withLeftFolder(folderId, a)
+        assertEquals(listOf(b, c), (left.pages[0].itemAt(Cell(0, 0)) as DesktopItem.Folder).apps)
+        assertEquals(1, left.pages[0].items.size)
+    }
+
+    @Test
     fun dissolveSpreadsTheApps() {
         val layout = DesktopLayout()
             .withAppDropped(0, Cell(2, 2), a, "1", "F")

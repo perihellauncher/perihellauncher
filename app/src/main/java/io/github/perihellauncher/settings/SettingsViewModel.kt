@@ -14,6 +14,7 @@ import io.github.perihellauncher.data.DesktopStore
 import io.github.perihellauncher.data.DockStore
 import io.github.perihellauncher.data.AppRepository
 import io.github.perihellauncher.data.DrawerStore
+import io.github.perihellauncher.data.ScrubFocus
 import io.github.perihellauncher.data.GestureStore
 import io.github.perihellauncher.core.DockSwipe
 import io.github.perihellauncher.core.ScreenAction
@@ -89,6 +90,26 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         .stateIn(viewModelScope, SharingStarted.Eagerly, DrawerGrid.DEFAULT_COLUMNS)
 
     fun setDrawerColumns(value: Int) = launch { store.setColumns(value) }
+
+    val scrollHaptics: StateFlow<Boolean> = store.scrollHaptics
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setScrollHaptics(value: Boolean) = launch { store.setScrollHaptics(value) }
+
+    val drawerReachable: StateFlow<Boolean> = store.reachable
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setDrawerReachable(value: Boolean) = launch { store.setReachable(value) }
+
+    val scrubFocus: StateFlow<ScrubFocus> = store.scrubFocus
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ScrubFocus.DIM)
+
+    fun setScrubFocus(value: ScrubFocus) = launch { store.setScrubFocus(value) }
+
+    val drawerFoldersLocked: StateFlow<Boolean> = store.foldersLocked
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setDrawerFoldersLocked(value: Boolean) = launch { store.setFoldersLocked(value) }
 
     val dockSlots: StateFlow<Int> = dockStore.slots
         .stateIn(viewModelScope, SharingStarted.Eagerly, DockPage.DEFAULT_SLOTS)

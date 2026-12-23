@@ -91,6 +91,7 @@ import io.github.perihellauncher.data.BadgeCorner
 import io.github.perihellauncher.data.BadgeStyle
 import io.github.perihellauncher.data.ThemeMode
 import io.github.perihellauncher.data.LeftLayout
+import io.github.perihellauncher.data.ScrubFocus
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.system.Badges
 import io.github.perihellauncher.system.SystemActions
@@ -184,6 +185,10 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
     val showUnsorted by viewModel.showUnsorted.collectAsStateWithLifecycle()
     val showAll by viewModel.showAll.collectAsStateWithLifecycle()
     val openOnLast by viewModel.openOnLastTab.collectAsStateWithLifecycle()
+    val scrollHaptics by viewModel.scrollHaptics.collectAsStateWithLifecycle()
+    val drawerReachable by viewModel.drawerReachable.collectAsStateWithLifecycle()
+    val scrubFocus by viewModel.scrubFocus.collectAsStateWithLifecycle()
+    val drawerFoldersLocked by viewModel.drawerFoldersLocked.collectAsStateWithLifecycle()
     val grid by viewModel.desktopGrid.collectAsStateWithLifecycle()
     val drawerColumns by viewModel.drawerColumns.collectAsStateWithLifecycle()
     val dockSlots by viewModel.dockSlots.collectAsStateWithLifecycle()
@@ -425,6 +430,42 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
                 checked = showAll,
                 onChange = viewModel::setShowAll,
             )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.setting_drawer_reachable),
+                summary = stringResource(R.string.setting_drawer_reachable_summary),
+                checked = drawerReachable,
+                onChange = viewModel::setDrawerReachable,
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.setting_scroll_haptics),
+                summary = stringResource(R.string.setting_scroll_haptics_summary),
+                checked = scrollHaptics,
+                onChange = viewModel::setScrollHaptics,
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.setting_drawer_folders_locked),
+                summary = stringResource(R.string.setting_drawer_folders_locked_summary),
+                checked = drawerFoldersLocked,
+                onChange = viewModel::setDrawerFoldersLocked,
+            )
+        }
+        item { SubTitle(stringResource(R.string.setting_scrub_focus)) }
+        item {
+            RadioRow(stringResource(R.string.scrub_focus_dim), scrubFocus == ScrubFocus.DIM) { viewModel.setScrubFocus(ScrubFocus.DIM) }
+        }
+        item {
+            RadioRow(stringResource(R.string.scrub_focus_dim_blur), scrubFocus == ScrubFocus.DIM_BLUR) {
+                viewModel.setScrubFocus(ScrubFocus.DIM_BLUR)
+            }
+        }
+        item {
+            RadioRow(stringResource(R.string.scrub_focus_off), scrubFocus == ScrubFocus.OFF) { viewModel.setScrubFocus(ScrubFocus.OFF) }
         }
         item {
             Text(

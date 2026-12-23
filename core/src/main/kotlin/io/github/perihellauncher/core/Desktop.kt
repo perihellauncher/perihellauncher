@@ -135,15 +135,38 @@ data class DesktopLayout(
         val (page, item) = item(folderId) ?: return this
         val folder = item as? DesktopItem.Folder ?: return this
         if (key !in folder.apps) return this
-        val rest = folder.apps - key
-        val remaining: DesktopItem = if (rest.size == 1) DesktopItem.App(folder.id, folder.cell, rest[0]) else folder.copy(apps = rest)
-        val updated = replaceAt(page, folder.cell, listOf(remaining))
+        val updated = withLeftFolder(folderId, key)
         val free = updated.firstFreeCell(page)
         return if (free != null) {
             updated.replaceAt(page, free, listOf(DesktopItem.App(newId, free, key)))
         } else {
             updated.copy(pages = updated.pages + DesktopPage(listOf(DesktopItem.App(newId, Cell(0, 0), key))))
         }
+    }
+
+    /**
+     * Takes [key] out of folder [folderId] without placing it anywhere, as when it goes to the
+     * dock or is dragged off the desktop. A folder left with one app turns back into that app.
+     */
+    fun withLeftFolder(folderId: String, key: AppKey): DesktopLayout {
+        val (page, item) = item(folderId) ?: return this
+        val folder = item as? DesktopItem.Folder ?: return this
+        if (key !in folder.apps) return this
+        val rest = folder.apps - key
+        val remaining: DesktopItem = if (rest.size == 1) DesktopItem.App(folder.id, folder.cell, rest[0]) else folder.copy(apps = rest)
+        return replaceAt(page, folder.cell, listOf(remaining))
+    }
+
+    /**
+     * Drags [key] out of folder [folderId] onto [cell] of [page], where it lands like any dropped
+     * app: on an empty cell, on another app (a new folder) or in another folder. Dropped back on
+     * its own folder, nothing changes.
+     */
+    fun withTakenFromFolder(folderId: String, key: AppKey, page: Int, cell: Cell, newId: String, folderName: String): DesktopLayout {
+        val folder = item(folderId)?.second as? DesktopItem.Folder ?: return this
+        if (key !in folder.apps || !inGrid(cell) || page < 0 || page > pages.size) return this
+        if (itemCovering(page, cell)?.id == folderId) return this
+        return withLeftFolder(folderId, key).withAppDropped(page, cell, key, newId, folderName)
     }
 
     fun withFolderRenamed(folderId: String, name: String): DesktopLayout = copy(

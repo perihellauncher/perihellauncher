@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
+/** While sliding over the letter bar: apps under other letters stay, turn darker, or turn darker and blurred. */
+enum class ScrubFocus { OFF, DIM, DIM_BLUR }
+
 private val Context.drawerDataStore by preferencesDataStore(name = "drawer")
 
 /**
@@ -28,6 +31,31 @@ class DrawerStore(context: Context) {
     private val openOnLastKey = booleanPreferencesKey("open_on_last_tab")
     private val lastTabKey = stringPreferencesKey("last_tab")
     private val columnsKey = intPreferencesKey("columns")
+    private val scrollHapticsKey = booleanPreferencesKey("scroll_haptics")
+    private val reachableKey = booleanPreferencesKey("reachable")
+    private val scrubFocusKey = stringPreferencesKey("scrub_focus")
+    private val foldersLockedKey = booleanPreferencesKey("folders_locked")
+
+    /** While locked, no drawer folder is made, changed or removed; off by default. */
+    val foldersLocked: Flow<Boolean> = store.data.map { it[foldersLockedKey] ?: false }.distinctUntilChanged()
+
+    suspend fun setFoldersLocked(value: Boolean) = store.edit { it[foldersLockedKey] = value }
+
+    /** What happens to apps under other letters while sliding over the letter bar; darker by default. */
+    val scrubFocus: Flow<ScrubFocus> = store.data
+        .map { prefs -> ScrubFocus.entries.firstOrNull { it.name == prefs[scrubFocusKey] } ?: ScrubFocus.DIM }
+        .distinctUntilChanged()
+
+    suspend fun setScrubFocus(value: ScrubFocus) = store.edit { it[scrubFocusKey] = value.name }
+
+    /** A short tick for every new letter while sliding over the letter bar; on by default. */
+    val scrollHaptics: Flow<Boolean> = store.data.map { it[scrollHapticsKey] ?: true }.distinctUntilChanged()
+
+    /** The list starts in the lower half of the screen, within thumb reach; off by default. */
+    val reachable: Flow<Boolean> = store.data.map { it[reachableKey] ?: false }.distinctUntilChanged()
+
+    suspend fun setScrollHaptics(value: Boolean) = store.edit { it[scrollHapticsKey] = value }
+    suspend fun setReachable(value: Boolean) = store.edit { it[reachableKey] = value }
 
     val config: Flow<DrawerConfig> = store.data.map { DrawerConfig.parse(it[configKey]) }.distinctUntilChanged()
 

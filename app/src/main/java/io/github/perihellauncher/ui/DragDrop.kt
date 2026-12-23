@@ -29,7 +29,7 @@ import kotlin.math.roundToInt
 import io.github.perihellauncher.data.LoadedApp
 
 /** Where a dragged icon was picked up. */
-enum class DragSource { DRAWER, DOCK, SEARCH, FOLDER, DESKTOP }
+enum class DragSource { DRAWER, DOCK, SEARCH, FOLDER, DESKTOP, DESKTOP_FOLDER }
 
 /** The grid of the desktop page on screen, in root coordinates. */
 data class DesktopGrid(val bounds: Rect, val columns: Int, val rows: Int, val page: Int, val subgrid: Boolean = false)
@@ -63,7 +63,7 @@ class DragController(
     var position by mutableStateOf(Offset.Zero)
         private set
 
-    /** The desktop icon being moved, when [source] is [DragSource.DESKTOP]. */
+    /** The desktop icon being moved, when [source] is [DragSource.DESKTOP]; the folder, for [DragSource.DESKTOP_FOLDER]. */
     var itemId by mutableStateOf<String?>(null)
         private set
 
