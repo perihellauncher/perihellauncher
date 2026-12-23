@@ -45,14 +45,16 @@ Websites change often; if a button has moved, look for "API keys" in the account
 
 **Tip:** set a monthly spending limit in your account. Then a lost or leaked key can never cost much.
 
-## Free and local: Ollama or LM Studio on your computer
+## Free and local: Ollama, LM Studio or Bionic on your computer
 
 The app names then never leave your home network.
 
 - **Ollama:** install it from [ollama.com](https://ollama.com), download a model (for example `ollama pull llama3.2`), and let it listen on your network by setting the environment variable `OLLAMA_HOST=0.0.0.0` before starting it. Address in Perihel: `http://<your-computer's-IP>:11434/v1`.
 - **LM Studio:** download a model, open the **Developer** tab, start the server and turn on **Serve on local network**. Address in Perihel: `http://<your-computer's-IP>:1234/v1`.
 
-Leave the key empty and type the model name exactly as the program shows it. Phone and computer must be on the same network, and the computer's firewall must allow the port.
+- **Bionic:** turn on the **Local API server** and use its base URL in the OpenAI format, the one that ends in `/v1`.
+
+Any other program with a server in the OpenAI format works the same way. Leave the key empty (unless the server asks for one) and type the model name exactly as the program shows it. Phone and computer must be on the same network, and the computer's firewall must allow the port. Away from home, a private network such as Tailscale works too: then use the computer's Tailscale address.
 
 ## Setting it up in Perihel
 

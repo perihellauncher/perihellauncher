@@ -264,7 +264,7 @@
     <string name="ai_failed">Geen antwoord van de AI-dienst. Controleer de sleutel, het model en de internetverbinding en probeer opnieuw.</string>
     <string name="ai_setup">AI-dienst</string>
     <string name="ai_setup_current">AI-dienst: %1$s</string>
-    <string name="ai_custom">Eigen server (OpenAI-formaat, bv. Ollama)</string>
+    <string name="ai_custom">Eigen server (OpenAI-formaat: Ollama, LM Studio, Bionic…)</string>
     <string name="ai_url">Serveradres</string>
     <string name="ai_key_optional">API-sleutel (als de server er een vraagt)</string>
     <string name="ai_model">Model</string>

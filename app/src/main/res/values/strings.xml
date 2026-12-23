@@ -264,7 +264,7 @@
     <string name="ai_failed">No answer from the AI service. Check the key, the model and the internet connection, and try again.</string>
     <string name="ai_setup">AI service</string>
     <string name="ai_setup_current">AI service: %1$s</string>
-    <string name="ai_custom">Own server (OpenAI format, e.g. Ollama)</string>
+    <string name="ai_custom">Own server (OpenAI format: Ollama, LM Studio, Bionic…)</string>
     <string name="ai_url">Server address</string>
     <string name="ai_key_optional">API key (if the server needs one)</string>
     <string name="ai_model">Model</string>

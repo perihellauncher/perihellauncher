@@ -45,14 +45,16 @@ Websites veranderen vaak. Staat een knop ergens anders, zoek dan naar "API keys"
 
 **Tip:** stel in je account een maandelijkse uitgavelimiet in. Dan kan een verloren of uitgelekte sleutel nooit veel kosten.
 
-## Gratis en lokaal: Ollama of LM Studio op je computer
+## Gratis en lokaal: Ollama, LM Studio of Bionic op je computer
 
 De app-namen verlaten dan je thuisnetwerk niet.
 
 - **Ollama:** installeer het via [ollama.com](https://ollama.com), download een model (bijvoorbeeld `ollama pull llama3.2`) en laat het op je netwerk luisteren door de omgevingsvariabele `OLLAMA_HOST=0.0.0.0` in te stellen voor je het start. Adres in Perihel: `http://<IP-adres-van-je-computer>:11434/v1`.
 - **LM Studio:** download een model, open het tabblad **Developer**, start de server en zet **Serve on local network** aan. Adres in Perihel: `http://<IP-adres-van-je-computer>:1234/v1`.
 
-Laat de sleutel leeg en typ de modelnaam precies zoals het programma hem toont. Telefoon en computer moeten op hetzelfde netwerk zitten, en de firewall van de computer moet de poort doorlaten.
+- **Bionic:** zet de **Local API server** aan en gebruik de basis-URL in het OpenAI-formaat, die eindigt op `/v1`.
+
+Elk ander programma met een server in het OpenAI-formaat werkt op dezelfde manier. Laat de sleutel leeg (tenzij de server er een vraagt) en typ de modelnaam precies zoals het programma hem toont. Telefoon en computer moeten op hetzelfde netwerk zitten, en de firewall van de computer moet de poort doorlaten. Buitenshuis werkt een privénetwerk zoals Tailscale ook: gebruik dan het Tailscale-adres van de computer.
 
 ## Instellen in Perihel
 
