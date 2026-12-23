@@ -252,7 +252,7 @@
     </plurals>
     <string name="ai_sort">Sorteren met AI</string>
     <string name="ai_sort_hint">Een AI-dienst naar keuze stelt tabs voor met de apps die nog in geen tab zitten, met je eigen API-sleutel. Alleen app-namen worden verstuurd, na jouw bevestiging.</string>
-    <string name="ai_key">Claude API-sleutel</string>
+    <string name="ai_key">API-sleutel</string>
     <string name="ai_key_hint">Maak een sleutel aan bij de dienst die je koos. Hij wordt versleuteld op deze telefoon bewaard en zit nooit in een back-up. Laat het model leeg om het getoonde te gebruiken.</string>
     <string name="ai_confirm_title">Deze app-namen versturen?</string>
     <string name="ai_confirm_text">Deze %1$d app-namen gaan naar %2$s. Verder verlaat niets je telefoon.</string>

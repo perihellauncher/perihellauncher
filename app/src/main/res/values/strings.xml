@@ -252,7 +252,7 @@
     </plurals>
     <string name="ai_sort">Sort with AI</string>
     <string name="ai_sort_hint">An AI service of your choice proposes tabs for the apps that are in no tab yet, with your own API key. Only app names are sent, after you confirm.</string>
-    <string name="ai_key">Claude API key</string>
+    <string name="ai_key">API key</string>
     <string name="ai_key_hint">Make a key with the service you picked. It is stored encrypted on this phone and is never part of a backup. Leave the model empty to use the one shown.</string>
     <string name="ai_confirm_title">Send these app names?</string>
     <string name="ai_confirm_text">These %1$d app names go to %2$s. Nothing else leaves your phone.</string>
