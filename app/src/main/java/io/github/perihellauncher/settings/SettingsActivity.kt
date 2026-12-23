@@ -717,6 +717,9 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
 @Composable
 private fun ColumnScope.TabsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onOpenTab: (String) -> Unit) {
     val config by viewModel.config.collectAsStateWithLifecycle()
+    val apps by viewModel.apps.collectAsStateWithLifecycle()
+    // Count only apps that are still installed: a removed app stays listed in its tab.
+    val installed = remember(apps) { apps.map { it.key }.toSet() }
     var adding by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<DrawerTab?>(null) }
     var deleting by remember { mutableStateOf<DrawerTab?>(null) }
@@ -756,7 +759,7 @@ private fun ColumnScope.TabsScreen(viewModel: SettingsViewModel, onBack: () -> U
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(tab.name, style = MaterialTheme.typography.titleMedium)
-                    val count = stringResource(R.string.tab_app_count, tab.apps.size)
+                    val count = stringResource(R.string.tab_app_count, tab.apps.count { it in installed })
                     Text(
                         text = if (tab.category != null) stringResource(R.string.tab_automatic, count) else count,
                         style = MaterialTheme.typography.bodyMedium,
