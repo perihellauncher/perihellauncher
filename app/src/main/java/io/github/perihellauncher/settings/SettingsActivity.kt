@@ -188,6 +188,7 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
     val scrollHaptics by viewModel.scrollHaptics.collectAsStateWithLifecycle()
     val drawerReachable by viewModel.drawerReachable.collectAsStateWithLifecycle()
     val scrubFocus by viewModel.scrubFocus.collectAsStateWithLifecycle()
+    val drawerFoldersLocked by viewModel.drawerFoldersLocked.collectAsStateWithLifecycle()
     val grid by viewModel.desktopGrid.collectAsStateWithLifecycle()
     val drawerColumns by viewModel.drawerColumns.collectAsStateWithLifecycle()
     val dockSlots by viewModel.dockSlots.collectAsStateWithLifecycle()
@@ -444,6 +445,14 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
                 summary = stringResource(R.string.setting_scroll_haptics_summary),
                 checked = scrollHaptics,
                 onChange = viewModel::setScrollHaptics,
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.setting_drawer_folders_locked),
+                summary = stringResource(R.string.setting_drawer_folders_locked_summary),
+                checked = drawerFoldersLocked,
+                onChange = viewModel::setDrawerFoldersLocked,
             )
         }
         item { SubTitle(stringResource(R.string.setting_scrub_focus)) }

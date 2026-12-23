@@ -201,6 +201,9 @@
     <string name="scrub_focus_dim">Donkerder</string>
     <string name="scrub_focus_dim_blur">Donkerder en wazig</string>
     <string name="scrub_focus_off">Ongewijzigd</string>
+    <string name="setting_drawer_folders_locked">Lademappen vergrendelen</string>
+    <string name="setting_drawer_folders_locked_summary">In de lade worden geen mappen gemaakt of verwijderd, en gaan er geen apps in of uit. Mappen openen en hernoemen blijft werken</string>
+    <string name="drawer_folders_locked_notice">De mappen in de lade zijn vergrendeld</string>
     <string name="grid_places_label">Plaatsen</string>
     <plurals name="grid_columns">
         <item quantity="one">%d kolom</item>

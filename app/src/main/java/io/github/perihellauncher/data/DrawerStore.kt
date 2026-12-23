@@ -34,6 +34,12 @@ class DrawerStore(context: Context) {
     private val scrollHapticsKey = booleanPreferencesKey("scroll_haptics")
     private val reachableKey = booleanPreferencesKey("reachable")
     private val scrubFocusKey = stringPreferencesKey("scrub_focus")
+    private val foldersLockedKey = booleanPreferencesKey("folders_locked")
+
+    /** While locked, no drawer folder is made, changed or removed; off by default. */
+    val foldersLocked: Flow<Boolean> = store.data.map { it[foldersLockedKey] ?: false }.distinctUntilChanged()
+
+    suspend fun setFoldersLocked(value: Boolean) = store.edit { it[foldersLockedKey] = value }
 
     /** What happens to apps under other letters while sliding over the letter bar; darker by default. */
     val scrubFocus: Flow<ScrubFocus> = store.data

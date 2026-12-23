@@ -112,6 +112,9 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     val scrollHaptics by viewModel.scrollHaptics.collectAsStateWithLifecycle()
     val drawerReachable by viewModel.drawerReachable.collectAsStateWithLifecycle()
     val scrubFocus by viewModel.scrubFocus.collectAsStateWithLifecycle()
+    val drawerFoldersLocked by viewModel.drawerFoldersLocked.collectAsStateWithLifecycle()
+    val foldersLockedNow by rememberUpdatedState(drawerFoldersLocked)
+    val foldersLockedText = stringResource(R.string.drawer_folders_locked_notice)
     val dock by viewModel.dock.collectAsStateWithLifecycle()
     val showDrawerButton by viewModel.drawerButton.collectAsStateWithLifecycle()
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
@@ -225,6 +228,10 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                             viewModel.dropOnDesktop(grid.page, cell, app.key)
                         }
                     }
+                    // Drawer folders are locked: no new folder, no app into or out of one.
+                    foldersLockedNow && pager.currentPage == Page.DRAWER &&
+                        (target != null || d.source == DragSource.FOLDER) ->
+                        Toast.makeText(context, foldersLockedText, Toast.LENGTH_SHORT).show()
                     pager.currentPage == Page.DRAWER && target != null -> {
                         val folderId = target.folderId
                         val onApp = target.app
@@ -415,7 +422,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
         listOf(
             IconAction(renameFolder, R.drawable.ic_edit) { renamingFolder = folder.folder },
             IconAction(removeFolder, R.drawable.ic_close) { viewModel.removeFolder(folder.folder.id) },
-        )
+        ).filter { !drawerFoldersLocked || it.label != removeFolder }
     }
 
     val removeFromDesktop = stringResource(R.string.remove_from_desktop)
@@ -678,7 +685,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                                 viewModel.removeFromFolder(openFolder.folder.id, app.key)
                             },
                             IconAction(appInfo, R.drawable.ic_info) { SystemActions.openAppInfo(context, app) },
-                        )
+                        ).filter { !drawerFoldersLocked || it.label != removeFromFolder }
                     },
                     onRename = { renamingFolder = openFolder.folder },
                     hidden = drag.isDragging && drag.source == DragSource.FOLDER,

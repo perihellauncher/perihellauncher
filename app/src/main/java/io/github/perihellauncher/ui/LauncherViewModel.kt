@@ -183,6 +183,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val drawerReachable: StateFlow<Boolean> = drawerStore.reachable
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    val drawerFoldersLocked: StateFlow<Boolean> = drawerStore.foldersLocked
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     val scrubFocus: StateFlow<ScrubFocus> = drawerStore.scrubFocus
         .stateIn(viewModelScope, SharingStarted.Eagerly, ScrubFocus.DIM)
 

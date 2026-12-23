@@ -201,6 +201,9 @@
     <string name="scrub_focus_dim">Darker</string>
     <string name="scrub_focus_dim_blur">Darker and blurred</string>
     <string name="scrub_focus_off">Unchanged</string>
+    <string name="setting_drawer_folders_locked">Lock drawer folders</string>
+    <string name="setting_drawer_folders_locked_summary">No folders are made or removed in the drawer, and no apps go into or out of them. Opening and renaming folders keeps working</string>
+    <string name="drawer_folders_locked_notice">Drawer folders are locked</string>
     <string name="grid_places_label">Places</string>
     <plurals name="grid_columns">
         <item quantity="one">%d column</item>

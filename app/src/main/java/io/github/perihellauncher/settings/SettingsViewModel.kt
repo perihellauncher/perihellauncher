@@ -106,6 +106,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setScrubFocus(value: ScrubFocus) = launch { store.setScrubFocus(value) }
 
+    val drawerFoldersLocked: StateFlow<Boolean> = store.foldersLocked
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setDrawerFoldersLocked(value: Boolean) = launch { store.setFoldersLocked(value) }
+
     val dockSlots: StateFlow<Int> = dockStore.slots
         .stateIn(viewModelScope, SharingStarted.Eagerly, DockPage.DEFAULT_SLOTS)
 
