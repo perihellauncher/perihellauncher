@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -171,6 +172,9 @@ fun DesktopScreen(
             // While dragging, every page stays composed: the page the icon came from holds the
             // drag gesture, and the drag would end if that page left the composition.
             beyondViewportPageCount = if (dragging) pagerState.pageCount else 0,
+            // Like the middle screen: a slow swipe over a quarter of the screen turns the page,
+            // instead of the default half, where short swipes sprang back.
+            flingBehavior = PagerDefaults.flingBehavior(state = pagerState, snapPositionalThreshold = 0.25f),
             modifier = Modifier.fillMaxSize().testTag("desktop_pager"),
         ) { page ->
             DesktopPageGrid(
