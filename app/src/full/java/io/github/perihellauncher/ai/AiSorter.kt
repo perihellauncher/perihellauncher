@@ -104,7 +104,11 @@ object AiSorter {
                 throw HttpFailure(code, detail.take(300))
             }
             val answer = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-            val message = answer.getJSONArray("choices").getJSONObject(0).getJSONObject("message")
+            val choice = answer.getJSONArray("choices").getJSONObject(0)
+            if (choice.optString("finish_reason") == "length") {
+                throw AiSortException("the answer was cut off: the model kept writing until its limit")
+            }
+            val message = choice.getJSONObject("message")
             // Some reasoning models leave content empty and answer in reasoning_content.
             return message.optString("content").takeIf { it.isNotBlank() && it != "null" }
                 ?: message.optString("reasoning_content").takeIf { it.isNotBlank() }
