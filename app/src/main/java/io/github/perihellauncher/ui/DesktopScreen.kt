@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -258,14 +260,29 @@ private fun DesktopPageGrid(
                     )
                 },
         ) {
-            if (hoverCell != null) {
+            // Where the dragged icon will land: an outlined spot with a faint copy of the icon.
+            // Over another icon the drop lands on that icon (a folder), which lights up instead.
+            val landsOnIcon = hoverCell != null && items.any { covers(hoverCell, it.cell) && it.id != drag?.itemId }
+            if (hoverCell != null && !landsOnIcon) {
+                val spotColor = MaterialTheme.colorScheme.primary
                 Box(
-                    Modifier
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
                         .offset(stepW * hoverCell.column, stepH * hoverCell.row)
                         .size(cellW, cellH)
                         .padding(4.dp)
-                        .background(Color.White.copy(alpha = 0.18f), RoundedCornerShape(16.dp)),
-                )
+                        .background(spotColor.copy(alpha = 0.18f), RoundedCornerShape(16.dp))
+                        .border(2.dp, spotColor.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
+                        .testTag("desktop_drop_spot"),
+                ) {
+                    drag?.app?.let { app ->
+                        Image(
+                            bitmap = app.icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(iconSize).alpha(0.4f),
+                        )
+                    }
+                }
             }
             items.forEach { item ->
                 val highlighted = hoverCell != null && covers(hoverCell, item.cell) && drag?.itemId != item.id
