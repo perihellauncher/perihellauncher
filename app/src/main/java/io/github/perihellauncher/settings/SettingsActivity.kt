@@ -70,6 +70,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -801,13 +802,14 @@ private fun ColumnScope.TabsScreen(viewModel: SettingsViewModel, onBack: () -> U
             }
         }
         item {
+            val resources = LocalResources.current
             TextButton(
                 onClick = {
                     viewModel.makeAutoTabs(categoryNames) { made ->
                         val text = if (made > 0) {
-                            context.resources.getQuantityString(R.plurals.auto_tabs_made, made, made)
+                            resources.getQuantityString(R.plurals.auto_tabs_made, made, made)
                         } else {
-                            context.getString(R.string.auto_tabs_none)
+                            resources.getString(R.string.auto_tabs_none)
                         }
                         Toast.makeText(context, text, Toast.LENGTH_LONG).show()
                     }
