@@ -54,7 +54,9 @@ De app-namen verlaten dan je thuisnetwerk niet.
 
 - **Bionic:** zet de **Local API server** aan en gebruik de basis-URL in het OpenAI-formaat, die eindigt op `/v1`.
 
-Elk ander programma met een server in het OpenAI-formaat werkt op dezelfde manier. Laat de sleutel leeg (tenzij de server er een vraagt) en typ de modelnaam precies zoals het programma hem toont. Telefoon en computer moeten op hetzelfde netwerk zitten, en de firewall van de computer moet de poort doorlaten. Buitenshuis werkt een privénetwerk zoals Tailscale ook: gebruik dan het Tailscale-adres van de computer.
+Elk ander programma met een server in het OpenAI-formaat werkt op dezelfde manier. Laat de sleutel leeg (tenzij de server er een vraagt) en typ de modelnaam precies zoals het programma hem toont. **Welk model:** een "instruct"-model dat niet eerst lang nadenkt is veruit het snelst, bijvoorbeeld `qwen2.5-14b-instruct` of `qwen2.5-coder-14b-instruct` sorteert in enkele seconden. Modellen die eerst nadenken (redeneermodellen) kunnen op een thuiscomputer minuten nodig hebben.
+
+Telefoon en computer moeten op hetzelfde netwerk zitten, en de firewall van de computer moet de poort doorlaten. Buitenshuis werkt een privénetwerk zoals Tailscale ook: gebruik dan het Tailscale-adres van de computer.
 
 ## Instellen in Perihel
 
