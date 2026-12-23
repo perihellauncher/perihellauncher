@@ -83,7 +83,7 @@ fun SideDock(
             .testTag("dock")
             .semantics { contentDescription = dockDescription }
             .onGloballyPositioned { drag?.dockBounds = it.boundsInRoot() }
-            .dockSwipeSteps(if (dragging) null else onSwipeStep),
+            .dockSwipeSteps(onSwipeStep, paused = dragging),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

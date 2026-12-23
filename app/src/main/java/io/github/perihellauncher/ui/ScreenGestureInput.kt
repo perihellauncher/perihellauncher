@@ -73,13 +73,17 @@ private const val STEADY_RATIO = 0.35f
  * press would start, so holding and dragging an icon keeps working.
  */
 @Composable
-fun Modifier.dockSwipeSteps(onStep: ((up: Boolean) -> Unit)?): Modifier {
+fun Modifier.dockSwipeSteps(onStep: ((up: Boolean) -> Unit)?, paused: Boolean = false): Modifier {
     if (onStep == null) return this
     val current by rememberUpdatedState(onStep)
+    // Read inside the gesture instead of removing the modifier: changing the dock's modifiers
+    // while an icon starts dragging would cancel that drag.
+    val isPaused by rememberUpdatedState(paused)
     val stepPx = with(LocalDensity.current) { DOCK_STEP.toPx() }
     return pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (isPaused) return@awaitEachGesture
             var travelled = 0f
             var claimed = false
             while (true) {
@@ -88,6 +92,7 @@ fun Modifier.dockSwipeSteps(onStep: ((up: Boolean) -> Unit)?): Modifier {
                 if (!change.pressed) break
                 val dy = change.position.y - change.previousPosition.y
                 if (!claimed) {
+                    if (isPaused) break
                     if (change.uptimeMillis - down.uptimeMillis > viewConfiguration.longPressTimeoutMillis) break
                     val moved = change.position - down.position
                     if (moved.getDistance() > viewConfiguration.touchSlop) {
