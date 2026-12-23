@@ -78,14 +78,14 @@ object Backup {
             values.keys().asSequence().mapNotNull { key ->
                 val entry = values.getJSONObject(key)
                 when (entry.getString("t")) {
-                    "b" -> booleanPreferencesKey(key) to entry.getBoolean("v")
-                    "i" -> intPreferencesKey(key) to entry.getInt("v")
-                    "l" -> longPreferencesKey(key) to entry.getLong("v")
-                    "f" -> floatPreferencesKey(key) to entry.getDouble("v").toFloat()
-                    "d" -> doublePreferencesKey(key) to entry.getDouble("v")
-                    "s" -> stringPreferencesKey(key) to entry.getString("v")
+                    "b" -> entryOf(booleanPreferencesKey(key), entry.getBoolean("v"))
+                    "i" -> entryOf(intPreferencesKey(key), entry.getInt("v"))
+                    "l" -> entryOf(longPreferencesKey(key), entry.getLong("v"))
+                    "f" -> entryOf(floatPreferencesKey(key), entry.getDouble("v").toFloat())
+                    "d" -> entryOf(doublePreferencesKey(key), entry.getDouble("v"))
+                    "s" -> entryOf(stringPreferencesKey(key), entry.getString("v"))
                     "ss" -> entry.getJSONArray("v").let { array ->
-                        stringSetPreferencesKey(key) to (0 until array.length()).map { array.getString(it) }.toSet()
+                        entryOf(stringSetPreferencesKey(key), (0 until array.length()).map { array.getString(it) }.toSet())
                     }
                     else -> null
                 }
@@ -99,4 +99,7 @@ object Backup {
             }
         }
     }
+
+    // A plain pair: inside DataStore code "to" makes a Preferences.Pair, which cannot be destructured.
+    private fun entryOf(key: Preferences.Key<*>, value: Any): Pair<Preferences.Key<*>, Any> = Pair(key, value)
 }
