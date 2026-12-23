@@ -250,4 +250,17 @@
         <item quantity="one">%d plaats</item>
         <item quantity="other">%d plaatsen</item>
     </plurals>
+    <string name="ai_sort">Sorteren met AI</string>
+    <string name="ai_sort_hint">Claude stelt tabs voor met de apps die nog in geen tab zitten. Werkt met je eigen Claude API-sleutel; alleen app-namen worden verstuurd, na jouw bevestiging.</string>
+    <string name="ai_key">Claude API-sleutel</string>
+    <string name="ai_key_hint">Maak een sleutel op console.anthropic.com. Hij blijft op deze telefoon en zit nooit in een back-up. Laat het veld leeg om hem te wissen.</string>
+    <string name="ai_key_change">API-sleutel wijzigen</string>
+    <string name="ai_confirm_title">Deze app-namen versturen?</string>
+    <string name="ai_confirm_text">Deze %1$d app-namen gaan naar Claude (Anthropic). Verder verlaat niets je telefoon.</string>
+    <string name="ai_send">Versturen</string>
+    <string name="ai_waiting">Claude sorteert…</string>
+    <string name="ai_preview_title">Voorgestelde tabs</string>
+    <string name="ai_apply">Toepassen</string>
+    <string name="ai_failed_title">Sorteren mislukt</string>
+    <string name="ai_failed">Geen antwoord van Claude. Controleer de API-sleutel en de internetverbinding en probeer opnieuw.</string>
 </resources>

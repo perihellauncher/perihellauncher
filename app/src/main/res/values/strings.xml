@@ -250,4 +250,17 @@
         <item quantity="one">%d place</item>
         <item quantity="other">%d places</item>
     </plurals>
+    <string name="ai_sort">Sort with AI</string>
+    <string name="ai_sort_hint">Claude proposes tabs for the apps that are in no tab yet. Uses your own Claude API key; only app names are sent, after you confirm.</string>
+    <string name="ai_key">Claude API key</string>
+    <string name="ai_key_hint">Make a key at console.anthropic.com. It stays on this phone and is never part of a backup. Leave the field empty to remove it.</string>
+    <string name="ai_key_change">Change API key</string>
+    <string name="ai_confirm_title">Send these app names?</string>
+    <string name="ai_confirm_text">These %1$d app names go to Claude (Anthropic). Nothing else leaves your phone.</string>
+    <string name="ai_send">Send</string>
+    <string name="ai_waiting">Claude is sorting…</string>
+    <string name="ai_preview_title">Proposed tabs</string>
+    <string name="ai_apply">Apply</string>
+    <string name="ai_failed_title">Sorting failed</string>
+    <string name="ai_failed">No answer from Claude. Check the API key and the internet connection, and try again.</string>
 </resources>

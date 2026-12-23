@@ -82,6 +82,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.perihellauncher.MainActivity
 import io.github.perihellauncher.BuildConfig
 import io.github.perihellauncher.R
+import io.github.perihellauncher.ai.AiSorter
 import io.github.perihellauncher.core.AppSearch
 import io.github.perihellauncher.core.DesktopLayout
 import io.github.perihellauncher.core.DockSwipe
@@ -830,6 +831,9 @@ private fun ColumnScope.TabsScreen(viewModel: SettingsViewModel, onBack: () -> U
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
             )
+        }
+        if (AiSorter.AVAILABLE) {
+            item { AiSortButton(viewModel) }
         }
     }
 

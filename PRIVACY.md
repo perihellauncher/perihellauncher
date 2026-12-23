@@ -2,8 +2,10 @@
 
 Perihel Launcher collects nothing.
 
-- The app has no internet permission. It cannot send anything anywhere.
+- The standard edition has no internet permission. It cannot send anything anywhere.
+- The full edition has the internet permission for one thing only: sorting the drawer with AI, which you start yourself with your own Claude API key. Perihel first shows the app names it will send, and sends them to Anthropic's Claude API only after you confirm. Nothing else is sent. The key stays on your phone and is never part of a backup. What Anthropic does with the request falls under Anthropic's privacy policy.
 - No analytics, no ads, no tracking, no Google services.
+- A backup is a file you save yourself, where you choose. It holds your layout and settings, not your API key.
 - What Perihel keeps (your layout, tabs, folders, settings and how often you open each app) stays on your phone, in the app's own storage.
 - Contacts and text messages are only read when you turn on searching them, and only to show results on your screen.
 - Notification badges only count notifications per app. Perihel never reads their content.

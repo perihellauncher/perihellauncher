@@ -9,6 +9,9 @@ import io.github.perihellauncher.core.AppKey
 import io.github.perihellauncher.core.DesktopLayout
 import io.github.perihellauncher.core.DrawerConfig
 import io.github.perihellauncher.core.DockPage
+import io.github.perihellauncher.data.SecretStore
+import io.github.perihellauncher.ai.SuggestedTab
+import io.github.perihellauncher.ai.AiSorter
 import io.github.perihellauncher.core.DrawerGrid
 import io.github.perihellauncher.data.DesktopStore
 import io.github.perihellauncher.data.DockStore
@@ -193,6 +196,31 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setHidden(key: AppKey, hidden: Boolean) = update { it.withHidden(key, hidden) }
 
     fun setTabColor(id: String, color: Int?) = update { it.withTabColor(id, color) }
+
+    private val secrets = SecretStore(application)
+    val claudeKey: StateFlow<String> = secrets.claudeKey.stateIn(viewModelScope, SharingStarted.Eagerly, "")
+
+    fun setClaudeKey(value: String) = launch { secrets.setClaudeKey(value) }
+
+    /** The apps AI sorting would look at: those in no own tab yet, or all apps when every app has one. */
+    fun aiCandidates(): List<LoadedApp> {
+        val cfg = config.value
+        val inTab = cfg.tabs.flatMap { it.apps }.toSet()
+        val visible = apps.value.filter { it.key !in cfg.hidden }
+        return visible.filter { it.key !in inTab }.ifEmpty { visible }
+    }
+
+    /** Asks Claude for tabs; null when that failed. Only the app names leave the phone. */
+    suspend fun aiSort(apps: List<LoadedApp>, language: String): List<SuggestedTab>? =
+        runCatching { AiSorter.sort(claudeKey.value, apps.map { it.label }, language) }.getOrNull()
+
+    /** Adds the proposed tabs, each with its apps. */
+    fun applyAiTabs(tabs: List<SuggestedTab>, apps: List<LoadedApp>) = update { cfg ->
+        tabs.fold(cfg) { acc, tab ->
+            val id = UUID.randomUUID().toString()
+            acc.withTabAdded(id, tab.name).withTabApps(id, tab.apps.mapNotNull { apps.getOrNull(it)?.key }.toSet())
+        }
+    }
 
     /**
      * Makes a tab for every kind of app found (named by [names]); [onDone] gets the number
