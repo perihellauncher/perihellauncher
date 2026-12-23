@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-private val Context.gestureDataStore by preferencesDataStore(name = "gestures")
+internal val Context.gestureDataStore by preferencesDataStore(name = "gestures")
 
 /** Saves the gestures: swipes on icons (and their dots), screen gestures, dock swipes, and the layout lock. */
 class GestureStore(context: Context) {

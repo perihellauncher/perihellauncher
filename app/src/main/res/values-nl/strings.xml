@@ -196,6 +196,17 @@
     <string name="category_news">Nieuws</string>
     <string name="category_maps">Kaarten</string>
     <string name="category_game">Spellen</string>
+    <string name="settings_backup">Back-up</string>
+    <string name="backup_make">Back-up maken</string>
+    <string name="backup_make_summary">Bewaart dock, desktops, tabs, mappen, gebaren en instellingen in een bestand naar keuze</string>
+    <string name="backup_restore">Back-up terugzetten</string>
+    <string name="backup_restore_summary">Zet een bewaarde indeling terug</string>
+    <string name="backup_restore_confirm">Alles wat je nu hebt ingesteld, wordt vervangen door de back-up. Dit kan niet ongedaan worden.</string>
+    <string name="backup_restore_replace">Vervangen</string>
+    <string name="backup_saved">Back-up bewaard</string>
+    <string name="backup_failed">De back-up kon niet bewaard worden</string>
+    <string name="backup_restored">Back-up teruggezet</string>
+    <string name="backup_restore_failed">Dit is geen back-up van Perihel, of hij kan niet gelezen worden. Er is niets veranderd.</string>
     <string name="setting_dock_endless">Eindeloos dock</string>
     <string name="setting_dock_endless_summary">Na de laatste dockpagina komt de eerste weer. Veeg omhoog of omlaag over het dock om te bladeren</string>
     <string name="setting_desktop_endless">Eindeloze desktops</string>

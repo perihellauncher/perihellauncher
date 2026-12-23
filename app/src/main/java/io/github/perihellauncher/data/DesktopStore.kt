@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-private val Context.desktopDataStore by preferencesDataStore(name = "desktop")
+internal val Context.desktopDataStore by preferencesDataStore(name = "desktop")
 
 /** Saves the desktop pages and their grid. Shared by the launcher and the settings screen. */
 class DesktopStore(context: Context) {

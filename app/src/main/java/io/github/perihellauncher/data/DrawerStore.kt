@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.map
 /** While sliding over the letter bar: apps under other letters stay, turn darker, or turn darker and blurred. */
 enum class ScrubFocus { OFF, DIM, DIM_BLUR }
 
-private val Context.drawerDataStore by preferencesDataStore(name = "drawer")
+internal val Context.drawerDataStore by preferencesDataStore(name = "drawer")
 
 /**
  * Saves the drawer setup on the device: tabs, folders, hidden and renamed apps,

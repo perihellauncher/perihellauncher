@@ -87,6 +87,10 @@ import io.github.perihellauncher.core.DesktopLayout
 import io.github.perihellauncher.core.DockSwipe
 import io.github.perihellauncher.core.ScreenGesture
 import io.github.perihellauncher.core.DrawerTab
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import io.github.perihellauncher.data.Backup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import io.github.perihellauncher.core.AppCategory
@@ -199,6 +203,43 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
     val desktopEndless by viewModel.desktopEndless.collectAsStateWithLifecycle()
     val dockLeft by viewModel.dockLeft.collectAsStateWithLifecycle()
     val mirrored by viewModel.mirrored.collectAsStateWithLifecycle()
+    val backupScope = rememberCoroutineScope()
+    var restoreFrom by remember { mutableStateOf<Uri?>(null) }
+    val backupSaved = stringResource(R.string.backup_saved)
+    val backupFailed = stringResource(R.string.backup_failed)
+    val restored = stringResource(R.string.backup_restored)
+    val restoreFailed = stringResource(R.string.backup_restore_failed)
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            backupScope.launch {
+                val ok = runCatching { Backup.export(context, uri) }.isSuccess
+                Toast.makeText(context, if (ok) backupSaved else backupFailed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        restoreFrom = uri
+    }
+    restoreFrom?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { restoreFrom = null },
+            title = { Text(stringResource(R.string.backup_restore)) },
+            text = { Text(stringResource(R.string.backup_restore_confirm)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        restoreFrom = null
+                        backupScope.launch {
+                            val ok = runCatching { Backup.restore(context, uri) }.isSuccess
+                            Toast.makeText(context, if (ok) restored else restoreFailed, Toast.LENGTH_LONG).show()
+                        }
+                    },
+                    modifier = Modifier.testTag("backup_restore_confirm"),
+                ) { Text(stringResource(R.string.backup_restore_replace)) }
+            },
+            dismissButton = { TextButton(onClick = { restoreFrom = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     val gestureDots by viewModel.gestureDots.collectAsStateWithLifecycle()
     val screenGestures by viewModel.screenGestures.collectAsStateWithLifecycle()
     val dockSwipe by viewModel.dockSwipe.collectAsStateWithLifecycle()
@@ -628,6 +669,23 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
                     chevron = true,
                 )
             }
+        }
+        item { SectionHeader(stringResource(R.string.settings_backup)) }
+        item {
+            SettingRow(
+                title = stringResource(R.string.backup_make),
+                summary = stringResource(R.string.backup_make_summary),
+                onClick = { exportLauncher.launch("perihel-backup-${LocalDate.now()}.json") },
+                modifier = Modifier.testTag("backup_make"),
+            )
+        }
+        item {
+            SettingRow(
+                title = stringResource(R.string.backup_restore),
+                summary = stringResource(R.string.backup_restore_summary),
+                onClick = { importLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
+                modifier = Modifier.testTag("backup_restore"),
+            )
         }
         item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
         item {
