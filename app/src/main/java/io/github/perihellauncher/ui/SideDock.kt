@@ -191,7 +191,10 @@ fun SideDock(
                 ) { measurables, constraints ->
                     val placeables = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
                     val shown = placeables.getOrNull(page)
-                    layout(shown?.width ?: 0, shown?.height ?: 0) {
+                    // While dragging, the dock keeps the height of its tallest page, so a page
+                    // turn never leaves the finger below a shorter dock.
+                    val height = if (dragging) placeables.maxOfOrNull { it.height } ?: 0 else shown?.height ?: 0
+                    layout(shown?.width ?: 0, height) {
                         placeables.forEachIndexed { index, placeable ->
                             // The others wait far outside the screen.
                             if (index == page) placeable.place(0, 0) else placeable.place(OFF_SCREEN, 0)

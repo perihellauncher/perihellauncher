@@ -743,7 +743,8 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
             if (showToDock || showToDesktop) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.align(Alignment.CenterStart),
+                    // Across from the dock, so they never cover it.
+                    modifier = Modifier.align(if (dockLeft) Alignment.CenterEnd else Alignment.CenterStart),
                 ) {
                     if (showToDock) {
                         EdgeButton(
@@ -751,6 +752,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                             icon = R.drawable.ic_arrow_back,
                             hovered = drag.isOverToDock(),
                             onBounds = { drag.toDockBounds = it },
+                            onRight = dockLeft,
                             modifier = Modifier.testTag("to_dock_target"),
                         )
                     }
@@ -760,6 +762,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                             icon = R.drawable.ic_desktop,
                             hovered = drag.isOverToDesktop(),
                             onBounds = { drag.toDesktopBounds = it },
+                            onRight = dockLeft,
                             modifier = Modifier.testTag("to_desktop_target"),
                         )
                     }
@@ -893,7 +896,10 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     }
 }
 
-/** A button at the left edge while dragging: hold the app on it to go to the dock or the desktops. */
+/**
+ * A button at the left edge (the right one with [onRight]) while dragging: hold the app on it
+ * to go to the dock or the desktops.
+ */
 @Composable
 private fun EdgeButton(
     label: String,
@@ -901,9 +907,10 @@ private fun EdgeButton(
     hovered: Boolean,
     onBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier,
+    onRight: Boolean = false,
 ) {
     Surface(
-        shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
+        shape = if (onRight) RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp) else RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
         color = if (hovered) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
         // Only the visible button counts, so the first drawer column stays free for folders.
         modifier = modifier.onGloballyPositioned { onBounds(it.boundsInRoot()) },
