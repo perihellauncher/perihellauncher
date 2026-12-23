@@ -57,7 +57,7 @@ private sealed interface AiStep {
     data class Confirm(val apps: List<LoadedApp>) : AiStep
     data object Waiting : AiStep
     data class Preview(val tabs: List<SuggestedTab>, val apps: List<LoadedApp>) : AiStep
-    data object Failed : AiStep
+    data class Failed(val reason: String) : AiStep
 }
 
 /** The "Sort with AI" button and its dialogs (full edition only). */
@@ -126,8 +126,13 @@ fun AiSortButton(viewModel: SettingsViewModel) {
                     onClick = {
                         step = AiStep.Waiting
                         scope.launch {
-                            val tabs = viewModel.aiSort(viewModel.aiCurrent(), shown.apps, language)
-                            step = if (tabs.isNullOrEmpty()) AiStep.Failed else AiStep.Preview(tabs, shown.apps)
+                            val result = viewModel.aiSort(viewModel.aiCurrent(), shown.apps, language)
+                            val tabs = result.getOrNull()
+                            step = if (tabs.isNullOrEmpty()) {
+                                AiStep.Failed(result.exceptionOrNull()?.message ?: "no tabs in the answer")
+                            } else {
+                                AiStep.Preview(tabs, shown.apps)
+                            }
                         }
                     },
                     modifier = Modifier.testTag("ai_send"),
@@ -164,10 +169,21 @@ fun AiSortButton(viewModel: SettingsViewModel) {
             },
             dismissButton = { TextButton(onClick = { step = null }) { Text(stringResource(R.string.cancel)) } },
         )
-        AiStep.Failed -> AlertDialog(
+        is AiStep.Failed -> AlertDialog(
             onDismissRequest = { step = null },
             title = { Text(stringResource(R.string.ai_failed_title)) },
-            text = { Text(stringResource(R.string.ai_failed)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.ai_failed))
+                    Spacer(Modifier.size(8.dp))
+                    Text(
+                        shown.reason,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("ai_failed_reason"),
+                    )
+                }
+            },
             confirmButton = { TextButton(onClick = { step = null }) { Text(stringResource(R.string.ok)) } },
         )
     }

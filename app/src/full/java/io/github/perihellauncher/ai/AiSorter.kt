@@ -69,23 +69,43 @@ object AiSorter {
     }
 
     /** ChatGPT, Gemini, Mistral or a server of the user's own, all in the OpenAI chat format. */
-    private fun openAiCompatible(settings: AiSettings, prompt: String): String {
+    private fun openAiCompatible(settings: AiSettings, prompt: String): String =
+        try {
+            post(settings, prompt, jsonMode = true)
+        } catch (e: HttpFailure) {
+            // Not every server knows the JSON mode (some only take a full schema); ask again
+            // without it, the prompt already asks for JSON only.
+            if (e.code in 400..499 && e.code != 401 && e.code != 403) post(settings, prompt, jsonMode = false) else throw e
+        }
+
+    private class HttpFailure(val code: Int, detail: String) : AiSortException("HTTP $code: $detail")
+
+    private fun post(settings: AiSettings, prompt: String, jsonMode: Boolean): String {
         val body = JSONObject()
             .put("model", settings.modelOrDefault)
             .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
-            .put("response_format", JSONObject().put("type", "json_object"))
+        if (jsonMode) body.put("response_format", JSONObject().put("type", "json_object"))
         val connection = URL("${settings.urlOrDefault}/chat/completions").openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 30_000
-            connection.readTimeout = 180_000
+            // A model on a home computer can take minutes for a long list of apps.
+            connection.readTimeout = 600_000
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json")
             if (settings.key.isNotBlank()) connection.setRequestProperty("Authorization", "Bearer ${settings.key}")
             connection.outputStream.use { it.write(body.toString().toByteArray()) }
-            if (connection.responseCode !in 200..299) throw AiSortException("http ${connection.responseCode}")
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                val detail = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                throw HttpFailure(code, detail.take(300))
+            }
             val answer = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-            return answer.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
+            val message = answer.getJSONArray("choices").getJSONObject(0).getJSONObject("message")
+            // Some reasoning models leave content empty and answer in reasoning_content.
+            return message.optString("content").takeIf { it.isNotBlank() && it != "null" }
+                ?: message.optString("reasoning_content").takeIf { it.isNotBlank() }
+                ?: throw AiSortException("empty answer")
         } finally {
             connection.disconnect()
         }
@@ -111,8 +131,14 @@ object AiSorter {
 
     /** Reads the answer; app numbers out of range, repeats and empty tabs are dropped. */
     internal fun parse(text: String, count: Int): List<SuggestedTab> {
-        // Some models wrap the JSON in a code block or a sentence; read from the first brace.
-        val json = text.substring(text.indexOf('{').coerceAtLeast(0), text.lastIndexOf('}') + 1)
+        // Some models think aloud first (<think>…</think>) or wrap the JSON in a code block or
+        // a sentence: drop the thinking and read from the first brace before "tabs".
+        val clean = text.replace(Regex("(?s)<think>.*?</think>"), "")
+        val tabsAt = clean.indexOf("\"tabs\"")
+        val start = if (tabsAt >= 0) clean.lastIndexOf('{', tabsAt) else clean.indexOf('{')
+        val end = clean.lastIndexOf('}')
+        if (start < 0 || end <= start) throw AiSortException("no JSON in the answer: ${clean.take(200)}")
+        val json = clean.substring(start, end + 1)
         val tabs = JSONObject(json).getJSONArray("tabs")
         val used = mutableSetOf<Int>()
         return (0 until tabs.length()).mapNotNull { i ->

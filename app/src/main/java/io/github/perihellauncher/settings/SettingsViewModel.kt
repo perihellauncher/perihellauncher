@@ -2,6 +2,7 @@
 package io.github.perihellauncher.settings
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.perihellauncher.core.AlphabetIndex
@@ -216,9 +217,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         return visible.filter { it.key !in inTab }.ifEmpty { visible }
     }
 
-    /** Asks the chosen AI for tabs; null when that failed. Only the app names leave the phone. */
-    suspend fun aiSort(settings: AiSettings, apps: List<LoadedApp>, language: String): List<SuggestedTab>? =
-        runCatching { AiSorter.sort(settings, apps.map { it.label }, language) }.getOrNull()
+    /**
+     * Asks the chosen AI for tabs. Only the app names leave the phone. On failure the result
+     * holds the reason, which is also written to the log (tag "Perihel").
+     */
+    suspend fun aiSort(settings: AiSettings, apps: List<LoadedApp>, language: String): Result<List<SuggestedTab>> =
+        runCatching { AiSorter.sort(settings, apps.map { it.label }, language) }
+            .onFailure { Log.w("Perihel", "AI sorting failed", it) }
 
     /** Adds the proposed tabs, each with its apps. */
     fun applyAiTabs(tabs: List<SuggestedTab>, apps: List<LoadedApp>) = update { cfg ->
