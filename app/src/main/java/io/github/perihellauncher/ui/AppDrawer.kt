@@ -238,12 +238,8 @@ private fun TabGrid(
     BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { gridTop = it.positionInRoot().y }) {
         // Within thumb reach: the list and the letter bar start halfway down the screen.
         val reachTop = if (reachable) maxHeight / 2 else 0.dp
-        if (privateSpace?.locked == true) {
-            PrivateLocked(
-                onUnlock = { onPrivateLocked(false) },
-                modifier = Modifier.align(Alignment.Center),
-            )
-        } else if (sections.isEmpty()) {
+        val locked = privateSpace?.locked == true
+        if (!locked && sections.isEmpty()) {
             Text(
                 text = stringResource(R.string.tab_empty),
                 style = OnWallpaper.style(MaterialTheme.typography.bodyLarge),
@@ -251,7 +247,7 @@ private fun TabGrid(
                 modifier = Modifier.align(Alignment.Center).padding(32.dp).testTag("tab_empty"),
             )
         }
-        LazyVerticalGrid(
+        if (!locked) LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             state = gridState,
             contentPadding = PaddingValues(
@@ -301,6 +297,13 @@ private fun TabGrid(
             }
         }
 
+        // Drawn last, above the (absent) grid, so its button gets the tap.
+        if (locked) {
+            PrivateLocked(
+                onUnlock = { onPrivateLocked(false) },
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
         if (privateBar) {
             PrivateBar(
                 onLock = { onPrivateLocked(true) },
@@ -311,7 +314,7 @@ private fun TabGrid(
                     .padding(horizontal = 12.dp),
             )
         }
-        if (sections.isNotEmpty()) {
+        if (!locked && sections.isNotEmpty()) {
             AlphabetBar(
                 letters = sections.map { it.letter },
                 gridState = gridState,

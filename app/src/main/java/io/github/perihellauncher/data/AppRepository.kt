@@ -185,7 +185,22 @@ class AppRepository(
     /** Locks or unlocks the private space; unlocking asks for the lock of the space first. */
     fun setPrivateLocked(locked: Boolean) {
         val space = _privateSpace.value ?: return
-        runCatching { userManager.requestQuietModeEnabled(locked, space.user) }
+        try {
+            userManager.requestQuietModeEnabled(locked, space.user)
+        } catch (e: RuntimeException) {
+            android.util.Log.w(TAG, "Cannot ${if (locked) "lock" else "unlock"} the private space", e)
+            return
+        }
+        if (locked) {
+            // Hide what is inside at once; Android takes a moment to report the space as locked.
+            _apps.value = _apps.value.filterNot { it.entry.isPrivate }
+            _privateSpace.value = space.copy(locked = true)
+        }
+        // Load again once Android is done, also when its profile broadcast does not reach us.
+        scope.launch {
+            delay(PROFILE_SETTLE_MS)
+            requestReload(debounce = false)
+        }
     }
 
     /** Android's settings page of the private space (Android 16+), or null. */
@@ -223,5 +238,7 @@ class AppRepository(
     private companion object {
         const val ICON_SIZE_DP = 56
         const val RELOAD_DEBOUNCE_MS = 300L
+        const val PROFILE_SETTLE_MS = 1500L
+        const val TAG = "AppRepository"
     }
 }
