@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +20,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.gestures.snapping.SnapPosition
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
@@ -28,12 +30,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -42,42 +47,43 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.R
+import io.github.perihellauncher.core.LeftPageSetup
+import io.github.perihellauncher.core.LeftPart
 import io.github.perihellauncher.data.Contact
-import io.github.perihellauncher.data.LeftLayout
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.ui.theme.OnWallpaper
 
 /**
- * The page left of the middle screen. Everything sits in the lower half, within reach
- * of the thumb: the starred contacts and the most used apps (three rows), each under
- * its own line with an icon. [layout] picks the order, or shows only one of the two.
+ * The Quick page, beside the middle screen. Its parts sit at the bottom, within reach of the
+ * thumb: the starred contacts, the apps pinned here and the most used apps, each under its own
+ * line with an icon. [setup] picks which parts show, in which order and how many rows high;
+ * together they may fill the whole screen. When they don't fit, the contacts give way first.
  */
 @Composable
 fun LeftScreen(
-    layout: LeftLayout,
+    setup: LeftPageSetup,
     contacts: List<Contact>,
     contactsAllowed: Boolean,
+    pinned: List<LoadedApp>,
     mostUsed: List<LoadedApp>,
     onAllowContacts: () -> Unit,
     onOpenContact: (Contact) -> Unit,
     onCall: (Contact) -> Unit,
     onMessage: (Contact) -> Unit,
     onLaunch: (LoadedApp) -> Unit,
-    appActions: (LoadedApp) -> List<IconAction>,
+    pinnedActions: (LoadedApp) -> List<IconAction>,
+    mostUsedActions: (LoadedApp) -> List<IconAction>,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize().testTag("left_screen").systemBarsPadding()) {
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                // The lower part of the screen, a bit more than half so three rows of apps
-                // and a few contacts fit without cutting a contact in two.
-                .fillMaxHeight(0.6f)
+                .fillMaxSize()
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.Bottom,
         ) {
-            val contactsSection: @Composable ColumnScope.() -> Unit = {
+            val contactsSection: @Composable ColumnScope.(Int) -> Unit = { rows ->
                 SectionHeader(R.drawable.ic_person, stringResource(R.string.favourite_contacts), Modifier.testTag("contacts_header"))
                 when {
                     !contactsAllowed -> TextButton(onClick = onAllowContacts, modifier = Modifier.padding(horizontal = 12.dp)) {
@@ -85,10 +91,10 @@ fun LeftScreen(
                     }
                     contacts.isEmpty() -> Hint(stringResource(R.string.contacts_none))
                     // Only whole contacts: the list gets the height of as many rows as fit, so
-                    // no contact is cut in two by the other part or the bottom of the screen.
+                    // no contact is cut in two by another part or the top of the screen.
                     else -> BoxWithConstraints(Modifier.weight(1f, fill = false)) {
-                        val rows = (maxHeight / CONTACT_ROW_HEIGHT).toInt().coerceAtLeast(1)
-                        LazyColumn(Modifier.heightIn(max = CONTACT_ROW_HEIGHT * rows).testTag("favourite_contacts")) {
+                        val fit = (maxHeight / CONTACT_ROW_HEIGHT).toInt().coerceIn(1, rows)
+                        LazyColumn(Modifier.heightIn(max = CONTACT_ROW_HEIGHT * fit).testTag("favourite_contacts")) {
                             items(contacts, key = { it.id }) { contact ->
                                 Box(Modifier.height(CONTACT_ROW_HEIGHT), contentAlignment = Alignment.Center) {
                                     ContactRow(
@@ -103,21 +109,29 @@ fun LeftScreen(
                     }
                 }
             }
-            val appsSection: @Composable ColumnScope.() -> Unit = {
+            val pinnedSection: @Composable ColumnScope.(Int) -> Unit = { rows ->
+                SectionHeader(R.drawable.ic_pin, stringResource(R.string.pinned_apps), Modifier.testTag("pinned_header"))
+                if (pinned.isEmpty()) {
+                    Hint(stringResource(R.string.pinned_none))
+                } else {
+                    AppRows(pinned, rows, onLaunch, pinnedActions, DragSource.PINNED, "pinned")
+                }
+            }
+            val usedSection: @Composable ColumnScope.(Int) -> Unit = { rows ->
                 SectionHeader(R.drawable.ic_history, stringResource(R.string.most_used_apps), Modifier.testTag("most_used_header"))
                 if (mostUsed.isEmpty()) {
                     Hint(stringResource(R.string.most_used_none))
                 } else {
-                    MostUsedGrid(mostUsed, onLaunch, appActions)
+                    AppRows(mostUsed, rows, onLaunch, mostUsedActions, null, "most_used")
                 }
             }
-            val sections = buildList {
-                if (layout.showContacts) add(contactsSection)
-                if (layout.showApps) add(appsSection)
-            }.let { if (layout.appsFirst) it.reversed() else it }
-            sections.forEachIndexed { index, section ->
+            setup.shown.forEachIndexed { index, part ->
                 if (index > 0) Spacer(Modifier.height(12.dp))
-                section()
+                when (part.part) {
+                    LeftPart.CONTACTS -> contactsSection(part.rows)
+                    LeftPart.PINNED -> pinnedSection(part.rows)
+                    LeftPart.MOST_USED -> usedSection(part.rows)
+                }
             }
         }
     }
@@ -229,19 +243,54 @@ private fun RoundIconButton(icon: Int, description: String, onClick: () -> Unit)
     }
 }
 
-/** Up to three rows of four, the most used app first. */
+/**
+ * Apps in rows of four, at most [rows] rows high; more apps than that scroll. Pinned apps
+ * ([dragSource] PINNED) can be dragged to another place among the pinned apps.
+ */
 @Composable
-private fun MostUsedGrid(apps: List<LoadedApp>, onLaunch: (LoadedApp) -> Unit, appActions: (LoadedApp) -> List<IconAction>) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("most_used")) {
-        apps.chunked(COLUMNS).forEach { row ->
-            Row(Modifier.fillMaxWidth()) {
+private fun AppRows(
+    apps: List<LoadedApp>,
+    rows: Int,
+    onLaunch: (LoadedApp) -> Unit,
+    actions: (LoadedApp) -> List<IconAction>,
+    dragSource: DragSource?,
+    tag: String,
+) {
+    val drag = LocalDragController.current
+    if (dragSource == DragSource.PINNED && drag != null) {
+        DisposableEffect(drag) { onDispose { drag.pinnedSlots.clear() } }
+    }
+    val lines = apps.chunked(COLUMNS)
+    // More apps than rows scroll, and always stop on a whole row.
+    val state = rememberLazyListState()
+    LazyColumn(
+        state = state,
+        flingBehavior = rememberSnapFlingBehavior(state, SnapPosition.Start),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = APP_ROW_HEIGHT * rows)
+            .padding(horizontal = 8.dp)
+            .testTag(tag),
+    ) {
+        items(lines) { row ->
+            Row(Modifier.fillMaxWidth().height(APP_ROW_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
                 row.forEach { app ->
                     AppIcon(
                         app = app,
                         onClick = { onLaunch(app) },
-                        actions = { appActions(app) },
+                        actions = { actions(app) },
                         showLabel = true,
-                        modifier = Modifier.weight(1f).testTag("most_used_app"),
+                        dragSource = dragSource,
+                        modifier = Modifier
+                            .weight(1f)
+                            .then(
+                                if (dragSource == DragSource.PINNED && drag != null) {
+                                    Modifier.onGloballyPositioned { drag.pinnedSlots[app.key] = it.boundsInRoot() }
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .testTag("${tag}_app"),
                     )
                 }
                 repeat(COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
@@ -251,6 +300,9 @@ private fun MostUsedGrid(apps: List<LoadedApp>, onLaunch: (LoadedApp) -> Unit, a
 }
 
 private const val COLUMNS = 4
+
+/** A row of apps: a 52 dp icon, its label and some room around them. */
+private val APP_ROW_HEIGHT = 88.dp
 
 /** A contact row: 48 dp buttons plus 6 dp above and below. */
 private val CONTACT_ROW_HEIGHT = 60.dp

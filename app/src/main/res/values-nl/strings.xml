@@ -113,11 +113,7 @@
     <string name="corner_top_start">Linksboven</string>
     <string name="corner_bottom_end">Rechtsonder</string>
     <string name="corner_bottom_start">Linksonder</string>
-    <string name="settings_left_page">Linkerpagina</string>
-    <string name="left_contacts_first">Contacten boven, apps onder</string>
-    <string name="left_apps_first">Apps boven, contacten onder</string>
-    <string name="left_contacts_only">Alleen favoriete contacten</string>
-    <string name="left_apps_only">Alleen meest gebruikte apps</string>
+    <string name="settings_left_page">Bij de hand</string>
     <string name="most_used_apps">Meest gebruikte apps</string>
     <string name="settings_appearance">Uiterlijk</string>
     <string name="settings_theme_mode">Thema</string>
@@ -213,7 +209,7 @@
     <string name="setting_desktop_endless_summary">Na de laatste desktoppagina komt de eerste weer</string>
     <string name="setting_dock_left">Dock aan de linkerkant</string>
     <string name="setting_dock_left_summary">Het dock staat tegen de linkerrand van het scherm</string>
-    <string name="setting_mirrored">Lade en linkerpagina spiegelen</string>
+    <string name="setting_mirrored">Lade en Bij de hand spiegelen</string>
     <string name="setting_mirrored_summary">Voor linkshandigen: de letterbalk links en de bel- en berichtknoppen van contacten links</string>
     <string name="dock_swipe_off">Uit</string>
     <string name="dock_swipe_brightness">Helderheid van het scherm</string>
@@ -280,4 +276,17 @@
     <string name="ai_manual_show">Tabs tonen</string>
     <string name="ai_manual_unreadable">Dit antwoord kan niet gelezen worden. Plak het volledige antwoord, met het stuk tussen { en }.</string>
     <string name="ai_manual_no_tabs">Geen bruikbare tabs in dit antwoord.</string>
+    <string name="pinned_apps">Vastgepinde apps</string>
+    <string name="pinned_none">Druk ergens lang op een app en kies Vastpinnen bij de hand.</string>
+    <string name="pin_to_quick_page">Vastpinnen bij de hand</string>
+    <string name="unpin_from_quick_page">Losmaken</string>
+    <string name="hide_from_most_used">Hier niet meer tonen</string>
+    <string name="reset_most_used">Meest gebruikte apps wissen</string>
+    <string name="reset_most_used_summary">Vergeet hoe vaak elke app geopend werd, en toon weggelaten apps weer</string>
+    <string name="reset_most_used_confirm">De meest gebruikte apps beginnen opnieuw te tellen vanaf nul.</string>
+    <string name="reset">Wissen</string>
+    <plurals name="quick_rows">
+        <item quantity="one">%d rij</item>
+        <item quantity="other">%d rijen</item>
+    </plurals>
 </resources>

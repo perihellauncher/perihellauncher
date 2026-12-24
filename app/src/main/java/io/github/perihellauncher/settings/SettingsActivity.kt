@@ -83,6 +83,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.perihellauncher.MainActivity
 import io.github.perihellauncher.BuildConfig
 import io.github.perihellauncher.R
+import io.github.perihellauncher.core.LeftPart
+import io.github.perihellauncher.core.LeftPartSetting
 import io.github.perihellauncher.ai.AiSorter
 import io.github.perihellauncher.core.AppSearch
 import io.github.perihellauncher.core.DesktopLayout
@@ -99,7 +101,6 @@ import io.github.perihellauncher.core.AppCategory
 import io.github.perihellauncher.data.BadgeCorner
 import io.github.perihellauncher.data.BadgeStyle
 import io.github.perihellauncher.data.ThemeMode
-import io.github.perihellauncher.data.LeftLayout
 import io.github.perihellauncher.data.ScrubFocus
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.system.Badges
@@ -253,7 +254,7 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
     val sources by viewModel.searchSources.collectAsStateWithLifecycle()
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     val badges by viewModel.badges.collectAsStateWithLifecycle()
-    val leftLayout by viewModel.leftLayout.collectAsStateWithLifecycle()
+    val leftSetup by viewModel.leftSetup.collectAsStateWithLifecycle()
     var badgeAccess by remember { mutableStateOf(Badges.hasAccess(context)) }
     LifecycleResumeEffect(Unit) {
         badgeAccess = Badges.hasAccess(context)
@@ -572,13 +573,40 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
             )
         }
         item { SectionHeader(stringResource(R.string.settings_left_page)) }
-        listOf(
-            LeftLayout.CONTACTS_FIRST to R.string.left_contacts_first,
-            LeftLayout.APPS_FIRST to R.string.left_apps_first,
-            LeftLayout.CONTACTS_ONLY to R.string.left_contacts_only,
-            LeftLayout.APPS_ONLY to R.string.left_apps_only,
-        ).forEach { (layout, label) ->
-            item { RadioRow(stringResource(label), leftLayout == layout) { viewModel.setLeftLayout(layout) } }
+        leftSetup.parts.forEachIndexed { index, part ->
+            item(key = "quick_${part.part.name}") {
+                QuickPartRow(
+                    part = part,
+                    first = index == 0,
+                    last = index == leftSetup.parts.lastIndex,
+                    onShown = { viewModel.setQuickPartShown(part.part, it) },
+                    onMove = { viewModel.moveQuickPart(part.part, it) },
+                    onRows = { viewModel.setQuickPartRows(part.part, it) },
+                )
+            }
+        }
+        item {
+            var asking by remember { mutableStateOf(false) }
+            SettingRow(
+                title = stringResource(R.string.reset_most_used),
+                summary = stringResource(R.string.reset_most_used_summary),
+                onClick = { asking = true },
+                modifier = Modifier.testTag("reset_most_used"),
+            )
+            if (asking) {
+                AlertDialog(
+                    onDismissRequest = { asking = false },
+                    title = { Text(stringResource(R.string.reset_most_used)) },
+                    text = { Text(stringResource(R.string.reset_most_used_confirm)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            viewModel.resetMostUsed()
+                            asking = false
+                        }) { Text(stringResource(R.string.reset)) }
+                    },
+                    dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) } },
+                )
+            }
         }
         item { SectionHeader(stringResource(R.string.settings_search)) }
         item {
@@ -1211,3 +1239,49 @@ private enum class GridKind { DESKTOP, DRAWER, DOCK }
 
 /** The drawer scrolls, so its preview just shows a handful of rows. */
 private const val DRAWER_PREVIEW_ROWS = 6
+
+/** One part of the Quick page: shown or not, its place, and how many rows high. */
+@Composable
+private fun QuickPartRow(
+    part: LeftPartSetting,
+    first: Boolean,
+    last: Boolean,
+    onShown: (Boolean) -> Unit,
+    onMove: (Int) -> Unit,
+    onRows: (Int) -> Unit,
+) {
+    val title = stringResource(
+        when (part.part) {
+            LeftPart.CONTACTS -> R.string.favourite_contacts
+            LeftPart.PINNED -> R.string.pinned_apps
+            LeftPart.MOST_USED -> R.string.most_used_apps
+        },
+    )
+    var rows by remember(part.rows) { mutableFloatStateOf(part.rows.toFloat()) }
+    Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 4.dp).testTag("quick_part")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            IconButtonRes(R.drawable.ic_arrow_up, stringResource(R.string.move_up), enabled = !first) { onMove(-1) }
+            IconButtonRes(R.drawable.ic_arrow_down, stringResource(R.string.move_down), enabled = !last) { onMove(1) }
+            Switch(checked = part.shown, onCheckedChange = onShown, modifier = Modifier.padding(start = 4.dp, end = 12.dp))
+        }
+        if (part.shown) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 24.dp)) {
+                Text(
+                    text = pluralStringResource(R.plurals.quick_rows, rows.roundToInt(), rows.roundToInt()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(72.dp),
+                )
+                Slider(
+                    value = rows,
+                    onValueChange = { rows = it },
+                    onValueChangeFinished = { onRows(rows.roundToInt()) },
+                    valueRange = 1f..part.part.maxRows.toFloat(),
+                    steps = (part.part.maxRows - 2).coerceAtLeast(0),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}

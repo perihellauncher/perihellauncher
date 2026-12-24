@@ -5,6 +5,8 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.perihellauncher.core.LeftPageSetup
+import io.github.perihellauncher.core.LeftPart
 import io.github.perihellauncher.core.AlphabetIndex
 import io.github.perihellauncher.core.AppKey
 import io.github.perihellauncher.core.DesktopLayout
@@ -29,7 +31,6 @@ import io.github.perihellauncher.core.ScreenGestures
 import io.github.perihellauncher.data.BadgeCorner
 import io.github.perihellauncher.data.BadgeOptions
 import io.github.perihellauncher.data.BadgeStyle
-import io.github.perihellauncher.data.LeftLayout
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.data.OptionsStore
 import io.github.perihellauncher.data.SearchSources
@@ -60,10 +61,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val badges: StateFlow<BadgeOptions> = options.badges
         .stateIn(viewModelScope, SharingStarted.Eagerly, BadgeOptions())
 
-    val leftLayout: StateFlow<LeftLayout> = options.leftLayout
-        .stateIn(viewModelScope, SharingStarted.Eagerly, LeftLayout.CONTACTS_FIRST)
+    val leftSetup: StateFlow<LeftPageSetup> = options.leftSetup
+        .stateIn(viewModelScope, SharingStarted.Eagerly, LeftPageSetup())
 
-    fun setLeftLayout(value: LeftLayout) = launch { options.setLeftLayout(value) }
+    fun setQuickPartShown(part: LeftPart, shown: Boolean) = launch { options.editLeftSetup { it.withShown(part, shown) } }
+    fun moveQuickPart(part: LeftPart, by: Int) = launch { options.editLeftSetup { it.moved(part, by) } }
+    fun setQuickPartRows(part: LeftPart, rows: Int) = launch { options.editLeftSetup { it.withRows(part, rows) } }
+    fun resetMostUsed() = launch { options.resetUsage() }
     val theme: StateFlow<ThemeOptions> = options.theme
         .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeOptions())
 

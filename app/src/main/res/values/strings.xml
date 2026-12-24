@@ -113,11 +113,7 @@
     <string name="corner_top_start">Top left</string>
     <string name="corner_bottom_end">Bottom right</string>
     <string name="corner_bottom_start">Bottom left</string>
-    <string name="settings_left_page">Left page</string>
-    <string name="left_contacts_first">Contacts on top, apps below</string>
-    <string name="left_apps_first">Apps on top, contacts below</string>
-    <string name="left_contacts_only">Only favourite contacts</string>
-    <string name="left_apps_only">Only most used apps</string>
+    <string name="settings_left_page">Quick page</string>
     <string name="most_used_apps">Most used apps</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme_mode">Theme</string>
@@ -213,7 +209,7 @@
     <string name="setting_desktop_endless_summary">After the last desktop page comes the first again</string>
     <string name="setting_dock_left">Dock on the left</string>
     <string name="setting_dock_left_summary">The dock sits against the left edge of the screen</string>
-    <string name="setting_mirrored">Mirror the drawer and the left page</string>
+    <string name="setting_mirrored">Mirror the drawer and the Quick page</string>
     <string name="setting_mirrored_summary">For left-handed use: the letter bar on the left and the call and message buttons of contacts on the left</string>
     <string name="dock_swipe_off">Off</string>
     <string name="dock_swipe_brightness">Screen brightness</string>
@@ -280,4 +276,17 @@
     <string name="ai_manual_show">Show tabs</string>
     <string name="ai_manual_unreadable">This answer cannot be read. Paste the whole answer, with the part between { and }.</string>
     <string name="ai_manual_no_tabs">No usable tabs in this answer.</string>
+    <string name="pinned_apps">Pinned apps</string>
+    <string name="pinned_none">Long press an app anywhere and choose Pin to Quick page.</string>
+    <string name="pin_to_quick_page">Pin to Quick page</string>
+    <string name="unpin_from_quick_page">Unpin</string>
+    <string name="hide_from_most_used">Don\'t show here</string>
+    <string name="reset_most_used">Reset most used apps</string>
+    <string name="reset_most_used_summary">Forget how often each app was opened, and show apps you left out again</string>
+    <string name="reset_most_used_confirm">The most used apps start counting from zero.</string>
+    <string name="reset">Reset</string>
+    <plurals name="quick_rows">
+        <item quantity="one">%d row</item>
+        <item quantity="other">%d rows</item>
+    </plurals>
 </resources>

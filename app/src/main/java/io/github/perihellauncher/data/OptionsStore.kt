@@ -7,8 +7,10 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import io.github.perihellauncher.core.UsageCounts
 import io.github.perihellauncher.core.AppKey
+import io.github.perihellauncher.core.AppKeyList
+import io.github.perihellauncher.core.LeftPageSetup
+import io.github.perihellauncher.core.UsageCounts
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -27,14 +29,6 @@ data class BadgeOptions(
     val style: BadgeStyle = BadgeStyle.DOT,
     val corner: BadgeCorner = BadgeCorner.TOP_END,
 )
-
-/** What the left page shows, top to bottom. */
-enum class LeftLayout(val showContacts: Boolean, val showApps: Boolean, val appsFirst: Boolean) {
-    CONTACTS_FIRST(showContacts = true, showApps = true, appsFirst = false),
-    APPS_FIRST(showContacts = true, showApps = true, appsFirst = true),
-    CONTACTS_ONLY(showContacts = true, showApps = false, appsFirst = false),
-    APPS_ONLY(showContacts = false, showApps = true, appsFirst = true),
-}
 
 /** Light or dark: like the phone, or always one of them. */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -133,9 +127,43 @@ class OptionsStore(context: Context) {
     suspend fun setBadgeStyle(value: BadgeStyle) = store.edit { it[badgeStyleKey] = value.name }
     suspend fun setBadgeCorner(value: BadgeCorner) = store.edit { it[badgeCornerKey] = value.name }
 
-    val leftLayout: Flow<LeftLayout> = store.data.map { enumOr(it[leftLayoutKey], LeftLayout.CONTACTS_FIRST) }.distinctUntilChanged()
+    private val leftSetupKey = stringPreferencesKey("left_setup")
+    private val pinnedKey = stringPreferencesKey("pinned")
+    private val usageHiddenKey = stringPreferencesKey("usage_hidden")
 
-    suspend fun setLeftLayout(value: LeftLayout) = store.edit { it[leftLayoutKey] = value.name }
+    /** The parts of the Quick page; before 0.5.7 this was one of four layouts ("left_layout"). */
+    val leftSetup: Flow<LeftPageSetup> = store.data
+        .map { LeftPageSetup.parse(it[leftSetupKey], legacy = it[leftLayoutKey]) }
+        .distinctUntilChanged()
+
+    suspend fun editLeftSetup(how: (LeftPageSetup) -> LeftPageSetup) = store.edit { prefs ->
+        prefs[leftSetupKey] = how(LeftPageSetup.parse(prefs[leftSetupKey], legacy = prefs[leftLayoutKey])).serialize()
+    }
+
+    /** The apps pinned to the Quick page, in order. */
+    val pinned: Flow<List<AppKey>> = store.data.map { AppKeyList.parse(it[pinnedKey]) }.distinctUntilChanged()
+
+    suspend fun setPinned(key: AppKey, pinned: Boolean) = store.edit { prefs ->
+        val now = AppKeyList.parse(prefs[pinnedKey])
+        prefs[pinnedKey] = AppKeyList.serialize(if (pinned) now + key else now - key)
+    }
+
+    suspend fun movePinned(key: AppKey, index: Int) = store.edit { prefs ->
+        prefs[pinnedKey] = AppKeyList.serialize(AppKeyList.moved(AppKeyList.parse(prefs[pinnedKey]), key, index))
+    }
+
+    /** Apps left out of the most used apps, until the counts are reset. */
+    val usageHidden: Flow<Set<AppKey>> = store.data.map { AppKeyList.parse(it[usageHiddenKey]).toSet() }.distinctUntilChanged()
+
+    suspend fun hideFromUsage(key: AppKey) = store.edit { prefs ->
+        prefs[usageHiddenKey] = AppKeyList.serialize(AppKeyList.parse(prefs[usageHiddenKey]) + key)
+    }
+
+    /** Forgets how often each app was opened, and shows hidden apps again. */
+    suspend fun resetUsage() = store.edit { prefs ->
+        prefs.remove(usageKey)
+        prefs.remove(usageHiddenKey)
+    }
 
     val usage: Flow<UsageCounts> = store.data.map { UsageCounts.parse(it[usageKey]) }.distinctUntilChanged()
 
