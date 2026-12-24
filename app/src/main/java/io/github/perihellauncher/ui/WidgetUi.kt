@@ -173,10 +173,15 @@ fun WidgetTile(
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val haptics = LocalHapticFeedback.current
     val beingMoved = drag?.moving?.id == item.id
-    val startMove: (Offset) -> Unit = { root ->
-        menuOpen = false
-        drag?.moving = WidgetMove(item.width, item.height, from = place, id = item.id)
-        drag?.position = root
+    // Moving the finger after the long press: the first move picks the widget up.
+    val dragTo: (Offset) -> Unit = { root ->
+        if (drag != null && !locked) {
+            if (drag.moving == null) {
+                menuOpen = false
+                drag.moving = WidgetMove(item.width, item.height, from = place, id = item.id)
+            }
+            drag.position = root
+        }
     }
     Box(
         modifier
@@ -193,8 +198,7 @@ fun WidgetTile(
                 onLongPress = { menuOpen = true },
                 onDragMove = { x, y ->
                     // Raw screen spots; the launcher fills the screen, so they are root spots too.
-                    val root = Offset(x, y)
-                    if (!locked) if (drag?.moving == null) startMove(root) else drag.position = root
+                    dragTo(Offset(x, y))
                 },
                 onDragEnd = { dropped -> if (!dropped) drag?.moving = null else drag?.dropNow?.invoke() },
             )
@@ -209,8 +213,7 @@ fun WidgetTile(
                             },
                             onDrag = { change, _ ->
                                 change.consume()
-                                val root = coords?.takeIf { it.isAttached }?.localToRoot(change.position) ?: return@detectDragGesturesAfterLongPress
-                                if (!locked) if (drag?.moving == null) startMove(root) else drag.position = root
+                                coords?.takeIf { it.isAttached }?.let { dragTo(it.localToRoot(change.position)) }
                             },
                             onDragEnd = { drag?.dropNow?.invoke() },
                             onDragCancel = { drag?.moving = null },
