@@ -24,7 +24,7 @@ sealed interface DrawerItem {
 /** A letter header with the items under it. */
 data class ItemSection(val letter: String, val items: List<DrawerItem>)
 
-enum class TabKind { OWN, WORK, UNSORTED, ALL }
+enum class TabKind { OWN, WORK, PRIVATE, UNSORTED, ALL }
 
 /** One tab as the drawer shows it. [name] is null for the built-in tabs. */
 data class TabContent(
@@ -44,14 +44,18 @@ object DrawerTabs {
      * "Work" appears by itself when there are work-profile apps; like "Unsorted" it only
      * holds the apps that are in none of the own tabs, and those apps then leave "Unsorted".
      * When no tab would be left, everything is shown in a single "All apps" tab.
+     * With [privateSpace], a "Secure" tab follows "Work": the private space's apps are only
+     * there, never in the other tabs, and the tab is there even while it is locked (empty).
      */
     fun build(
         config: DrawerConfig,
         apps: List<AppEntry>,
         showUnsorted: Boolean,
         showAll: Boolean,
+        privateSpace: Boolean = false,
     ): List<TabContent> {
-        val visible = apps.filter { it.key !in config.hidden }
+        val private = apps.filter { it.isPrivate && it.key !in config.hidden }
+        val visible = apps.filter { it.key !in config.hidden && !it.isPrivate }
         val byKey = visible.associateBy { it.key }
         val inOwnTab = config.tabs.flatMap { it.apps }.toSet()
 
@@ -63,6 +67,9 @@ object DrawerTabs {
         val work = visible.filter { it.isWorkProfile && it.key !in inOwnTab }
         if (work.isNotEmpty()) {
             result += TabContent(DrawerConfig.WORK, TabKind.WORK, null, sections(DrawerConfig.WORK, work, config))
+        }
+        if (privateSpace) {
+            result += TabContent(DrawerConfig.PRIVATE, TabKind.PRIVATE, null, sections(DrawerConfig.PRIVATE, private, config))
         }
         if (showUnsorted) {
             val members = visible.filter { it.key !in inOwnTab && !it.isWorkProfile }

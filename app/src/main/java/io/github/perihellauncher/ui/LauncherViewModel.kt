@@ -30,6 +30,7 @@ import io.github.perihellauncher.core.Swipe
 import io.github.perihellauncher.core.TabKind
 import io.github.perihellauncher.widget.Widgets
 import io.github.perihellauncher.data.AppRepository
+import io.github.perihellauncher.data.PrivateSpace
 import io.github.perihellauncher.data.BadgeOptions
 import io.github.perihellauncher.data.Contact
 import io.github.perihellauncher.data.ContactsRepository
@@ -50,6 +51,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -182,9 +184,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private val tabOptions = combine(drawerStore.showUnsorted, drawerStore.showAll) { unsorted, all -> unsorted to all }
 
-    val tabs: StateFlow<List<UiTab>> = combine(namedApps, drawerConfig, tabOptions) { apps, config, (unsorted, all) ->
+    /** The private space, shown as the Secure tab; null when there is none. */
+    val privateSpace: StateFlow<PrivateSpace?> = repository.privateSpace
+
+    fun setPrivateLocked(locked: Boolean) = repository.setPrivateLocked(locked)
+
+    /** Opens Android's settings of the private space. */
+    fun openPrivateSpaceSettings(context: android.content.Context) {
+        val sender = repository.privateSpaceSettings() ?: return
+        runCatching { context.startIntentSender(sender, null, 0, 0, 0) }
+    }
+
+    private val hasPrivateSpace = repository.privateSpace.map { it != null }.distinctUntilChanged()
+
+    val tabs: StateFlow<List<UiTab>> = combine(namedApps, drawerConfig, tabOptions, hasPrivateSpace) { apps, config, (unsorted, all), private ->
         val byKey = apps.associateBy { it.key }
-        DrawerTabs.build(config, apps.map { it.entry }, unsorted, all).map { tab ->
+        DrawerTabs.build(config, apps.map { it.entry }, unsorted, all, private).map { tab ->
             UiTab(
                 id = tab.id,
                 kind = tab.kind,
@@ -388,7 +403,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         optionsStore.leftSetup,
     ) { (usage, left, pins), list, config, setup ->
         val skip = config.hidden + left + pins
-        val visible = list.filter { it.key !in skip }
+        // The private space stays out of sight, also while it is unlocked.
+        val visible = list.filter { it.key !in skip && !it.entry.isPrivate }
         val byKey = visible.associateBy { it.key }
         usage.top(visible.map { it.entry }, setup.rows(LeftPart.MOST_USED) * QUICK_COLUMNS).mapNotNull { byKey[it.key] }
     }
@@ -410,7 +426,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** Every app, hidden ones too, by name: to pick from for a swipe or a hidden folder. */
     val allApps: StateFlow<List<LoadedApp>> = namedApps
-        .map { list -> list.sortedBy { it.label.lowercase() } }
+        .map { list -> list.filterNot { it.entry.isPrivate }.sortedBy { it.label.lowercase() } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     fun appFor(key: AppKey): LoadedApp? = appsByKey.value[key]
@@ -498,7 +514,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val installed = apps.map { it.key.serialize() }.toSet()
             val known = drawerStore.knownApps.first()
             if (known != null) {
-                val fresh = apps.filter { it.key.serialize() !in known }.map { it.entry }
+                // The private space's apps only ever show in the Secure tab.
+                val fresh = apps.filter { it.key.serialize() !in known && !it.entry.isPrivate }.map { it.entry }
                 if (fresh.isNotEmpty()) drawerStore.update { it.withNewApps(fresh) }
             }
             val all = known.orEmpty() + installed

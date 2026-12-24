@@ -10,6 +10,8 @@
         tools:ignore="ProtectedPermissions" />
     <!-- "Uninstall" in the long-press menu asks the system to remove an app. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Lets the home app see the private space (Android 15+); Android grants it to the default home app only. -->
+    <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
     <!-- Favourite contacts on the left page and contacts in the search, only after the user allows it. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- READ_SMS and the badge service are only in the full edition: see src/full. -->

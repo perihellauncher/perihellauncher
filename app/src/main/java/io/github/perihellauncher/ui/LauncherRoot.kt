@@ -183,6 +183,7 @@ fun LauncherRoot(
     var editing by remember { mutableStateOf<LoadedApp?>(null) }
     var pickingIcon by remember { mutableStateOf<AppKey?>(null) }
     val iconPack by viewModel.iconPack.collectAsStateWithLifecycle()
+    val privateSpace by viewModel.privateSpace.collectAsStateWithLifecycle()
     var editingGestures by remember { mutableStateOf<GestureEdit?>(null) }
     var hiddenFolder by remember { mutableStateOf<HiddenFolderView?>(null) }
     var renamingFolder by remember { mutableStateOf<DrawerFolder?>(null) }
@@ -778,6 +779,9 @@ fun LauncherRoot(
                         scrollHaptics = scrollHaptics,
                         reachable = drawerReachable,
                         scrubFocus = scrubFocus,
+                        privateSpace = privateSpace,
+                        onPrivateLocked = viewModel::setPrivateLocked,
+                        onPrivateSettings = { viewModel.openPrivateSpaceSettings(context) },
                     )
                 }
             }

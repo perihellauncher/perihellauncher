@@ -196,6 +196,7 @@ data class DrawerConfig(
 
         /** Built-in tab with the work-profile apps that are in none of the own tabs. */
         const val WORK = "_work"
+        const val PRIVATE = "_private"
 
         /** Built-in tab with every app. */
         const val ALL = "_all"

@@ -307,4 +307,9 @@
     <string name="icon_follow_pack">Icoon van het icon pack</string>
     <string name="icon_own">Eigen icoon van de app</string>
     <string name="icon_search">Iconen zoeken</string>
+    <string name="tab_private">Beveiligd</string>
+    <string name="private_locked">Je privéruimte is vergrendeld.</string>
+    <string name="private_unlock">Ontgrendelen</string>
+    <string name="private_lock">Vergrendelen</string>
+    <string name="private_settings">Instellingen privéruimte</string>
 </resources>
