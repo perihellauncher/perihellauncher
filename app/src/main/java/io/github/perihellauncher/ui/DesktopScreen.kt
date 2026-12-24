@@ -365,8 +365,7 @@ internal fun DesktopPageGrid(
                         locked = locked,
                         modifier = Modifier.offset(stepW * item.cell.column, stepH * item.cell.row),
                     )
-                    return@key
-                }
+                } else {
                 val highlighted = hoverCell != null && covers(hoverCell, item.cell) && drag?.itemId != item.id
                 Box(
                     contentAlignment = Alignment.Center,
@@ -398,6 +397,7 @@ internal fun DesktopPageGrid(
                             modifier = Modifier.cellWidth(cellW).testTag("desktop_folder"),
                         )
                     }
+                }
                 }
             }
             }
