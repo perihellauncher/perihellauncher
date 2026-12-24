@@ -349,9 +349,9 @@ internal fun DesktopPageGrid(
                     }
                 }
             }
-            items.forEach {
+            items.forEach { item ->
                 // Keyed by id, so a tile never keeps the gestures of the item that was there before.
-                key(item.id) { item ->
+                key(item.id) {
                 if (item is UiDesktopItem.Widget) {
                     WidgetTile(
                         item = item,
