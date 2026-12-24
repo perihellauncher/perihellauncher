@@ -72,6 +72,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -415,6 +416,17 @@ fun LauncherRoot(
         if (overToDesktop) {
             delay(TO_DOCK_DELAY_MS)
             this.launch { pager.animateScrollToPage(Page.CENTER) }
+            desktopProgress.animateTo(1f)
+        }
+    }
+    // A widget held at the bottom of the middle screen opens the desktops, like the Desktop button.
+    val screenHeightPx = LocalWindowInfo.current.containerSize.height
+    val widgetBottomPx = with(LocalDensity.current) { WIDGET_TO_DESKTOP_BAND.toPx() }
+    val widgetToDesktop = widgetDrag.isDragging && !isDesktopOpen() && pager.currentPage == Page.CENTER &&
+        widgetDrag.position.y >= screenHeightPx - widgetBottomPx
+    LaunchedEffect(widgetToDesktop) {
+        if (widgetToDesktop) {
+            delay(TO_DOCK_DELAY_MS)
             desktopProgress.animateTo(1f)
         }
     }
@@ -965,7 +977,7 @@ fun LauncherRoot(
                 }
             }
             DraggedIcon(drag)
-            DraggedWidget(widgetDrag, widgetDrag.moving?.choice?.label)
+            DraggedWidget(widgetDrag, widgetDrag.moving?.let { it.choice?.label ?: it.label })
 
             // The widget list stays while one of its widgets is dragged (it holds the finger).
             picker?.let { (place, cell) ->
@@ -1154,6 +1166,7 @@ private val DRAGGED_ICON_SIZE = 56.dp
 
 /** The strip along the screen edge across from the dock that takes the edge swipes. */
 private val EDGE_SWIPE_WIDTH = 24.dp
+private val WIDGET_TO_DESKTOP_BAND = 72.dp
 
 /** The blur at 100% in the settings. */
 private val MAX_BLUR = 32.dp

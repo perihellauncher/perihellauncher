@@ -89,6 +89,8 @@ data class WidgetMove(
     val choice: WidgetChoice? = null,
     val from: WidgetPlace? = null,
     val id: String? = null,
+    /** The name shown under the finger while it moves. */
+    val label: String? = null,
 )
 
 /** The widget under the finger while one is dragged, and where the screens with widgets are. */
@@ -173,6 +175,16 @@ fun WidgetTile(
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val haptics = LocalHapticFeedback.current
     val beingMoved = drag?.moving?.id == item.id
+    val context = LocalContext.current
+    val clockName = stringResource(R.string.widget_clock)
+    val drawerName = stringResource(R.string.widget_drawer_button)
+    val name = {
+        when (val kind = item.kind) {
+            is WidgetKind.System -> Widgets.info(context, kind)?.loadLabel(context.packageManager)
+            WidgetKind.Clock -> clockName
+            WidgetKind.DrawerButton -> drawerName
+        }
+    }
     // A locked layout leaves some widgets without menu entries: then there is no menu.
     val openMenu = { if (actions(item).isNotEmpty()) menuOpen = true }
     // Taps on Perihel's own widgets, but not the lift after a long press.
@@ -182,7 +194,7 @@ fun WidgetTile(
         if (drag != null && !locked) {
             if (drag.moving == null) {
                 menuOpen = false
-                drag.moving = WidgetMove(item.width, item.height, from = place, id = item.id)
+                drag.moving = WidgetMove(item.width, item.height, from = place, id = item.id, label = name())
             }
             drag.position = root
         }

@@ -121,8 +121,14 @@ fun DesktopScreen(
                 0
             } else {
                 val p = if (movingWidget) widgetDrag!!.position else drag.position
+                // A widget turns the page when its side is pushed past the grid's edge, since
+                // the finger is in its middle and cannot reach the edge band.
+                val reach = widgetDrag?.moving?.let { it.width * grid.bounds.width / grid.columns / 2f } ?: 0f
                 when {
                     p.y !in grid.bounds.top..grid.bounds.bottom -> 0
+                    reach > 0f && p.x - reach <= grid.bounds.left - edgePx -> -1
+                    reach > 0f && p.x + reach >= grid.bounds.right + edgePx -> 1
+                    reach > 0f -> 0
                     // A thin band inside the grid, so the outer columns stay usable, up to the screen edge.
                     p.x <= grid.bounds.left + edgePx -> -1
                     p.x >= grid.bounds.right - edgePx -> 1
