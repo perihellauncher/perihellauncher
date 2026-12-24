@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.settings
 
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.text.AnnotatedString
+import io.github.perihellauncher.ai.AiPrompt
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
@@ -157,32 +163,15 @@ fun AiSortButton(viewModel: SettingsViewModel) {
             },
             confirmButton = {},
         )
-        is AiStep.Preview -> {
-            val names = remember(shown) { shown.apps.map { it.label }.distinct() }
-            AlertDialog(
-            onDismissRequest = { step = null },
-            title = { Text(stringResource(R.string.ai_preview_title)) },
-            text = {
-                LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    items(shown.tabs) { tab ->
-                        Text(tab.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
-                        Text(
-                            tab.apps.mapNotNull { names.getOrNull(it) }.joinToString(", "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+        is AiStep.Preview -> AiPreviewDialog(
+            tabs = shown.tabs,
+            apps = shown.apps,
+            onApply = {
+                viewModel.applyAiTabs(shown.tabs, shown.apps)
+                step = null
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.applyAiTabs(shown.tabs, shown.apps)
-                    step = null
-                }, modifier = Modifier.testTag("ai_apply")) { Text(stringResource(R.string.ai_apply)) }
-            },
-            dismissButton = { TextButton(onClick = { step = null }) { Text(stringResource(R.string.cancel)) } },
-            )
-        }
+            onDismiss = { step = null },
+        )
         is AiStep.Failed -> AlertDialog(
             onDismissRequest = { step = null },
             title = { Text(stringResource(R.string.ai_failed_title)) },
@@ -278,4 +267,131 @@ private fun AiSetupDialog(
         confirmButton = { TextButton(onClick = { onSave(settings) }) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/** The proposed tabs, with Apply or Cancel. */
+@Composable
+private fun AiPreviewDialog(tabs: List<SuggestedTab>, apps: List<LoadedApp>, onApply: () -> Unit, onDismiss: () -> Unit) {
+    val names = remember(apps) { apps.map { it.label }.distinct() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.ai_preview_title)) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                items(tabs) { tab ->
+                    Text(tab.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+                    Text(
+                        tab.apps.mapNotNull { names.getOrNull(it) }.joinToString(", "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onApply, modifier = Modifier.testTag("ai_apply")) { Text(stringResource(R.string.ai_apply)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/**
+ * Sorting through an AI chat of your own (ChatGPT, Gemini, Claude…), in both editions:
+ * Perihel copies the question with the app names, the user pastes the answer back.
+ * Nothing goes over the internet from Perihel itself.
+ */
+@Composable
+fun ManualAiSortButton(viewModel: SettingsViewModel) {
+    var open by remember { mutableStateOf(false) }
+    var preview by remember { mutableStateOf<Pair<List<SuggestedTab>, List<LoadedApp>>?>(null) }
+    Column {
+        TextButton(onClick = { open = true }, modifier = Modifier.padding(horizontal = 16.dp).testTag("ai_manual")) {
+            Image(
+                painter = painterResource(R.drawable.ic_apps),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.ai_manual))
+        }
+        Text(
+            text = stringResource(R.string.ai_manual_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+        )
+    }
+    if (open) {
+        // The apps are fixed when the dialog opens, so the numbers in the answer match.
+        val apps = remember { viewModel.aiCandidates() }
+        val names = remember(apps) { apps.map { it.label }.distinct() }
+        val language = LocalConfiguration.current.locales[0].getDisplayLanguage(Locale.ENGLISH)
+        val clipboard = LocalClipboardManager.current
+        val context = LocalContext.current
+        val resources = LocalResources.current
+        val copied = stringResource(R.string.ai_manual_copied)
+        var answer by remember { mutableStateOf("") }
+        var error by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(stringResource(R.string.ai_manual)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(stringResource(R.string.ai_manual_step1, names.size), style = MaterialTheme.typography.bodyMedium)
+                    TextButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(AiPrompt.prompt(names, language)))
+                            Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+                        },
+                        enabled = names.isNotEmpty(),
+                        modifier = Modifier.testTag("ai_manual_copy"),
+                    ) { Text(stringResource(R.string.ai_manual_copy)) }
+                    Text(stringResource(R.string.ai_manual_step2), style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.size(8.dp))
+                    OutlinedTextField(
+                        value = answer,
+                        onValueChange = {
+                            answer = it
+                            error = null
+                        },
+                        label = { Text(stringResource(R.string.ai_manual_answer)) },
+                        minLines = 3,
+                        maxLines = 8,
+                        isError = error != null,
+                        supportingText = error?.let { { Text(it) } },
+                        modifier = Modifier.fillMaxWidth().testTag("ai_manual_answer"),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = answer.isNotBlank(),
+                    onClick = {
+                        runCatching { AiPrompt.parse(answer, names.size) }
+                            .onSuccess { tabs ->
+                                if (tabs.isEmpty()) {
+                                    error = resources.getString(R.string.ai_manual_no_tabs)
+                                } else {
+                                    preview = tabs to apps
+                                    open = false
+                                }
+                            }
+                            .onFailure { error = resources.getString(R.string.ai_manual_unreadable) }
+                    },
+                    modifier = Modifier.testTag("ai_manual_show"),
+                ) { Text(stringResource(R.string.ai_manual_show)) }
+            },
+            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    preview?.let { (tabs, apps) ->
+        AiPreviewDialog(
+            tabs = tabs,
+            apps = apps,
+            onApply = {
+                viewModel.applyAiTabs(tabs, apps)
+                preview = null
+            },
+            onDismiss = { preview = null },
+        )
+    }
 }

@@ -840,6 +840,7 @@ private fun ColumnScope.TabsScreen(viewModel: SettingsViewModel, onBack: () -> U
         if (AiSorter.AVAILABLE) {
             item { AiSortButton(viewModel) }
         }
+        item { ManualAiSortButton(viewModel) }
     }
 
     coloring?.let { tab ->

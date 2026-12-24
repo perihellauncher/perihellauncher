@@ -23,25 +23,9 @@ object AiSorter {
     const val AVAILABLE = true
 
     suspend fun sort(settings: AiSettings, names: List<String>, language: String): List<SuggestedTab> = withContext(Dispatchers.IO) {
-        val prompt = prompt(names, language)
+        val prompt = AiPrompt.prompt(names, language)
         val text = if (settings.provider == AiProvider.CLAUDE) claude(settings, prompt) else openAiCompatible(settings, prompt)
-        parse(text, names.size)
-    }
-
-    private fun prompt(names: List<String>, language: String): String {
-        val list = names.mapIndexed { i, name -> "$i. $name" }.joinToString("\n")
-        return """
-            These are the apps on someone's phone, by number. Group them into drawer tabs
-            for their home screen: between 3 and 8 tabs in total, never more. Each tab is a
-            broad kind of app with at least 3 apps, such as communication, media, tools,
-            system, travel or shopping, with a short name of one or two words in this
-            language: $language. A tab per app is wrong: put every app in the broad tab that
-            fits it best, and leave out an app only if no tab fits at all. Only call a tab
-            Games if its apps really are games.
-            Answer with JSON only, in this form: {"tabs": [{"name": "Games", "apps": [0, 4]}]}
-
-            $list
-        """.trimIndent()
+        AiPrompt.parse(text, names.size)
     }
 
     /** Claude through Anthropic's SDK, with structured output and refusal fallbacks. */
@@ -135,36 +119,4 @@ object AiSorter {
             .putAdditionalProperty("additionalProperties", JsonValue.from(false))
             .build()
     }
-
-    /** Reads the answer; app numbers out of range, repeats and empty tabs are dropped. */
-    internal fun parse(text: String, count: Int): List<SuggestedTab> {
-        // Some models think aloud first (<think>…</think>) or wrap the JSON in a code block or
-        // a sentence: drop the thinking and read from the first brace before "tabs".
-        val clean = text.replace(Regex("(?s)<think>.*?</think>"), "")
-        val tabsAt = clean.indexOf("\"tabs\"")
-        val start = if (tabsAt >= 0) clean.lastIndexOf('{', tabsAt) else clean.indexOf('{')
-        val end = clean.lastIndexOf('}')
-        if (start < 0 || end <= start) throw AiSortException("no JSON in the answer: ${clean.take(200)}")
-        val json = clean.substring(start, end + 1)
-        val tabs = JSONObject(json).getJSONArray("tabs")
-        val used = mutableSetOf<Int>()
-        return (0 until tabs.length()).mapNotNull { i ->
-            val tab = tabs.getJSONObject(i)
-            val name = tab.optString("name").trim()
-            val apps = tab.getJSONArray("apps")
-            val members = (0 until apps.length()).map { apps.optInt(it, -1) }.filter { it in 0 until count && used.add(it) }
-            if (name.isEmpty() || members.isEmpty()) null else SuggestedTab(name, members)
-        }.let(::tidy)
-    }
-
-    /**
-     * Small models often ignore the limits and make a tab per app. Tabs with one app are
-     * dropped (those apps stay in Unsorted), and of more than [MAX_TABS] only the biggest stay.
-     */
-    internal fun tidy(tabs: List<SuggestedTab>): List<SuggestedTab> {
-        val kept = tabs.filter { it.apps.size >= 2 }
-        return if (kept.size <= MAX_TABS) kept else kept.sortedByDescending { it.apps.size }.take(MAX_TABS)
-    }
-
-    private const val MAX_TABS = 8
 }
