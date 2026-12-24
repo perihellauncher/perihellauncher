@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.BoxWithConstraints
 import io.github.perihellauncher.core.ScreenGesture
@@ -228,13 +229,33 @@ internal fun ClockAndDate(onClockClick: () -> Unit, onDateClick: () -> Unit, mod
     val date = remember(now, locale) {
         SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEEdMMM"), locale).format(Date(now))
     }
-    // As a smaller widget, the clock and date shrink with it instead of breaking over lines.
+    // The clock fills its widget: the digits as wide as the widget allows, the date under them.
+    // Measured with the widest digits, so the size does not jump from minute to minute.
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val headline = MaterialTheme.typography.headlineSmall
+    val title = MaterialTheme.typography.titleLarge
+    val baseTime = MaterialTheme.typography.displayLarge.copy(fontSize = 76.sp, lineHeight = 84.sp, fontWeight = FontWeight.Light)
+    val widest = remember(time) { time.replace(Regex("[0-9]"), "8") }
     BoxWithConstraints(modifier) {
-        val byWidth = if (constraints.hasBoundedWidth) maxWidth / CLOCK_FULL_WIDTH else 1f
-        val byHeight = if (constraints.hasBoundedHeight) maxHeight / CLOCK_FULL_HEIGHT else 1f
-        val scale = minOf(1f, byWidth, byHeight).coerceAtLeast(0.3f)
-        val headline = MaterialTheme.typography.headlineSmall
-        val title = MaterialTheme.typography.titleLarge
+        val timeSize = remember(widest, baseTime) { measurer.measure(widest, baseTime, maxLines = 1, softWrap = false).size }
+        val markerWidth = if (marker.isEmpty()) 0 else remember(marker, title) { measurer.measure(marker, title, maxLines = 1).size.width }
+        val dateSize = remember(date, headline) { measurer.measure(date, headline, maxLines = 1, softWrap = false).size }
+        val slack = with(density) { 4.dp.toPx() }
+        val width = constraints.maxWidth - slack
+        // Without a size to fill, the clock keeps its normal size.
+        fun fit(room: Float, bounded: Boolean, size: Int) = if (bounded) room / size else 1f
+        // The digits take about two thirds of the height, the date the rest.
+        val scale = minOf(
+            fit(width, constraints.hasBoundedWidth, timeSize.width + markerWidth),
+            fit(constraints.maxHeight * TIME_SHARE, constraints.hasBoundedHeight, timeSize.height),
+            CLOCK_MAX_SCALE,
+        ).coerceAtLeast(0.3f)
+        val dateScale = minOf(
+            scale,
+            fit(width, constraints.hasBoundedWidth, dateSize.width),
+            fit(constraints.maxHeight * (1 - TIME_SHARE), constraints.hasBoundedHeight, dateSize.height),
+        ).coerceAtLeast(0.3f)
         Column {
             Row(
                 verticalAlignment = Alignment.Bottom,
@@ -245,7 +266,7 @@ internal fun ClockAndDate(onClockClick: () -> Unit, onDateClick: () -> Unit, mod
                     maxLines = 1,
                     softWrap = false,
                     style = OnWallpaper.style(
-                        MaterialTheme.typography.displayLarge.copy(fontSize = 76.sp * scale, lineHeight = 84.sp * scale, fontWeight = FontWeight.Light),
+                        baseTime.copy(fontSize = baseTime.fontSize * scale, lineHeight = baseTime.lineHeight * scale),
                     ),
                 )
                 if (marker.isNotEmpty()) {
@@ -261,7 +282,7 @@ internal fun ClockAndDate(onClockClick: () -> Unit, onDateClick: () -> Unit, mod
                 text = date,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = OnWallpaper.style(headline.copy(fontSize = headline.fontSize * scale, lineHeight = headline.lineHeight * scale)),
+                style = OnWallpaper.style(headline.copy(fontSize = headline.fontSize * dateScale, lineHeight = headline.lineHeight * dateScale)),
                 modifier = Modifier.testTag("date").clickable(onClick = onDateClick),
             )
         }
@@ -316,6 +337,8 @@ private val DOCK_ROOM = 84.dp
 private val SEARCH_ROOM = 88.dp
 private const val MINUTE_MS = 60_000L
 
-/** The room the clock and date take at full size; a smaller widget scales them down. */
-private val CLOCK_FULL_WIDTH = 260.dp
-private val CLOCK_FULL_HEIGHT = 130.dp
+/** The part of the widget's height for the digits; the date gets the rest. */
+private const val TIME_SHARE = 0.68f
+
+/** How far the clock grows in a big widget. */
+private const val CLOCK_MAX_SCALE = 2.5f
