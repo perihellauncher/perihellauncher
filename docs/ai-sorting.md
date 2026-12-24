@@ -4,6 +4,10 @@
 
 The full edition of Perihel can ask an AI service to group your apps into drawer tabs. It is optional and off until you set it up. The standard edition has no internet access and does not have this feature.
 
+## Without an API key: through an AI chat (both editions)
+
+Under **Sort with an AI chat**, tap **Copy question**: Perihel puts the question with the names of your apps that are in no tab yet on the clipboard. Paste it in ChatGPT, Gemini, Claude or any other chat, copy the whole answer, paste it back in Perihel and tap **Show tabs**. You see the proposed tabs first, with **Apply** or **Cancel**. Perihel itself sends nothing, so this also works in the standard edition, and with the free versions of those chats. In a test with 65 apps, Claude and Gemini sorted best, ChatGPT a little less well.
+
 ## What is sent, and what it costs
 
 - Only the names of the apps that are in no tab yet (or all apps, if every app already has a tab). Perihel shows you the list first and sends nothing before you tap **Send**.
