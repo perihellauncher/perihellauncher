@@ -623,6 +623,7 @@ fun LauncherRoot(
                 add(IconAction(reconfigureLabel, R.drawable.ic_settings) { scope.launch { widgetBinder.configure((kind as WidgetKind.System).widgetId) } })
             }
             if (!layoutLocked) add(IconAction(removeLabel, R.drawable.ic_delete) { viewModel.removeWidget(place, item.id) })
+            if (layoutLocked) add(IconAction(unlockLayout, R.drawable.ic_lock_open) { viewModel.setLayoutLocked(false) })
         }
     }
     val ownWidgets = listOf(
@@ -739,6 +740,13 @@ fun LauncherRoot(
                         widgets = center,
                         dockLeft = dockLeft,
                         onAddWidget = if (layoutLocked) null else { cell -> picker = WidgetPlace.Center to cell },
+                        extraActions = listOf(
+                            if (layoutLocked) {
+                                IconAction(unlockLayout, R.drawable.ic_lock_open) { viewModel.setLayoutLocked(false) }
+                            } else {
+                                IconAction(lockLayout, R.drawable.ic_lock) { viewModel.setLayoutLocked(true) }
+                            },
+                        ),
                         widgetActions = { widgetActions(WidgetPlace.Center, it) },
                         onOpenDrawer = openDrawer,
                         onResizeWidget = { id, cell, w, h -> viewModel.resizeWidget(WidgetPlace.Center, id, cell, w, h) },
@@ -957,6 +965,7 @@ fun LauncherRoot(
                 }
             }
             DraggedIcon(drag)
+            DraggedWidget(widgetDrag, widgetDrag.moving?.choice?.label)
 
             // The widget list stays while one of its widgets is dragged (it holds the finger).
             picker?.let { (place, cell) ->

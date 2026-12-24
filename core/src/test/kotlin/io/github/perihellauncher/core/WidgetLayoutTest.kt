@@ -26,6 +26,14 @@ class WidgetLayoutTest {
     }
 
     @Test
+    fun movedAppOnWidgetStaysWhereItWas() {
+        val layout = DesktopLayout()
+            .withWidget(0, widget("w", Cell(0, 0), 2, 2))
+            .withAppDropped(0, Cell(3, 3), a, "x", "Folder")
+        assertEquals(layout, layout.withMoved("x", 0, Cell(1, 1), "Folder"))
+    }
+
+    @Test
     fun takenAreaMovesWidgetToAFreeOne() {
         val layout = DesktopLayout()
             .withAppDropped(0, Cell(0, 0), a, "x", "Folder")

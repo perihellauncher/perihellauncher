@@ -443,6 +443,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun moveDockToDesktop(page: Int, cell: Cell, app: LoadedApp) {
         val id = newId()
         viewModelScope.launch {
+            // Not onto a widget: the icon stays in the dock.
+            if (desktopStore.layout.first().itemCovering(page, cell) is DesktopItem.Widget) return@launch
             desktopStore.update { it.withAppDropped(page, cell, app.key, id, folderName) }
             val loose = desktopStore.layout.first().item(id)?.second is DesktopItem.App
             if (loose) gestureStore.update { it.moved(IconGestures.dockTarget(app.key), id) }

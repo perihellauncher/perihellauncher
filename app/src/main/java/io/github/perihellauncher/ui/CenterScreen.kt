@@ -82,6 +82,7 @@ fun CenterScreen(
     onOpenDrawer: () -> Unit,
     onResizeWidget: (String, Cell, Int, Int) -> Unit,
     modifier: Modifier = Modifier,
+    extraActions: List<IconAction> = emptyList(),
     screenGestures: Map<ScreenGesture, () -> Unit> = emptyMap(),
 ) {
     val widgetDrag = LocalWidgetDrag.current
@@ -94,8 +95,7 @@ fun CenterScreen(
         listOfNotNull(
             onAddWidget?.let { add -> IconAction(addWidgetLabel, R.drawable.ic_widgets) { add(cell) } },
             IconAction(themeLabel, R.drawable.ic_dark_mode) { onSetDark(!isDark) },
-            IconAction(settingsLabel, R.drawable.ic_settings, onOpenSettings),
-        )
+        ) + extraActions + IconAction(settingsLabel, R.drawable.ic_settings, onOpenSettings)
     }
     val doubleTap = screenGestures[ScreenGesture.DOUBLE_TAP]
     val currentDoubleTap by rememberUpdatedState(doubleTap)

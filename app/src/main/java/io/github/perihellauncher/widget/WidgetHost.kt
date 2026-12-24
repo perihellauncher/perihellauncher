@@ -59,9 +59,10 @@ private class PerihelWidgetHost(context: Context) : AppWidgetHost(context, Widge
 }
 
 /**
- * A widget on screen. The widget gets every touch as usual, except a long press: that opens
- * Perihel's menu for it ([onLongPress]), and moving the finger after it reports the drag
- * ([onDragMove], [onDragEnd]) instead of passing it to the widget.
+ * A widget on screen. The widget gets every touch as usual, except a long press: moving the
+ * finger after it reports the drag ([onDragMove], [onDragEnd]) instead of passing it to the
+ * widget, and letting go without moving opens Perihel's menu for it ([onLongPress]). The menu
+ * waits for the finger to lift, because a menu window would take the touch away.
  */
 class PerihelWidgetView(context: Context) : AppWidgetHostView(context) {
     var onLongPress: (() -> Unit)? = null
@@ -77,7 +78,6 @@ class PerihelWidgetView(context: Context) : AppWidgetHostView(context) {
     private val longPress = Runnable {
         longPressed = true
         performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-        onLongPress?.invoke()
         // From the next event on, onInterceptTouchEvent takes the touch, and the widget
         // itself gets a cancel.
     }
@@ -119,7 +119,11 @@ class PerihelWidgetView(context: Context) : AppWidgetHostView(context) {
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 handler.removeCallbacks(longPress)
-                if (dragging) onDragEnd?.invoke(ev.actionMasked == MotionEvent.ACTION_UP)
+                if (dragging) {
+                    onDragEnd?.invoke(ev.actionMasked == MotionEvent.ACTION_UP)
+                } else if (longPressed && ev.actionMasked == MotionEvent.ACTION_UP) {
+                    onLongPress?.invoke()
+                }
                 dragging = false
                 if (ev.actionMasked == MotionEvent.ACTION_CANCEL) longPressed = false
             }

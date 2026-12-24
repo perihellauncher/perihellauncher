@@ -173,6 +173,10 @@ fun WidgetTile(
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val haptics = LocalHapticFeedback.current
     val beingMoved = drag?.moving?.id == item.id
+    // A locked layout leaves some widgets without menu entries: then there is no menu.
+    val openMenu = { if (actions(item).isNotEmpty()) menuOpen = true }
+    // Taps on Perihel's own widgets, but not the lift after a long press.
+    val guard: (() -> Unit) -> () -> Unit = { action -> { if (!menuOpen && drag?.moving == null) action() } }
     // Moving the finger after the long press: the first move picks the widget up.
     val dragTo: (Offset) -> Unit = { root ->
         if (drag != null && !locked) {
@@ -195,7 +199,7 @@ fun WidgetTile(
                 kind = kind,
                 width = width,
                 height = height,
-                onLongPress = { menuOpen = true },
+                onLongPress = openMenu,
                 onDragMove = { x, y ->
                     // Raw screen spots; the launcher fills the screen, so they are root spots too.
                     dragTo(Offset(x, y))
@@ -209,7 +213,7 @@ fun WidgetTile(
                         detectDragGesturesAfterLongPress(
                             onDragStart = {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                menuOpen = true
+                                openMenu()
                             },
                             onDrag = { change, _ ->
                                 change.consume()
@@ -222,11 +226,11 @@ fun WidgetTile(
             ) {
                 when (kind) {
                     WidgetKind.Clock -> ClockAndDate(
-                        onClockClick = onClockClick,
-                        onDateClick = onDateClick,
+                        onClockClick = guard(onClockClick),
+                        onDateClick = guard(onDateClick),
                         modifier = Modifier.padding(start = 16.dp, top = 16.dp),
                     )
-                    WidgetKind.DrawerButton -> DrawerButtonWidget(onOpenDrawer, Modifier.align(Alignment.Center))
+                    WidgetKind.DrawerButton -> DrawerButtonWidget(guard(onOpenDrawer), Modifier.align(Alignment.Center))
                     is WidgetKind.System -> Unit
                 }
             }
@@ -400,7 +404,7 @@ fun WidgetPicker(
     val dragging = drag?.moving?.choice != null
     val haptics = LocalHapticFeedback.current
     Surface(
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+        color = MaterialTheme.colorScheme.surface,
         modifier = Modifier.fillMaxSize().alpha(if (dragging) 0f else 1f).testTag("widget_picker"),
     ) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
@@ -495,6 +499,34 @@ private fun WidgetPreview(choice: WidgetChoice, modifier: Modifier = Modifier) {
                 modifier = Modifier.size(36.dp),
             )
             choice.own == WidgetKind.Clock -> Text("12:00", style = MaterialTheme.typography.headlineMedium)
+        }
+    }
+}
+
+/** What follows the finger while a widget is dragged: a small card with its name. */
+@Composable
+fun DraggedWidget(drag: WidgetDrag, name: String?) {
+    if (drag.moving == null) return
+    val density = LocalDensity.current
+    val halfW = with(density) { 60.dp.toPx() }
+    val halfH = with(density) { 24.dp.toPx() }
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
+        modifier = Modifier
+            .offset { androidx.compose.ui.unit.IntOffset((drag.position.x - halfW).roundToInt(), (drag.position.y - halfH * 3).roundToInt()) }
+            .size(width = 120.dp, height = 48.dp)
+            .testTag("dragged_widget"),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                name ?: stringResource(R.string.widgets),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
         }
     }
 }

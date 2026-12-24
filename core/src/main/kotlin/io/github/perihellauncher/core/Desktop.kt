@@ -222,6 +222,8 @@ data class DesktopLayout(
         // Checked without the icon itself, which may overlap its own new spot by half a cell.
         val target = removed.pages[page].itemCovering(cell, span)
         if (target != null && item is DesktopItem.Folder) return this
+        // Icons do not land on widgets; they stay where they were.
+        if (target is DesktopItem.Widget && item !is DesktopItem.Widget) return this
         if (item is DesktopItem.Widget && (!removed.fits(cell, item.width, item.height) ||
                 !removed.pages[page].isFree(cell, item.width, item.height, span))
         ) {
@@ -280,6 +282,7 @@ data class DesktopLayout(
         val folder = item(folderId)?.second as? DesktopItem.Folder ?: return this
         if (key !in folder.apps || !inGrid(cell) || page < 0 || page > pages.size) return this
         if (itemCovering(page, cell)?.id == folderId) return this
+        if (itemCovering(page, cell) is DesktopItem.Widget) return this
         return withLeftFolder(folderId, key).withAppDropped(page, cell, key, newId, folderName)
     }
 
