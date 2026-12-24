@@ -86,7 +86,7 @@ Telefoon en computer moeten op hetzelfde netwerk zitten, en de firewall van de c
 4. Tik **Opslaan**. Perihel toont de app-namen die het zal versturen; tik **Versturen**.
 5. Bekijk de voorgestelde tabs en tik **Toepassen**, of **Annuleren** om alles te laten zoals het was.
 
-Lukt het niet, controleer dan de sleutel, de modelnaam, je tegoed en de internetverbinding.
+Lukt het niet, dan toont Perihel de reden. Controleer de sleutel, je tegoed en de internetverbinding, en typ de modelnaam precies zoals de dienst of server hem toont (bijvoorbeeld `google/gemma-4-12b-qat` in Bionic): met een verkeerde naam antwoorden sommige servers met het model dat toevallig geladen is, of met een vage fout. Perihel houdt het scherm aan tijdens het wachten, want een telefoon in slaapstand verbreekt de verbinding.
 
 ## Veiligheid
 

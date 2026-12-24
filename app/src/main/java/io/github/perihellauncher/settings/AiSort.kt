@@ -29,6 +29,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -143,7 +145,16 @@ fun AiSortButton(viewModel: SettingsViewModel) {
         AiStep.Waiting -> AlertDialog(
             onDismissRequest = {},
             title = { Text(stringResource(R.string.ai_waiting)) },
-            text = { CircularProgressIndicator() },
+            text = {
+                // Keep the screen on while waiting: in sleep the phone drops the connection,
+                // and a model on a home computer can take minutes.
+                val view = LocalView.current
+                DisposableEffect(view) {
+                    view.keepScreenOn = true
+                    onDispose { view.keepScreenOn = false }
+                }
+                CircularProgressIndicator()
+            },
             confirmButton = {},
         )
         is AiStep.Preview -> {

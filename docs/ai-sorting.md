@@ -86,7 +86,7 @@ Phone and computer must be on the same network, and the computer's firewall must
 4. Tap **Save**. Perihel shows the app names it will send; tap **Send**.
 5. Look at the proposed tabs and tap **Apply**, or **Cancel** to keep everything as it was.
 
-If it fails, check the key, the model name, your credit and the internet connection.
+If it fails, Perihel shows the reason. Check the key, your credit and the internet connection, and type the model name exactly as the service or server shows it (for example `google/gemma-4-12b-qat` in Bionic): with a wrong name some servers answer with whatever model is loaded, or with a vague error. Perihel keeps the screen on while it waits, because a phone that goes to sleep drops the connection.
 
 ## Safety
 
