@@ -113,10 +113,19 @@ fun CenterScreen(
             .testTag("center_screen")
             .pointerInput(Unit) {
                 var total = 0f
+                // A widget being moved is not a swipe: no notifications or desktops after the drop.
+                var movedWidget = false
                 detectVerticalDragGestures(
-                    onDragStart = { total = 0f },
-                    onVerticalDrag = { _, dy -> total += dy },
+                    onDragStart = {
+                        total = 0f
+                        movedWidget = widgetDrag?.isDragging == true
+                    },
+                    onVerticalDrag = { _, dy ->
+                        total += dy
+                        if (widgetDrag?.isDragging == true) movedWidget = true
+                    },
                     onDragEnd = {
+                        if (movedWidget) return@detectVerticalDragGestures
                         if (total > swipeThresholdPx) onSwipeDown() else if (total < -swipeThresholdPx) onSwipeUp()
                     },
                 )

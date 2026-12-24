@@ -170,10 +170,18 @@ fun DesktopScreen(
             .testTag("desktop")
             .pointerInput(Unit) {
                 var total = 0f
+                // A widget being moved is not a swipe: the desktops stay open after the drop.
+                var movedWidget = false
                 detectVerticalDragGestures(
-                    onDragStart = { total = 0f },
-                    onVerticalDrag = { _, dy -> total += dy },
-                    onDragEnd = { if (total > swipeThresholdPx) onClose() },
+                    onDragStart = {
+                        total = 0f
+                        movedWidget = widgetDrag?.isDragging == true
+                    },
+                    onVerticalDrag = { _, dy ->
+                        total += dy
+                        if (widgetDrag?.isDragging == true) movedWidget = true
+                    },
+                    onDragEnd = { if (!movedWidget && total > swipeThresholdPx) onClose() },
                 )
             }
             .twoFingerGestures(screenGestures)
@@ -314,7 +322,9 @@ internal fun DesktopPageGrid(
             // Where the dragged icon will land: an outlined spot with a faint copy of the icon.
             // Over another icon the drop lands on that icon (a folder), which lights up instead.
             if (widgetCell != null && moving != null) {
-                WidgetSpot(widgetCell, cellW * moving.width, cellH * moving.height, stepW, stepH)
+                // A new widget finds a free spot by itself; a moved one stays put when this one is taken.
+                val free = moving.id == null || items.none { it.id != moving.id && it.overlaps(widgetCell, moving.width, moving.height, span) }
+                WidgetSpot(widgetCell, cellW * moving.width, cellH * moving.height, stepW, stepH, free)
             }
             val landsOnIcon = hoverCell != null && items.any { covers(hoverCell, it.cell) && it.id != drag?.itemId }
             if (hoverCell != null && !landsOnIcon) {

@@ -324,8 +324,9 @@ private fun SystemWidget(
 
 /** The outline where a dragged widget will land. */
 @Composable
-fun WidgetSpot(cell: Cell, width: Dp, height: Dp, stepW: Dp, stepH: Dp) {
-    val color = MaterialTheme.colorScheme.primary
+fun WidgetSpot(cell: Cell, width: Dp, height: Dp, stepW: Dp, stepH: Dp, free: Boolean = true) {
+    // Red where the widget would cover an icon or another widget: letting go there does nothing.
+    val color = if (free) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
     Box(
         Modifier
             .offset(stepW * cell.column, stepH * cell.row)
