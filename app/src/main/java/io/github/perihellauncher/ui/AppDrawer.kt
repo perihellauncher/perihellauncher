@@ -389,12 +389,15 @@ private fun PrivateBar(onLock: () -> Unit, onSettings: () -> Unit, modifier: Mod
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth().height(PRIVATE_BAR_HEIGHT - 8.dp),
     ) {
-        IconButton(onClick = onSettings, modifier = Modifier.testTag("private_settings")) {
-            Image(
-                painter = painterResource(R.drawable.ic_settings),
-                contentDescription = stringResource(R.string.private_settings),
-                colorFilter = ColorFilter.tint(OnWallpaper.textColor),
-            )
+        // Android offers a way to open the space's settings from Android 16 on.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.BAKLAVA) {
+            IconButton(onClick = onSettings, modifier = Modifier.testTag("private_settings")) {
+                Image(
+                    painter = painterResource(R.drawable.ic_settings),
+                    contentDescription = stringResource(R.string.private_settings),
+                    colorFilter = ColorFilter.tint(OnWallpaper.textColor),
+                )
+            }
         }
         FilledTonalButton(onClick = onLock, modifier = Modifier.testTag("private_lock")) {
             Image(

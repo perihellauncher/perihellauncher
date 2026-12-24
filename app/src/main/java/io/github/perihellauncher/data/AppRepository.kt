@@ -188,9 +188,9 @@ class AppRepository(
         runCatching { userManager.requestQuietModeEnabled(locked, space.user) }
     }
 
-    /** Android's settings page of the private space (Android 15+), or null. */
+    /** Android's settings page of the private space (Android 16+), or null. */
     fun privateSpaceSettings(): android.content.IntentSender? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
             runCatching { launcherApps.privateSpaceSettingsIntent }.getOrNull()
         } else {
             null
