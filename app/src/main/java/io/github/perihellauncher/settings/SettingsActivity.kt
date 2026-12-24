@@ -1263,10 +1263,10 @@ private fun QuickPartRow(
             Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             IconButtonRes(R.drawable.ic_arrow_up, stringResource(R.string.move_up), enabled = !first) { onMove(-1) }
             IconButtonRes(R.drawable.ic_arrow_down, stringResource(R.string.move_down), enabled = !last) { onMove(1) }
-            Switch(checked = part.shown, onCheckedChange = onShown, modifier = Modifier.padding(start = 4.dp))
+            Switch(checked = part.shown, onCheckedChange = onShown, modifier = Modifier.padding(start = 4.dp, end = 12.dp))
         }
         if (part.shown) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 24.dp)) {
                 Text(
                     text = pluralStringResource(R.plurals.quick_rows, rows.roundToInt(), rows.roundToInt()),
                     style = MaterialTheme.typography.bodyMedium,

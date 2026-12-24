@@ -20,8 +20,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.snapping.SnapPosition
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
@@ -260,15 +261,18 @@ private fun AppRows(
         DisposableEffect(drag) { onDispose { drag.pinnedSlots.clear() } }
     }
     val lines = apps.chunked(COLUMNS)
-    Column(
-        Modifier
+    // More apps than rows scroll, and always stop on a whole row.
+    val state = rememberLazyListState()
+    LazyColumn(
+        state = state,
+        flingBehavior = rememberSnapFlingBehavior(state, SnapPosition.Start),
+        modifier = Modifier
             .fillMaxWidth()
             .heightIn(max = APP_ROW_HEIGHT * rows)
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = 8.dp)
             .testTag(tag),
     ) {
-        lines.forEach { row ->
+        items(lines) { row ->
             Row(Modifier.fillMaxWidth().height(APP_ROW_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
                 row.forEach { app ->
                     AppIcon(
