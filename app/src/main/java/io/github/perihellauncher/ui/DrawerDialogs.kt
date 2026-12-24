@@ -80,6 +80,7 @@ fun EditAppDialog(
     tabs: List<DrawerTab>,
     onSave: (name: String, tabIds: Set<String>) -> Unit,
     onDismiss: () -> Unit,
+    onChangeIcon: (() -> Unit)? = null,
 ) {
     var name by remember(app.key) { mutableStateOf(if (isRenamed) app.label else "") }
     var selected by remember(app.key) { mutableStateOf(tabs.filter { app.key in it.apps }.map { it.id }.toSet()) }
@@ -98,6 +99,11 @@ fun EditAppDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("app_name_field"),
                 )
+                if (onChangeIcon != null) {
+                    TextButton(onClick = onChangeIcon, modifier = Modifier.testTag("edit_icon")) {
+                        Text(stringResource(R.string.icon_change))
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.tabs_label), style = MaterialTheme.typography.titleSmall)
                 if (tabs.isEmpty()) {

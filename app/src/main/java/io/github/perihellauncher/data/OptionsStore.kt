@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.perihellauncher.core.AppKey
 import io.github.perihellauncher.core.AppKeyList
+import io.github.perihellauncher.core.IconChoice
+import io.github.perihellauncher.core.IconChoices
 import io.github.perihellauncher.core.LeftPageSetup
 import io.github.perihellauncher.core.UsageCounts
 import kotlinx.coroutines.flow.Flow
@@ -126,6 +128,23 @@ class OptionsStore(context: Context) {
     suspend fun setBadges(value: Boolean) = store.edit { it[badgesKey] = value }
     suspend fun setBadgeStyle(value: BadgeStyle) = store.edit { it[badgeStyleKey] = value.name }
     suspend fun setBadgeCorner(value: BadgeCorner) = store.edit { it[badgeCornerKey] = value.name }
+
+    private val iconPackKey = stringPreferencesKey("icon_pack")
+    private val iconChoicesKey = stringPreferencesKey("icon_choices")
+
+    /** The icon pack's package, or null for the apps' own icons. */
+    val iconPack: Flow<String?> = store.data.map { it[iconPackKey]?.takeIf(String::isNotEmpty) }.distinctUntilChanged()
+
+    suspend fun setIconPack(packageName: String?) = store.edit {
+        if (packageName == null) it.remove(iconPackKey) else it[iconPackKey] = packageName
+    }
+
+    val iconChoices: Flow<IconChoices> = store.data.map { IconChoices.parse(it[iconChoicesKey]) }.distinctUntilChanged()
+
+    /** The icon for one app; null follows the icon pack again. */
+    suspend fun setIconChoice(key: AppKey, choice: IconChoice?) = store.edit { prefs ->
+        prefs[iconChoicesKey] = IconChoices.parse(prefs[iconChoicesKey]).with(key, choice).serialize()
+    }
 
     private val leftSetupKey = stringPreferencesKey("left_setup")
     private val pinnedKey = stringPreferencesKey("pinned")

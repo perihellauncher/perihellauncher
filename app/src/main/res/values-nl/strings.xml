@@ -298,4 +298,13 @@
     <string name="widget_clock">Klok en datum</string>
     <string name="widget_drawer_button">Ladeknop</string>
     <string name="drawer_button_back">De ladeknop staat weer in het dock</string>
+    <string name="settings_icon_pack">Icon pack</string>
+    <string name="icon_pack_none">De eigen iconen van de apps</string>
+    <string name="icon_pack_hint">Apps waarvoor het pack geen icoon heeft, houden hun eigen icoon. Via Bewerken kies je per app een ander icoon.</string>
+    <string name="icon_pack_empty">Er is geen icon pack geïnstalleerd. Installeer er een uit je appwinkel, dan verschijnt hij hier.</string>
+    <string name="icon_change">Icoon wijzigen</string>
+    <string name="icon_pick_title">Kies een icoon</string>
+    <string name="icon_follow_pack">Icoon van het icon pack</string>
+    <string name="icon_own">Eigen icoon van de app</string>
+    <string name="icon_search">Iconen zoeken</string>
 </resources>

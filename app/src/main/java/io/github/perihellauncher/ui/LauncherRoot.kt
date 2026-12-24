@@ -79,6 +79,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.perihellauncher.core.AppKey
 import io.github.perihellauncher.core.Cell
 import io.github.perihellauncher.core.WidgetKind
 import io.github.perihellauncher.widget.WidgetBinder
@@ -180,6 +181,8 @@ fun LauncherRoot(
 
     var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<LoadedApp?>(null) }
+    var pickingIcon by remember { mutableStateOf<AppKey?>(null) }
+    val iconPack by viewModel.iconPack.collectAsStateWithLifecycle()
     var editingGestures by remember { mutableStateOf<GestureEdit?>(null) }
     var hiddenFolder by remember { mutableStateOf<HiddenFolderView?>(null) }
     var renamingFolder by remember { mutableStateOf<DrawerFolder?>(null) }
@@ -1016,6 +1019,18 @@ fun LauncherRoot(
                 tabs = ownTabs,
                 onSave = { name, tabIds -> viewModel.editApp(app.key, name, tabIds) },
                 onDismiss = { editing = null },
+                onChangeIcon = { pickingIcon = app.key },
+            )
+        }
+        pickingIcon?.let { key ->
+            IconPickerDialog(
+                iconPack = iconPack,
+                onPick = { choice ->
+                    viewModel.setIconChoice(key, choice)
+                    pickingIcon = null
+                    editing = null
+                },
+                onDismiss = { pickingIcon = null },
             )
         }
         editingGestures?.let { edit ->

@@ -9,6 +9,7 @@ import io.github.perihellauncher.core.WidgetKind
 import io.github.perihellauncher.core.LeftPageSetup
 import io.github.perihellauncher.core.LeftPart
 import io.github.perihellauncher.core.AppKey
+import io.github.perihellauncher.core.IconChoice
 import io.github.perihellauncher.core.AppSearch
 import io.github.perihellauncher.core.Cell
 import io.github.perihellauncher.core.DesktopItem
@@ -556,6 +557,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     // Drawer arrangement
 
     /** Saves the edit dialog: a new name (blank = original) and the own tabs the app is in. */
+    val iconPack: StateFlow<String?> = optionsStore.iconPack.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Another icon for one app; null follows the icon pack again. */
+    fun setIconChoice(key: AppKey, choice: IconChoice?) {
+        viewModelScope.launch { optionsStore.setIconChoice(key, choice) }
+    }
+
     fun editApp(key: AppKey, name: String, tabIds: Set<String>) = updateDrawer {
         it.withRenamed(key, name).withAppTabs(key, tabIds)
     }
