@@ -91,6 +91,8 @@ data class WidgetMove(
     val id: String? = null,
     /** The name shown under the finger while it moves. */
     val label: String? = null,
+    /** What the moved widget is, for a widget already on screen. */
+    val kind: WidgetKind? = null,
 )
 
 /** The widget under the finger while one is dragged, and where the screens with widgets are. */
@@ -194,7 +196,7 @@ fun WidgetTile(
         if (drag != null && !locked) {
             if (drag.moving == null) {
                 menuOpen = false
-                drag.moving = WidgetMove(item.width, item.height, from = place, id = item.id, label = name())
+                drag.moving = WidgetMove(item.width, item.height, from = place, id = item.id, label = name(), kind = item.kind)
             }
             drag.position = root
         }
@@ -240,7 +242,7 @@ fun WidgetTile(
                     WidgetKind.Clock -> ClockAndDate(
                         onClockClick = guard(onClockClick),
                         onDateClick = guard(onDateClick),
-                        modifier = Modifier.padding(start = 16.dp, top = 16.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                     )
                     WidgetKind.DrawerButton -> DrawerButtonWidget(guard(onOpenDrawer), Modifier.align(Alignment.Center))
                     is WidgetKind.System -> Unit

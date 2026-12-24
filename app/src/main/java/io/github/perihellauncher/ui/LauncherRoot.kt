@@ -668,8 +668,13 @@ fun LauncherRoot(
         val onCenter = !isDesktopOpen() && pager.currentPage == Page.CENTER
         val choice = moving.choice
         // The drawer button back into its own place in the dock.
-        if (choice?.own == WidgetKind.DrawerButton && onCenter && drag.dockBounds?.inflate(hoverMarginPx * 2)?.contains(at) == true) {
+        // From the list or a drawer button widget already placed: it goes back to its place in the dock.
+        val isDrawerButton = choice?.own == WidgetKind.DrawerButton || moving.kind == WidgetKind.DrawerButton
+        if (isDrawerButton && onCenter && drag.dockBounds?.inflate(hoverMarginPx * 2)?.contains(at) == true) {
             viewModel.setDrawerButton(true)
+            val from = moving.from
+            val id = moving.id
+            if (from != null && id != null) viewModel.removeWidget(from, id)
             picker = null
             Toast.makeText(context, widgetMoved, Toast.LENGTH_SHORT).show()
             return@drop
