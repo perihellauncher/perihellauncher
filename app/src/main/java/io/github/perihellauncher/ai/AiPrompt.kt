@@ -22,18 +22,16 @@ object AiPrompt {
             fits it best, and leave out an app only if no tab fits at all. Only call a tab
             Games if its apps really are games.
             Answer with JSON only, in this form: {"tabs": [{"name": "Games", "apps": [0, 4]}]}
-
-            $list
-        """.trimIndent()
+        """.trimIndent() + "\n\n" + list
     }
 
     /** Reads the answer; app numbers out of range, repeats and empty tabs are dropped. */
     fun parse(text: String, count: Int): List<SuggestedTab> {
         // Some models think aloud first (<think>…</think>) or wrap the JSON in a code block or
-        // a sentence; text copied from a chat app can carry Markdown escapes such as \[ and
+        // a sentence; text copied from a chat app can carry Markdown escapes such as \[ or \" and
         // HTML entities. Drop all that and read from the first brace before "tabs".
         val clean = text.replace(Regex("(?s)<think>.*?</think>"), "")
-            .replace(Regex("""\\([\[\]_*{}])"""), "$1")
+            .replace(Regex("""\\([\[\]_*{}"])"""), "$1")
             .replace("&quot;", "\"").replace("&#34;", "\"").replace("&amp;", "&").replace("&#39;", "'")
             .replace('“', '"').replace('”', '"')
         val tabsAt = clean.indexOf("\"tabs\"")
