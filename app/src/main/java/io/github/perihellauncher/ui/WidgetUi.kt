@@ -223,7 +223,7 @@ fun WidgetTile(
             else -> Box(
                 Modifier
                     .fillMaxSize()
-                    .pointerInput(locked) {
+                    .pointerInput(item, locked) {
                         detectDragGesturesAfterLongPress(
                             onDragStart = {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
