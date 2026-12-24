@@ -271,7 +271,7 @@
     <string name="ai_guide">Hoe krijg ik een sleutel?</string>
     <string name="ai_guide_url">https://github.com/perihellauncher/perihellauncher/blob/main/docs/ai-sorting.nl.md</string>
     <string name="ai_manual">Sorteren via een AI-chat</string>
-    <string name="ai_manual_hint">Werkt zonder internet in Perihel: kopieer de vraag met je app-namen, stel ze in ChatGPT, Gemini, Claude of een andere chat, en plak het antwoord terug.</string>
+    <string name="ai_manual_hint">Geen API-sleutel of betaald abonnement nodig, de gratis versie van de chat volstaat. Kopieer de vraag met je app-namen, stel ze in ChatGPT, Gemini, Claude of een andere chat, en plak het antwoord terug.</string>
     <string name="ai_manual_step1">1. Kopieer de vraag met de namen van %1$d apps die nog in geen tab zitten, en plak ze in een AI-chat.</string>
     <string name="ai_manual_copy">Vraag kopiëren</string>
     <string name="ai_manual_copied">Vraag gekopieerd</string>

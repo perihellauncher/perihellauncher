@@ -92,7 +92,7 @@ Every release has two APKs, signed with the same key and with the same app id, s
 | Search in text messages | | ✓ |
 | Notification badges | | ✓ |
 | Lock the screen with a gesture | | ✓ |
-| Sort the drawer through an AI chat (copy the question, paste the answer) | ✓ | ✓ |
+| Sort the drawer through an AI chat (copy the question, paste the answer; free, no API key) | ✓ | ✓ |
 | Sort the drawer with AI (your own API key: Claude, ChatGPT, Gemini, Mistral or a server of your own) | | ✓ |
 | Play Protect warning | no | likely, see below |
 | File | `perihel-launcher-<version>.apk` | `perihel-launcher-full-<version>.apk` |

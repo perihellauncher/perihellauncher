@@ -6,6 +6,8 @@ The full edition of Perihel can ask an AI service to group your apps into drawer
 
 ## Without an API key: through an AI chat (both editions)
 
+The easiest way, and free: no API key and no paid plan, the free version of ChatGPT, Gemini or Claude is enough.
+
 Under **Sort with an AI chat**, tap **Copy question**: Perihel puts the question with the names of your apps that are in no tab yet on the clipboard. Paste it in ChatGPT, Gemini, Claude or any other chat, copy the whole answer, paste it back in Perihel and tap **Show tabs**. You see the proposed tabs first, with **Apply** or **Cancel**. Perihel itself sends nothing, so this also works in the standard edition, and with the free versions of those chats. In a test with 65 apps, Claude and Gemini sorted best, ChatGPT a little less well.
 
 ## What is sent, and what it costs

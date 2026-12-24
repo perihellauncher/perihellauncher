@@ -6,6 +6,8 @@ De volledige versie van Perihel kan een AI-dienst vragen om je apps in tabs te v
 
 ## Zonder API-sleutel: via een AI-chat (beide edities)
 
+De eenvoudigste manier, en gratis: geen API-sleutel en geen betaald abonnement, de gratis versie van ChatGPT, Gemini of Claude volstaat.
+
 Tik onder **Sorteren via een AI-chat** op **Vraag kopiëren**: Perihel zet de vraag met de namen van je apps die nog in geen tab zitten op het klembord. Plak ze in ChatGPT, Gemini, Claude of een andere chat, kopieer het volledige antwoord, plak het terug in Perihel en tik **Tabs tonen**. Je ziet eerst de voorgestelde tabs, met **Toepassen** of **Annuleren**. Perihel zelf verstuurt niets, dus dit werkt ook in de standaardversie en met de gratis versies van die chats. In een test met 65 apps deelden Claude en Gemini het best in, ChatGPT iets minder goed.
 
 ## Wat er verstuurd wordt, en wat het kost

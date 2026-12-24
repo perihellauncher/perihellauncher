@@ -271,7 +271,7 @@
     <string name="ai_guide">How do I get a key?</string>
     <string name="ai_guide_url">https://github.com/perihellauncher/perihellauncher/blob/main/docs/ai-sorting.md</string>
     <string name="ai_manual">Sort with an AI chat</string>
-    <string name="ai_manual_hint">Works without internet in Perihel: copy the question with your app names, ask it in ChatGPT, Gemini, Claude or another chat, and paste the answer back.</string>
+    <string name="ai_manual_hint">No API key or paid plan needed, the free version of the chat is enough. Copy the question with your app names, ask it in ChatGPT, Gemini, Claude or another chat, and paste the answer back.</string>
     <string name="ai_manual_step1">1. Copy the question with the names of %1$d apps that are in no tab yet, and paste it in an AI chat.</string>
     <string name="ai_manual_copy">Copy question</string>
     <string name="ai_manual_copied">Question copied</string>
