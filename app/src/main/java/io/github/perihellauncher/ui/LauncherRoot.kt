@@ -57,6 +57,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -77,6 +78,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.perihellauncher.core.Cell
+import io.github.perihellauncher.core.WidgetKind
+import io.github.perihellauncher.widget.WidgetBinder
+import io.github.perihellauncher.widget.Widgets
 import io.github.perihellauncher.R
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.system.SystemActions
@@ -102,7 +107,12 @@ private object Page {
  * already showing; that always brings you back to the middle screen.
  */
 @Composable
-fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: (radiusPx: Int) -> Unit = {}) {
+fun LauncherRoot(
+    viewModel: LauncherViewModel,
+    homePressed: Flow<Unit>,
+    onBlur: (radiusPx: Int) -> Unit = {},
+    widgetBinder: WidgetBinder? = null,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState(initialPage = Page.CENTER) { Page.COUNT }
@@ -126,6 +136,10 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     // The dock page on screen; one past the last is a new page opened by a dragged icon.
     var dockPage by rememberSaveable { mutableIntStateOf(0) }
     val showDrawerButton by viewModel.drawerButton.collectAsStateWithLifecycle()
+    val center by viewModel.center.collectAsStateWithLifecycle()
+    val widgetDrag = remember { WidgetDrag() }
+    // The widget list, open for a spot on a screen.
+    var picker by remember { mutableStateOf<Pair<WidgetPlace, Cell>?>(null) }
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
     val results by viewModel.searchResults.collectAsStateWithLifecycle()
     var searchOpen by rememberSaveable { mutableStateOf(false) }
@@ -421,6 +435,8 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     BackHandler(enabled = desktopFolderId != null) { desktopFolderId = null }
     BackHandler(enabled = hiddenFolder != null) { hiddenFolder = null }
     BackHandler(enabled = searchOpen) { closeSearch() }
+    BackHandler(enabled = picker != null) { picker = null }
+    BackHandler(enabled = widgetDrag.resizing != null) { widgetDrag.resizing = null }
 
     val removeFromDock = stringResource(R.string.remove_from_dock)
     val gesturesLabel = stringResource(R.string.gestures)
@@ -511,7 +527,8 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     }
     val lockLayout = stringResource(R.string.lock_layout)
     val unlockLayout = stringResource(R.string.unlock_layout)
-    val emptySpotActions: (Int) -> List<IconAction> = { page ->
+    val addWidget = stringResource(R.string.add_widget)
+    val emptySpotActions: (Int, Cell) -> List<IconAction> = { page, cell ->
         val lockToggle = if (layoutLocked) {
             IconAction(unlockLayout, R.drawable.ic_lock_open) { viewModel.setLayoutLocked(false) }
         } else {
@@ -521,6 +538,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
             lockToggle,
             IconAction(settings, R.drawable.ic_settings) { context.startActivity(SettingsActivity.intent(context)) },
         ) else listOf(
+            IconAction(addWidget, R.drawable.ic_widgets) { picker = WidgetPlace.Desktop(page) to cell },
             IconAction(addPage, R.drawable.ic_add) {
                 showNewPage = true
                 viewModel.addDesktopPage()
@@ -587,7 +605,79 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
         }
     }
 
+    val openDrawer: () -> Unit = {
+        if (desktopVisible) closeDesktop()
+        scope.launch { pager.animateScrollToPage(Page.DRAWER) }
+    }
+    val openAlarms = { SystemActions.openAlarms(context) }
+    val openCalendar = { SystemActions.openCalendar(context) }
+    val resizeLabel = stringResource(R.string.widget_resize)
+    val reconfigureLabel = stringResource(R.string.widget_reconfigure)
+    val removeLabel = stringResource(R.string.remove)
+    val widgetActions: (WidgetPlace, UiDesktopItem.Widget) -> List<IconAction> = { place, item ->
+        val kind = item.kind
+        val reconfigurable = kind is WidgetKind.System && Widgets.info(context, kind)?.configure != null
+        buildList {
+            if (!layoutLocked) add(IconAction(resizeLabel, R.drawable.ic_resize) { widgetDrag.resizing = item.id })
+            if (reconfigurable && widgetBinder != null) {
+                add(IconAction(reconfigureLabel, R.drawable.ic_settings) { scope.launch { widgetBinder.configure((kind as WidgetKind.System).widgetId) } })
+            }
+            if (!layoutLocked) add(IconAction(removeLabel, R.drawable.ic_delete) { viewModel.removeWidget(place, item.id) })
+        }
+    }
+    val ownWidgets = listOf(
+        WidgetChoice(stringResource(R.string.widget_clock), stringResource(R.string.app_name), center.columns, 2, own = WidgetKind.Clock),
+        WidgetChoice(stringResource(R.string.widget_drawer_button), stringResource(R.string.app_name), 1, 1, own = WidgetKind.DrawerButton),
+    )
+    // Puts a chosen widget on a screen; an app's widget first gets its id and permission.
+    fun placeChoice(choice: WidgetChoice, place: WidgetPlace, cell: Cell) {
+        val own = choice.own
+        val info = choice.info
+        if (own != null) {
+            viewModel.placeWidget(place, cell, choice.width, choice.height, own)
+        } else if (info != null && widgetBinder != null) {
+            scope.launch {
+                val id = widgetBinder.create(info) ?: return@launch
+                val kind = WidgetKind.System(id, Widgets.flatten(info.provider), Widgets.serialOf(context, info.profile))
+                viewModel.placeWidget(place, cell, choice.width, choice.height, kind)
+            }
+        }
+    }
+    val widgetMoved = stringResource(R.string.drawer_button_back)
+    widgetDrag.dropNow = drop@{
+        val moving = widgetDrag.moving ?: return@drop
+        widgetDrag.moving = null
+        val at = widgetDrag.position
+        val onCenter = !isDesktopOpen() && pager.currentPage == Page.CENTER
+        val choice = moving.choice
+        // The drawer button back into its own place in the dock.
+        if (choice?.own == WidgetKind.DrawerButton && onCenter && drag.dockBounds?.inflate(hoverMarginPx * 2)?.contains(at) == true) {
+            viewModel.setDrawerButton(true)
+            picker = null
+            Toast.makeText(context, widgetMoved, Toast.LENGTH_SHORT).show()
+            return@drop
+        }
+        val desktopGrid = drag.desktopGrid
+        val centerGrid = widgetDrag.centerGrid
+        val target: Pair<WidgetPlace, Cell>? = when {
+            isDesktopOpen() && desktopGrid != null ->
+                areaCell(desktopGrid, at, moving.width, moving.height)?.let { WidgetPlace.Desktop(desktopGrid.page) to it }
+            onCenter && centerGrid != null ->
+                areaCell(centerGrid, at, moving.width, moving.height)?.let { WidgetPlace.Center to it }
+            else -> null
+        }
+        picker = null
+        if (target == null) return@drop
+        val from = moving.from
+        val id = moving.id
+        when {
+            choice != null -> placeChoice(choice, target.first, target.second)
+            from != null && id != null -> viewModel.moveWidget(from, id, target.first, target.second)
+        }
+    }
+
     CompositionLocalProvider(
+        LocalWidgetDrag provides widgetDrag,
         LocalDragController provides drag,
         LocalBadges provides badges,
         LocalIconSwipes provides iconSwipes,
@@ -614,7 +704,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                 // starts from an empty or half-drawn state.
                 beyondViewportPageCount = 1,
                 // No page swiping while an icon is being dragged or the desktops are open.
-                userScrollEnabled = !drag.isDragging && !desktopVisible,
+                userScrollEnabled = !drag.isDragging && !desktopVisible && !widgetDrag.isDragging && widgetDrag.resizing == null,
                 // A slow swipe over a quarter of the screen is enough to open the drawer.
                 flingBehavior = PagerDefaults.flingBehavior(state = pager, snapPositionalThreshold = 0.25f),
                 modifier = Modifier
@@ -641,13 +731,17 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                         onOpenSearch = { searchOpen = true },
                         onSwipeDown = { SystemActions.expandNotifications(context) },
                         onSwipeUp = ::openDesktop,
-                        onClockClick = { SystemActions.openAlarms(context) },
-                        onDateClick = { SystemActions.openCalendar(context) },
-                        showDrawerButton = showDrawerButton,
-                        onSetDrawerButton = viewModel::setDrawerButton,
+                        onClockClick = openAlarms,
+                        onDateClick = openCalendar,
                         onSetDark = viewModel::setDark,
                         onOpenSettings = { context.startActivity(SettingsActivity.intent(context)) },
                         screenGestures = screenHandlers,
+                        widgets = center,
+                        dockLeft = dockLeft,
+                        onAddWidget = if (layoutLocked) null else { cell -> picker = WidgetPlace.Center to cell },
+                        widgetActions = { widgetActions(WidgetPlace.Center, it) },
+                        onOpenDrawer = openDrawer,
+                        onResizeWidget = { id, cell, w, h -> viewModel.resizeWidget(WidgetPlace.Center, id, cell, w, h) },
                     )
                     Page.DRAWER -> AppDrawer(
                         tabs = tabs,
@@ -676,6 +770,11 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                     onOpenFolder = { desktopFolderId = it.id },
                     onClose = ::closeDesktop,
                     emptySpotActions = emptySpotActions,
+                    widgetActions = widgetActions,
+                    onOpenDrawer = openDrawer,
+                    onClockClick = openAlarms,
+                    onDateClick = openCalendar,
+                    onResizeWidget = viewModel::resizeWidget,
                     screenGestures = screenHandlers,
                     endless = desktopEndless,
                     modifier = Modifier.offset {
@@ -858,6 +957,19 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                 }
             }
             DraggedIcon(drag)
+
+            // The widget list stays while one of its widgets is dragged (it holds the finger).
+            picker?.let { (place, cell) ->
+                val choices by produceState<List<WidgetChoice>?>(null) { value = loadWidgetChoices(context, ownWidgets) }
+                WidgetPicker(
+                    choices = choices,
+                    onPick = { choice ->
+                        picker = null
+                        placeChoice(choice, place, cell)
+                    },
+                    onDismiss = { picker = null },
+                )
+            }
 
             if (searchOpen) {
                 SearchOverlay(

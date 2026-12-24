@@ -7,8 +7,6 @@
     <string name="search_no_results">No apps found</string>
     <string name="open_app_drawer">Open app drawer</string>
     <string name="dock">Dock</string>
-    <string name="show_drawer_button">Show app drawer button in dock</string>
-    <string name="hide_drawer_button">Hide app drawer button</string>
     <string name="drop_to_remove">Drag here to remove</string>
     <string name="remove_from_dock">Remove from dock</string>
     <string name="shortcuts_need_default">Set Perihel as the default home app to see app shortcuts</string>
@@ -289,4 +287,15 @@
         <item quantity="one">%d row</item>
         <item quantity="other">%d rows</item>
     </plurals>
+    <string name="add_widget">Add widget</string>
+    <string name="widgets">Widgets</string>
+    <string name="widgets_hint">Tap a widget to put it where you pressed, or hold and drag it to any spot. Drag the drawer button onto the dock to put it back there.</string>
+    <string name="widget_size">%1$d × %2$d</string>
+    <string name="widget_missing">This widget is no longer available. Long press to remove it.</string>
+    <string name="widget_resize">Size</string>
+    <string name="widget_reconfigure">Set up again</string>
+    <string name="remove">Remove</string>
+    <string name="widget_clock">Clock and date</string>
+    <string name="widget_drawer_button">Drawer button</string>
+    <string name="drawer_button_back">The drawer button is back in the dock</string>
 </resources>

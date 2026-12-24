@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher
 
+import io.github.perihellauncher.widget.WidgetBinder
+import io.github.perihellauncher.widget.Widgets
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 
 class MainActivity : ComponentActivity() {
     private val viewModel: LauncherViewModel by viewModels()
+    private lateinit var widgetBinder: WidgetBinder
     private val homePressed = MutableSharedFlow<Unit>(
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
@@ -30,9 +33,10 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        widgetBinder = WidgetBinder(this)
         setContent {
             PerihelTheme {
-                LauncherRoot(viewModel = viewModel, homePressed = homePressed, onBlur = ::blurWallpaper)
+                LauncherRoot(viewModel = viewModel, homePressed = homePressed, onBlur = ::blurWallpaper, widgetBinder = widgetBinder)
             }
         }
     }
@@ -57,6 +61,24 @@ class MainActivity : ComponentActivity() {
         }
         params.blurBehindRadius = wanted
         window.attributes = params
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Widgets update only while the launcher can be seen.
+        runCatching { Widgets.host(this).startListening() }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        runCatching { Widgets.host(this).stopListening() }
+    }
+
+    /** The setup screen of a widget answers here (the widget host only offers this older way). */
+    @Deprecated("Widget setup screens only report back through onActivityResult")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!widgetBinder.onActivityResult(requestCode, resultCode)) super.onActivityResult(requestCode, resultCode, data)
     }
 
     /** The home button while the launcher is already open arrives here. */

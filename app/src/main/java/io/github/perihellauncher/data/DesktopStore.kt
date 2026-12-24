@@ -6,7 +6,10 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.perihellauncher.core.Cell
+import io.github.perihellauncher.core.DesktopItem
 import io.github.perihellauncher.core.DesktopLayout
+import io.github.perihellauncher.core.WidgetKind
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -32,4 +35,27 @@ class DesktopStore(context: Context) {
     suspend fun update(change: (DesktopLayout) -> DesktopLayout) {
         store.edit { prefs -> prefs[layoutKey] = change(DesktopLayout.parse(prefs[layoutKey])).serialize() }
     }
+
+    private val centerKey = stringPreferencesKey("center")
+
+    /**
+     * The widgets on the middle screen: one page on the grid of the desktops. Until the user
+     * changes it, it holds Perihel's clock at the top, as before 0.6.
+     */
+    val center: Flow<DesktopLayout> = store.data.map { prefs -> centerOf(prefs[centerKey], prefs[layoutKey]) }.distinctUntilChanged()
+
+    suspend fun updateCenter(change: (DesktopLayout) -> DesktopLayout) {
+        store.edit { prefs -> prefs[centerKey] = change(centerOf(prefs[centerKey], prefs[layoutKey])).serialize() }
+    }
+
+    private fun centerOf(text: String?, desktop: String?): DesktopLayout {
+        val grid = DesktopLayout.parse(desktop)
+        val saved = if (text != null) DesktopLayout.parse(text) else defaultCenter(grid)
+        // Always one page, on the desktop grid (without half cells, widgets don't use them).
+        val one = saved.copy(pages = listOf(saved.pages.first()))
+        return if (one.columns == grid.columns && one.rows == grid.rows && !one.subgrid) one else one.withSubgrid(false).withGrid(grid.columns, grid.rows)
+    }
+
+    private fun defaultCenter(grid: DesktopLayout): DesktopLayout =
+        DesktopLayout(grid.columns, grid.rows).withWidget(0, DesktopItem.Widget("clock", Cell(0, 0), grid.columns, 2, WidgetKind.Clock))
 }

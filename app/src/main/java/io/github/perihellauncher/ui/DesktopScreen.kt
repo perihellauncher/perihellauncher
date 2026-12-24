@@ -95,13 +95,19 @@ fun DesktopScreen(
     folderActions: (UiDesktopItem.Folder) -> List<IconAction>,
     onOpenFolder: (UiDesktopItem.Folder) -> Unit,
     onClose: () -> Unit,
-    emptySpotActions: (page: Int) -> List<IconAction>,
+    emptySpotActions: (page: Int, cell: Cell) -> List<IconAction>,
+    widgetActions: (WidgetPlace, UiDesktopItem.Widget) -> List<IconAction>,
+    onOpenDrawer: () -> Unit,
+    onClockClick: () -> Unit,
+    onDateClick: () -> Unit,
+    onResizeWidget: (WidgetPlace, String, Cell, Int, Int) -> Unit,
     modifier: Modifier = Modifier,
     screenGestures: Map<ScreenGesture, () -> Unit> = emptyMap(),
     endless: Boolean = false,
 ) {
     val drag = LocalDragController.current
-    val dragging = drag?.isDragging == true
+    val widgetDrag = LocalWidgetDrag.current
+    val dragging = drag?.isDragging == true || widgetDrag?.isDragging == true
     val swipeThresholdPx = with(LocalDensity.current) { SWIPE_THRESHOLD.toPx() }
     val edgePx = with(LocalDensity.current) { EDGE_WIDTH.toPx() }
     DisposableEffect(drag) { onDispose { drag?.desktopGrid = null } }
@@ -110,10 +116,11 @@ fun DesktopScreen(
     val edge by remember(drag) {
         derivedStateOf {
             val grid = drag?.desktopGrid
-            if (drag == null || !drag.isDragging || grid == null) {
+            val movingWidget = widgetDrag?.isDragging == true
+            if (drag == null || !(drag.isDragging || movingWidget) || grid == null) {
                 0
             } else {
-                val p = drag.position
+                val p = if (movingWidget) widgetDrag!!.position else drag.position
                 when {
                     p.y !in grid.bounds.top..grid.bounds.bottom -> 0
                     // A thin band inside the grid, so the outer columns stay usable, up to the screen edge.
@@ -188,8 +195,14 @@ fun DesktopScreen(
                 appActions = appActions,
                 folderActions = folderActions,
                 onOpenFolder = onOpenFolder,
-                emptySpotActions = { emptySpotActions(page) },
+                emptySpotActions = { cell -> emptySpotActions(page, cell) },
                 onDoubleTap = screenGestures[ScreenGesture.DOUBLE_TAP],
+                widgetActions = { widgetActions(WidgetPlace.Desktop(page), it) },
+                onOpenDrawer = onOpenDrawer,
+                onClockClick = onClockClick,
+                onDateClick = onDateClick,
+                onResizeWidget = { id, cell, w, h -> onResizeWidget(WidgetPlace.Desktop(page), id, cell, w, h) },
+                dropGrid = { drag?.desktopGrid },
             )
         }
         Box(
@@ -209,7 +222,7 @@ fun DesktopScreen(
 }
 
 @Composable
-private fun DesktopPageGrid(
+internal fun DesktopPageGrid(
     page: Int,
     items: List<UiDesktopItem>,
     columns: Int,
@@ -220,16 +233,30 @@ private fun DesktopPageGrid(
     appActions: (UiDesktopItem.App) -> List<IconAction>,
     folderActions: (UiDesktopItem.Folder) -> List<IconAction>,
     onOpenFolder: (UiDesktopItem.Folder) -> Unit,
-    emptySpotActions: () -> List<IconAction>,
+    emptySpotActions: (Cell) -> List<IconAction>,
     onDoubleTap: (() -> Unit)? = null,
+    widgetActions: (UiDesktopItem.Widget) -> List<IconAction> = { emptyList() },
+    onOpenDrawer: () -> Unit = {},
+    onClockClick: () -> Unit = {},
+    onDateClick: () -> Unit = {},
+    onResizeWidget: (String, Cell, Int, Int) -> Unit = { _, _, _, _ -> },
+    place: WidgetPlace = WidgetPlace.Desktop(page),
+    /** The grid on screen, for where a dragged widget lands. */
+    dropGrid: () -> DesktopGrid? = { null },
+    /** Apps and folders can be placed here; on the middle screen only widgets. */
+    takesIcons: Boolean = true,
+    padded: Boolean = true,
 ) {
     val currentDoubleTap by rememberUpdatedState(onDoubleTap)
     val drag = LocalDragController.current
+    val widgetDrag = LocalWidgetDrag.current
+    val locked = LocalLayoutLocked.current
     val haptics = LocalHapticFeedback.current
     val currentItems by rememberUpdatedState(items)
     var menuAt by remember { mutableStateOf<Offset?>(null) }
+    var menuCell by remember { mutableStateOf(Cell(0, 0)) }
 
-    BoxWithConstraints(Modifier.fillMaxSize().gridPadding()) {
+    BoxWithConstraints(Modifier.fillMaxSize().then(if (padded) Modifier.gridPadding() else Modifier)) {
         val cellW = maxWidth / columns
         val cellH = maxHeight / rows
         // With subgrid positioning, positions count half cells.
@@ -240,7 +267,10 @@ private fun DesktopPageGrid(
         val withLabels = cellH - LABEL_ROOM >= MIN_ICON
         val iconSize = minOf(ICON_SIZE, cellW - 8.dp, if (withLabels) cellH - LABEL_ROOM else cellH - 14.dp)
         fun covers(a: Cell, b: Cell) = abs(a.column - b.column) < span && abs(a.row - b.row) < span
-        val hoverCell = if (drag != null && drag.isDragging && isCurrent()) drag.desktopCell() else null
+        val hoverCell = if (takesIcons && drag != null && drag.isDragging && isCurrent()) drag.desktopCell() else null
+        // Where a dragged widget will land on this grid.
+        val moving = widgetDrag?.moving
+        val widgetCell = if (moving != null && isCurrent()) dropGrid()?.let { areaCell(it, widgetDrag.position, moving.width, moving.height) } else null
 
         Box(
             Modifier
@@ -251,6 +281,8 @@ private fun DesktopPageGrid(
                     detectTapGestures(
                         // Taps on icons are taken by the icons, so this only sees empty spots.
                         onDoubleTap = if (onDoubleTap != null) { _ -> currentDoubleTap?.invoke() } else null,
+                        // A tap beside a widget whose size is being changed ends that.
+                        onTap = { widgetDrag?.resizing = null },
                         onLongPress = { at ->
                             val x = at.x / (size.width.toFloat() / columns)
                             val y = at.y / (size.height.toFloat() / rows)
@@ -260,11 +292,14 @@ private fun DesktopPageGrid(
                                 (y * span).toInt().coerceIn(0, rows * span - 1),
                             )
                             val hit = currentItems.any {
-                                under.column - it.cell.column in 0 until span && under.row - it.cell.row in 0 until span
+                                under.column - it.cell.column in 0 until span * it.width() &&
+                                    under.row - it.cell.row in 0 until span * it.height()
                             }
                             if (!hit) {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 menuAt = at
+                                // The whole cell under the finger, where a new widget starts.
+                                menuCell = Cell(under.column / span * span, under.row / span * span)
                             }
                         },
                     )
@@ -272,6 +307,9 @@ private fun DesktopPageGrid(
         ) {
             // Where the dragged icon will land: an outlined spot with a faint copy of the icon.
             // Over another icon the drop lands on that icon (a folder), which lights up instead.
+            if (widgetCell != null && moving != null) {
+                WidgetSpot(widgetCell, cellW * moving.width, cellH * moving.height, stepW, stepH)
+            }
             val landsOnIcon = hoverCell != null && items.any { covers(hoverCell, it.cell) && it.id != drag?.itemId }
             if (hoverCell != null && !landsOnIcon) {
                 val spotColor = MaterialTheme.colorScheme.primary
@@ -295,6 +333,26 @@ private fun DesktopPageGrid(
                 }
             }
             items.forEach { item ->
+                if (item is UiDesktopItem.Widget) {
+                    WidgetTile(
+                        item = item,
+                        place = place,
+                        width = cellW * item.width,
+                        height = cellH * item.height,
+                        actions = widgetActions,
+                        onOpenDrawer = onOpenDrawer,
+                        onClockClick = onClockClick,
+                        onDateClick = onDateClick,
+                        locked = locked,
+                        modifier = Modifier.offset(stepW * item.cell.column, stepH * item.cell.row),
+                    )
+                    if (widgetDrag?.resizing == item.id) {
+                        ResizeFrame(item, cellW, cellH, stepW, stepH, columns, rows, span) { cell, w, h ->
+                            onResizeWidget(item.id, cell, w, h)
+                        }
+                    }
+                    return@forEach
+                }
                 val highlighted = hoverCell != null && covers(hoverCell, item.cell) && drag?.itemId != item.id
                 Box(
                     contentAlignment = Alignment.Center,
@@ -315,6 +373,7 @@ private fun DesktopPageGrid(
                             highlighted = highlighted,
                             modifier = Modifier.cellWidth(cellW).testTag("desktop_app"),
                         )
+                        is UiDesktopItem.Widget -> Unit
                         is UiDesktopItem.Folder -> DesktopFolderTile(
                             folder = item,
                             onClick = { onOpenFolder(item) },
@@ -329,12 +388,15 @@ private fun DesktopPageGrid(
             }
             menuAt?.let { at ->
                 Box(Modifier.offset { IntOffset(at.x.roundToInt(), at.y.roundToInt()) }.size(1.dp)) {
-                    ButtonPopup(actions = emptySpotActions(), onDismiss = { menuAt = null })
+                    ButtonPopup(actions = emptySpotActions(menuCell), onDismiss = { menuAt = null })
                 }
             }
         }
     }
 }
+
+private fun UiDesktopItem.width(): Int = (this as? UiDesktopItem.Widget)?.width ?: 1
+private fun UiDesktopItem.height(): Int = (this as? UiDesktopItem.Widget)?.height ?: 1
 
 /** The room around the grid: status bar on top, page dots below. */
 @Composable

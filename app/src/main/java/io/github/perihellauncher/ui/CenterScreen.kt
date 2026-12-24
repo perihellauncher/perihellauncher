@@ -40,6 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -52,6 +54,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.perihellauncher.R
+import io.github.perihellauncher.core.Cell
 import io.github.perihellauncher.ui.theme.LocalLook
 import io.github.perihellauncher.ui.theme.OnWallpaper
 import kotlinx.coroutines.delay
@@ -70,13 +73,30 @@ fun CenterScreen(
     onSwipeUp: () -> Unit,
     onClockClick: () -> Unit,
     onDateClick: () -> Unit,
-    showDrawerButton: Boolean,
-    onSetDrawerButton: (Boolean) -> Unit,
     onSetDark: (Boolean) -> Unit,
     onOpenSettings: () -> Unit,
+    widgets: UiDesktop,
+    dockLeft: Boolean,
+    onAddWidget: ((Cell) -> Unit)?,
+    widgetActions: (UiDesktopItem.Widget) -> List<IconAction>,
+    onOpenDrawer: () -> Unit,
+    onResizeWidget: (String, Cell, Int, Int) -> Unit,
     modifier: Modifier = Modifier,
     screenGestures: Map<ScreenGesture, () -> Unit> = emptyMap(),
 ) {
+    val widgetDrag = LocalWidgetDrag.current
+    val isDark = LocalLook.current.dark
+    val addWidgetLabel = stringResource(R.string.add_widget)
+    val themeLabel = stringResource(if (LocalLook.current.dark) R.string.use_light_theme else R.string.use_dark_theme)
+    val settingsLabel = stringResource(R.string.settings)
+    // Long press on an empty spot: a widget there, the light or dark theme, the settings.
+    val spotActions: (Cell) -> List<IconAction> = { cell ->
+        listOfNotNull(
+            onAddWidget?.let { add -> IconAction(addWidgetLabel, R.drawable.ic_widgets) { add(cell) } },
+            IconAction(themeLabel, R.drawable.ic_dark_mode) { onSetDark(!isDark) },
+            IconAction(settingsLabel, R.drawable.ic_settings, onOpenSettings),
+        )
+    }
     val doubleTap = screenGestures[ScreenGesture.DOUBLE_TAP]
     val currentDoubleTap by rememberUpdatedState(doubleTap)
     val dark = LocalLook.current.dark
@@ -111,29 +131,58 @@ fun CenterScreen(
             }
             .systemBarsPadding(),
     ) {
-        ClockAndDate(
-            onClockClick = onClockClick,
-            onDateClick = onDateClick,
-            modifier = Modifier.align(Alignment.TopStart).padding(start = 24.dp, top = 32.dp),
-        )
+        // The widgets, between the status bar and the search bar, beside the dock.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(
+                    start = if (dockLeft) DOCK_ROOM else 8.dp,
+                    end = if (dockLeft) 8.dp else DOCK_ROOM,
+                    top = 16.dp,
+                    bottom = SEARCH_ROOM,
+                )
+                .onGloballyPositioned { coords ->
+                    widgetDrag?.centerGrid = DesktopGrid(coords.boundsInRoot(), widgets.columns, widgets.rows, 0)
+                },
+        ) {
+            DesktopPageGrid(
+                page = 0,
+                items = widgets.pages.firstOrNull().orEmpty(),
+                columns = widgets.columns,
+                rows = widgets.rows,
+                subgrid = false,
+                isCurrent = { true },
+                onLaunch = {},
+                appActions = { emptyList() },
+                folderActions = { emptyList() },
+                onOpenFolder = {},
+                emptySpotActions = spotActions,
+                onDoubleTap = doubleTap,
+                widgetActions = widgetActions,
+                onOpenDrawer = onOpenDrawer,
+                onClockClick = onClockClick,
+                onDateClick = onDateClick,
+                onResizeWidget = onResizeWidget,
+                place = WidgetPlace.Center,
+                dropGrid = { widgetDrag?.centerGrid },
+                takesIcons = false,
+                padded = false,
+            )
+        }
         // Keep the last spot while the menu fades out, or it jumps to the top left corner first.
         var menuSpot by remember { mutableStateOf(DpOffset.Zero) }
         menuAt?.let { menuSpot = it }
         Box(Modifier.offset(x = menuSpot.x, y = menuSpot.y)) {
             DropdownMenu(expanded = menuAt != null, onDismissRequest = { menuAt = null }) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(
-                                if (showDrawerButton) R.string.hide_drawer_button else R.string.show_drawer_button,
-                            ),
-                        )
-                    },
-                    onClick = {
-                        menuAt = null
-                        onSetDrawerButton(!showDrawerButton)
-                    },
-                )
+                if (onAddWidget != null) {
+                    DropdownMenuItem(
+                        text = { Text(addWidgetLabel) },
+                        onClick = {
+                            menuAt = null
+                            onAddWidget(Cell(0, 0))
+                        },
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text(stringResource(if (dark) R.string.use_light_theme else R.string.use_dark_theme)) },
                     onClick = {
@@ -162,7 +211,7 @@ fun CenterScreen(
 }
 
 @Composable
-private fun ClockAndDate(onClockClick: () -> Unit, onDateClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ClockAndDate(onClockClick: () -> Unit, onDateClick: () -> Unit, modifier: Modifier = Modifier) {
     val now = rememberMinuteTicker()
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
@@ -244,4 +293,8 @@ private fun SearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 private val SWIPE_THRESHOLD = 48.dp
+
+/** Room kept free for the dock beside the middle screen's widgets, and for the search bar below them. */
+private val DOCK_ROOM = 84.dp
+private val SEARCH_ROOM = 88.dp
 private const val MINUTE_MS = 60_000L
