@@ -646,6 +646,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                         showDrawerButton = showDrawerButton,
                         onSetDrawerButton = viewModel::setDrawerButton,
                         onSetDark = viewModel::setDark,
+                        onOpenSettings = { context.startActivity(SettingsActivity.intent(context)) },
                         screenGestures = screenHandlers,
                     )
                     Page.DRAWER -> AppDrawer(

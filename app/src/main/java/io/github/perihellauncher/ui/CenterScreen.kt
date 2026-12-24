@@ -73,6 +73,7 @@ fun CenterScreen(
     showDrawerButton: Boolean,
     onSetDrawerButton: (Boolean) -> Unit,
     onSetDark: (Boolean) -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     screenGestures: Map<ScreenGesture, () -> Unit> = emptyMap(),
 ) {
@@ -139,6 +140,14 @@ fun CenterScreen(
                         menuAt = null
                         onSetDark(!dark)
                     },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.settings)) },
+                    onClick = {
+                        menuAt = null
+                        onOpenSettings()
+                    },
+                    modifier = Modifier.testTag("center_menu_settings"),
                 )
             }
         }
