@@ -70,6 +70,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -82,11 +83,19 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.perihellauncher.MainActivity
 import io.github.perihellauncher.BuildConfig
 import io.github.perihellauncher.R
+import io.github.perihellauncher.ai.AiSorter
 import io.github.perihellauncher.core.AppSearch
 import io.github.perihellauncher.core.DesktopLayout
 import io.github.perihellauncher.core.DockSwipe
 import io.github.perihellauncher.core.ScreenGesture
 import io.github.perihellauncher.core.DrawerTab
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import io.github.perihellauncher.data.Backup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import io.github.perihellauncher.core.AppCategory
 import io.github.perihellauncher.data.BadgeCorner
 import io.github.perihellauncher.data.BadgeStyle
 import io.github.perihellauncher.data.ThemeMode
@@ -196,6 +205,43 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
     val desktopEndless by viewModel.desktopEndless.collectAsStateWithLifecycle()
     val dockLeft by viewModel.dockLeft.collectAsStateWithLifecycle()
     val mirrored by viewModel.mirrored.collectAsStateWithLifecycle()
+    val backupScope = rememberCoroutineScope()
+    var restoreFrom by remember { mutableStateOf<Uri?>(null) }
+    val backupSaved = stringResource(R.string.backup_saved)
+    val backupFailed = stringResource(R.string.backup_failed)
+    val restored = stringResource(R.string.backup_restored)
+    val restoreFailed = stringResource(R.string.backup_restore_failed)
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            backupScope.launch {
+                val ok = runCatching { Backup.export(context, uri) }.isSuccess
+                Toast.makeText(context, if (ok) backupSaved else backupFailed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        restoreFrom = uri
+    }
+    restoreFrom?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { restoreFrom = null },
+            title = { Text(stringResource(R.string.backup_restore)) },
+            text = { Text(stringResource(R.string.backup_restore_confirm)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        restoreFrom = null
+                        backupScope.launch {
+                            val ok = runCatching { Backup.restore(context, uri) }.isSuccess
+                            Toast.makeText(context, if (ok) restored else restoreFailed, Toast.LENGTH_LONG).show()
+                        }
+                    },
+                    modifier = Modifier.testTag("backup_restore_confirm"),
+                ) { Text(stringResource(R.string.backup_restore_replace)) }
+            },
+            dismissButton = { TextButton(onClick = { restoreFrom = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     val gestureDots by viewModel.gestureDots.collectAsStateWithLifecycle()
     val screenGestures by viewModel.screenGestures.collectAsStateWithLifecycle()
     val dockSwipe by viewModel.dockSwipe.collectAsStateWithLifecycle()
@@ -626,6 +672,23 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
                 )
             }
         }
+        item { SectionHeader(stringResource(R.string.settings_backup)) }
+        item {
+            SettingRow(
+                title = stringResource(R.string.backup_make),
+                summary = stringResource(R.string.backup_make_summary),
+                onClick = { exportLauncher.launch("perihel-backup-${LocalDate.now()}.json") },
+                modifier = Modifier.testTag("backup_make"),
+            )
+        }
+        item {
+            SettingRow(
+                title = stringResource(R.string.backup_restore),
+                summary = stringResource(R.string.backup_restore_summary),
+                onClick = { importLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
+                modifier = Modifier.testTag("backup_restore"),
+            )
+        }
         item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
         item {
             SettingRow(
@@ -654,9 +717,24 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
 @Composable
 private fun ColumnScope.TabsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onOpenTab: (String) -> Unit) {
     val config by viewModel.config.collectAsStateWithLifecycle()
+    val apps by viewModel.apps.collectAsStateWithLifecycle()
+    // Count only apps that are still installed: a removed app stays listed in its tab.
+    val installed = remember(apps) { apps.map { it.key }.toSet() }
     var adding by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<DrawerTab?>(null) }
     var deleting by remember { mutableStateOf<DrawerTab?>(null) }
+    var coloring by remember { mutableStateOf<DrawerTab?>(null) }
+    val context = LocalContext.current
+    val categoryNames = mapOf(
+        AppCategory.SOCIAL to stringResource(R.string.category_social),
+        AppCategory.PRODUCTIVITY to stringResource(R.string.category_productivity),
+        AppCategory.IMAGE to stringResource(R.string.category_image),
+        AppCategory.VIDEO to stringResource(R.string.category_video),
+        AppCategory.AUDIO to stringResource(R.string.category_audio),
+        AppCategory.NEWS to stringResource(R.string.category_news),
+        AppCategory.MAPS to stringResource(R.string.category_maps),
+        AppCategory.GAME to stringResource(R.string.category_game),
+    )
 
     TopBar(stringResource(R.string.settings_tabs), onBack)
     LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
@@ -681,8 +759,9 @@ private fun ColumnScope.TabsScreen(viewModel: SettingsViewModel, onBack: () -> U
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(tab.name, style = MaterialTheme.typography.titleMedium)
+                    val count = stringResource(R.string.tab_app_count, tab.apps.count { it in installed })
                     Text(
-                        text = stringResource(R.string.tab_app_count, tab.apps.size),
+                        text = if (tab.category != null) stringResource(R.string.tab_automatic, count) else count,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -693,6 +772,19 @@ private fun ColumnScope.TabsScreen(viewModel: SettingsViewModel, onBack: () -> U
                 IconButtonRes(R.drawable.ic_arrow_down, stringResource(R.string.move_down), enabled = index < config.tabs.lastIndex) {
                     viewModel.moveTab(index, index + 1)
                 }
+                // The tab's colour: a filled dot, or an outline for none.
+                val colorLabel = stringResource(R.string.tab_color)
+                Box(
+                    Modifier
+                        .padding(8.dp)
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .background(tab.color?.let { Color(it) } ?: Color.Transparent)
+                        .border(2.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                        .clickable { coloring = tab }
+                        .semantics { contentDescription = colorLabel }
+                        .testTag("tab_color"),
+                )
                 IconButtonRes(R.drawable.ic_edit, stringResource(R.string.rename_tab)) { renaming = tab }
                 IconButtonRes(R.drawable.ic_delete, stringResource(R.string.delete_tab)) { deleting = tab }
             }
@@ -712,6 +804,57 @@ private fun ColumnScope.TabsScreen(viewModel: SettingsViewModel, onBack: () -> U
                 Text(stringResource(R.string.new_tab))
             }
         }
+        item {
+            val resources = LocalResources.current
+            TextButton(
+                onClick = {
+                    viewModel.makeAutoTabs(categoryNames) { made ->
+                        val text = if (made > 0) {
+                            resources.getQuantityString(R.plurals.auto_tabs_made, made, made)
+                        } else {
+                            resources.getString(R.string.auto_tabs_none)
+                        }
+                        Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+                    }
+                },
+                modifier = Modifier.padding(horizontal = 16.dp).testTag("auto_tabs"),
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_apps),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.auto_tabs))
+            }
+        }
+        item {
+            Text(
+                text = stringResource(R.string.auto_tabs_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+            )
+        }
+        if (AiSorter.AVAILABLE) {
+            item { AiSortButton(viewModel) }
+        }
+        item { ManualAiSortButton(viewModel) }
+    }
+
+    coloring?.let { tab ->
+        AlertDialog(
+            onDismissRequest = { coloring = null },
+            title = { Text(stringResource(R.string.tab_color)) },
+            text = {
+                ColorSwatches(selected = tab.color, withNone = true) { color ->
+                    viewModel.setTabColor(tab.id, color)
+                    coloring = null
+                }
+            },
+            confirmButton = { TextButton(onClick = { coloring = null }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 
     if (adding) {
@@ -956,13 +1099,48 @@ private fun SliderRow(
 }
 
 /** A row of colours to pick from, and a field for any colour as a hex code. */
+/** The colours offered for the theme and for tabs. */
+private val SWATCHES = listOf(
+    0xFF3F7FBF, 0xFF1E88E5, 0xFF00897B, 0xFF43A047, 0xFF7CB342, 0xFFFDD835,
+    0xFFFB8C00, 0xFFE53935, 0xFFD81B60, 0xFF8E24AA, 0xFF5E35B1, 0xFF6D4C41,
+).map { it.toInt() }
+
+/** Round colour swatches; with [withNone] the first one means "no colour" (null). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColorSwatches(selected: Int?, withNone: Boolean, onPick: (Int?) -> Unit) {
+    val noneLabel = stringResource(R.string.no_color)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val options: List<Int?> = (if (withNone) listOf<Int?>(null) else emptyList()) + SWATCHES
+        options.forEach { color ->
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(color?.let { Color(it) } ?: Color.Transparent)
+                    .border(
+                        width = if (color == selected) 3.dp else if (color == null) 1.dp else 0.dp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        shape = CircleShape,
+                    )
+                    .clickable { onPick(color) }
+                    .then(if (color == null) Modifier.semantics { contentDescription = noneLabel } else Modifier)
+                    .testTag("color_swatch"),
+            ) {
+                if (color == null) Text("—", color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AccentPicker(selected: Int, onPick: (Int) -> Unit) {
-    val swatches = listOf(
-        0xFF3F7FBF, 0xFF1E88E5, 0xFF00897B, 0xFF43A047, 0xFF7CB342, 0xFFFDD835,
-        0xFFFB8C00, 0xFFE53935, 0xFFD81B60, 0xFF8E24AA, 0xFF5E35B1, 0xFF6D4C41,
-    ).map { it.toInt() }
+    val swatches = SWATCHES
     var hex by remember(selected) { mutableStateOf("%06X".format(selected and 0xFFFFFF)) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
         Text(stringResource(R.string.settings_accent), style = MaterialTheme.typography.titleMedium)

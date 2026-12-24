@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.perihellauncher.ai
+
+import com.anthropic.client.okhttp.AnthropicOkHttpClient
+import com.anthropic.core.JsonValue
+import com.anthropic.models.beta.AnthropicBeta
+import com.anthropic.models.beta.messages.BetaJsonOutputFormat
+import com.anthropic.models.beta.messages.BetaOutputConfig
+import com.anthropic.models.beta.messages.BetaStopReason
+import com.anthropic.models.beta.messages.MessageCreateParams
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * Sorts app names into drawer tabs with the AI service the user picked, using their own
+ * API key. Only the numbered app names are sent; the answer names tabs and lists app numbers.
+ */
+object AiSorter {
+    const val AVAILABLE = true
+
+    suspend fun sort(settings: AiSettings, names: List<String>, language: String): List<SuggestedTab> = withContext(Dispatchers.IO) {
+        val prompt = AiPrompt.prompt(names, language)
+        val text = if (settings.provider == AiProvider.CLAUDE) claude(settings, prompt) else openAiCompatible(settings, prompt)
+        AiPrompt.parse(text, names.size)
+    }
+
+    /** Claude through Anthropic's SDK, with structured output and refusal fallbacks. */
+    private fun claude(settings: AiSettings, prompt: String): String {
+        val client = AnthropicOkHttpClient.builder().apiKey(settings.key).build()
+        try {
+            val params = MessageCreateParams.builder()
+                .model(settings.modelOrDefault)
+                .maxTokens(16000L)
+                .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
+                .fallbacksDefault()
+                .outputConfig(
+                    BetaOutputConfig.builder()
+                        .effort(BetaOutputConfig.Effort.LOW)
+                        .format(BetaJsonOutputFormat.builder().schema(schema()).build())
+                        .build(),
+                )
+                .addUserMessage(prompt)
+                .build()
+            val response = client.beta().messages().create(params)
+            val stop = response.stopReason().orElse(null)
+            if (stop != BetaStopReason.END_TURN) throw AiSortException("stop: $stop")
+            return response.content().mapNotNull { block -> block.text().orElse(null)?.text() }.lastOrNull()
+                ?: throw AiSortException("no answer")
+        } finally {
+            client.close()
+        }
+    }
+
+    /** ChatGPT, Gemini, Mistral or a server of the user's own, all in the OpenAI chat format. */
+    private fun openAiCompatible(settings: AiSettings, prompt: String): String =
+        try {
+            post(settings, prompt, jsonMode = true)
+        } catch (e: HttpFailure) {
+            // Not every server knows the JSON mode (some only take a full schema); ask again
+            // without it, the prompt already asks for JSON only.
+            if (e.code in 400..499 && e.code != 401 && e.code != 403) post(settings, prompt, jsonMode = false) else throw e
+        }
+
+    private class HttpFailure(val code: Int, detail: String) : AiSortException("HTTP $code: $detail")
+
+    private fun post(settings: AiSettings, prompt: String, jsonMode: Boolean): String {
+        val body = JSONObject()
+            .put("model", settings.modelOrDefault)
+            .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
+        if (jsonMode) body.put("response_format", JSONObject().put("type", "json_object"))
+        val connection = URL("${settings.urlOrDefault}/chat/completions").openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 30_000
+            // A model on a home computer can take minutes for a long list of apps.
+            connection.readTimeout = 600_000
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json")
+            if (settings.key.isNotBlank()) connection.setRequestProperty("Authorization", "Bearer ${settings.key}")
+            connection.outputStream.use { it.write(body.toString().toByteArray()) }
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                val detail = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                throw HttpFailure(code, detail.take(300))
+            }
+            val answer = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+            val choice = answer.getJSONArray("choices").getJSONObject(0)
+            if (choice.optString("finish_reason") == "length") {
+                throw AiSortException("the answer was cut off: the model kept writing until its limit")
+            }
+            val message = choice.getJSONObject("message")
+            // Some reasoning models leave content empty and answer in reasoning_content.
+            return message.optString("content").takeIf { it.isNotBlank() && it != "null" }
+                ?: message.optString("reasoning_content").takeIf { it.isNotBlank() }
+                ?: throw AiSortException("empty answer")
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun schema(): BetaJsonOutputFormat.Schema {
+        val tab = mapOf(
+            "type" to "object",
+            "properties" to mapOf(
+                "name" to mapOf("type" to "string"),
+                "apps" to mapOf("type" to "array", "items" to mapOf("type" to "integer")),
+            ),
+            "required" to listOf("name", "apps"),
+            "additionalProperties" to false,
+        )
+        return BetaJsonOutputFormat.Schema.builder()
+            .putAdditionalProperty("type", JsonValue.from("object"))
+            .putAdditionalProperty("properties", JsonValue.from(mapOf("tabs" to mapOf("type" to "array", "items" to tab))))
+            .putAdditionalProperty("required", JsonValue.from(listOf("tabs")))
+            .putAdditionalProperty("additionalProperties", JsonValue.from(false))
+            .build()
+    }
+}

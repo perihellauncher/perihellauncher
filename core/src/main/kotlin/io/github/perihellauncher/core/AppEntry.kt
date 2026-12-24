@@ -36,7 +36,28 @@ data class AppEntry(
     val key: AppKey,
     val label: String,
     val isWorkProfile: Boolean = false,
+    /** The kind of app the app itself declares ([AppCategory]), or [AppCategory.NONE]. */
+    val category: Int = AppCategory.NONE,
 ) {
     /** The label in a form that ignores case and accents, for sorting and search. */
     val normalizedLabel: String = TextNormalizer.normalize(label)
+}
+
+/**
+ * The kinds of app Android knows (the values of ApplicationInfo.category). Many apps declare
+ * none; those never land in an automatic tab.
+ */
+object AppCategory {
+    const val NONE = -1
+    const val GAME = 0
+    const val AUDIO = 1
+    const val VIDEO = 2
+    const val IMAGE = 3
+    const val SOCIAL = 4
+    const val NEWS = 5
+    const val MAPS = 6
+    const val PRODUCTIVITY = 7
+
+    /** In the order the automatic tabs are made. */
+    val ALL = listOf(SOCIAL, PRODUCTIVITY, IMAGE, VIDEO, AUDIO, NEWS, MAPS, GAME)
 }

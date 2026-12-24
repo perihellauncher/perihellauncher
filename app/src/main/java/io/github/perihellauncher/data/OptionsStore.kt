@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-private val Context.optionsDataStore by preferencesDataStore(name = "options")
+internal val Context.optionsDataStore by preferencesDataStore(name = "options")
 
 /** How a notification badge looks. */
 enum class BadgeStyle { DOT, COUNT }

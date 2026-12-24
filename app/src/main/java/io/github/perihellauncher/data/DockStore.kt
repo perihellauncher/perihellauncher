@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-private val Context.dockDataStore by preferencesDataStore(name = "dock")
+internal val Context.dockDataStore by preferencesDataStore(name = "dock")
 
 /** Saves the dock on the device. A null page means the user never set one up. */
 class DockStore(context: Context) {

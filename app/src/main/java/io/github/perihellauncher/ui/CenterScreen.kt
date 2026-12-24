@@ -115,7 +115,10 @@ fun CenterScreen(
             onDateClick = onDateClick,
             modifier = Modifier.align(Alignment.TopStart).padding(start = 24.dp, top = 32.dp),
         )
-        Box(Modifier.offset(x = menuAt?.x ?: 0.dp, y = menuAt?.y ?: 0.dp)) {
+        // Keep the last spot while the menu fades out, or it jumps to the top left corner first.
+        var menuSpot by remember { mutableStateOf(DpOffset.Zero) }
+        menuAt?.let { menuSpot = it }
+        Box(Modifier.offset(x = menuSpot.x, y = menuSpot.y)) {
             DropdownMenu(expanded = menuAt != null, onDismissRequest = { menuAt = null }) {
                 DropdownMenuItem(
                     text = {

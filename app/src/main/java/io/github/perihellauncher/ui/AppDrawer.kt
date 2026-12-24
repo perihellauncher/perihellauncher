@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -131,19 +132,23 @@ fun AppDrawer(
                 .testTag("tab_pager"),
         ) { page ->
             val tab = tabs.getOrNull(page) ?: return@HorizontalPager
-            TabGrid(
-                tab = tab,
-                gridState = gridStateFor(tab.id),
-                bottomInset = if (showTabBar) 0.dp else bars.calculateBottomPadding(),
-                columns = columns,
-                scrollHaptics = scrollHaptics,
-                reachable = reachable,
-                scrubFocus = scrubFocus,
-                onLaunch = onLaunch,
-                appActions = appActions,
-                folderActions = folderActions,
-                onOpenFolder = onOpenFolder,
-            )
+            // A tab with its own colour gets a light tint of it.
+            val tint = tab.color?.let { Modifier.background(Color(it).copy(alpha = TAB_TINT)) } ?: Modifier
+            Box(Modifier.fillMaxSize().then(tint)) {
+                TabGrid(
+                    tab = tab,
+                    gridState = gridStateFor(tab.id),
+                    bottomInset = if (showTabBar) 0.dp else bars.calculateBottomPadding(),
+                    columns = columns,
+                    scrollHaptics = scrollHaptics,
+                    reachable = reachable,
+                    scrubFocus = scrubFocus,
+                    onLaunch = onLaunch,
+                    appActions = appActions,
+                    folderActions = folderActions,
+                    onOpenFolder = onOpenFolder,
+                )
+            }
         }
 
         if (showTabBar) {
@@ -331,14 +336,19 @@ private fun TabBar(tabs: List<UiTab>, pager: PagerState, modifier: Modifier = Mo
     ) {
         itemsIndexed(tabs, key = { _, tab -> tab.id }) { index, tab ->
             val active = index == selected
+            val own = tab.color?.let { Color(it) }
             Text(
                 text = tabTitle(tab),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal),
-                color = if (active) MaterialTheme.colorScheme.onPrimaryContainer else OnWallpaper.textColor,
+                color = when {
+                    active && own != null -> if (own.luminance() > 0.5f) Color.Black else Color.White
+                    active -> MaterialTheme.colorScheme.onPrimaryContainer
+                    else -> OnWallpaper.textColor
+                },
                 maxLines = 1,
                 modifier = Modifier
                     .background(
-                        if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                        if (active) own ?: MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                         RoundedCornerShape(50),
                     )
                     .clickable { scope.launch { pager.animateScrollToPage(index) } }
@@ -448,3 +458,6 @@ private val LETTER_BUBBLE = 64.dp
 private val TAB_BAR_HEIGHT = 52.dp
 /** The tab bar band is a little lighter than the drawer behind it. */
 private const val TAB_BAR_SHARE = 0.9f
+
+/** How strongly a tab colour tints the drawer behind that tab. */
+private const val TAB_TINT = 0.12f

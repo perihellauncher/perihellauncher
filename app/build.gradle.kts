@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.perihellauncher"
         minSdk { version = release(31) }
         targetSdk { version = release(36) }
-        versionCode = 11
-        versionName = "0.5.5"
+        versionCode = 12
+        versionName = "0.5.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -80,6 +80,13 @@ android {
         generateLocaleConfig = true
     }
 
+    // The Claude API client (full edition) brings libraries with clashing licence and module files.
+    packaging {
+        resources {
+            excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/DEPENDENCIES", "/META-INF/LICENSE*", "/META-INF/NOTICE*", "/META-INF/versions/*/module-info.class", "/META-INF/INDEX.LIST")
+        }
+    }
+
     // F-Droid builds without Google's dependency metadata blob.
     dependenciesInfo {
         includeInApk = false
@@ -96,6 +103,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
+
+    // AI sorting of the drawer tabs, full edition only: the standard one stays without internet.
+    "fullImplementation"(libs.anthropic.java)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

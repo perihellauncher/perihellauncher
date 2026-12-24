@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.core
 
-/** A tab the user made in the app drawer. An app can be in several tabs. */
+/**
+ * A tab the user made in the app drawer. An app can be in several tabs.
+ * An automatic tab has a [category] ([AppCategory]): new apps of that kind join it by
+ * themselves. [color] is an ARGB colour for the tab, or null for none.
+ */
 data class DrawerTab(
     val id: String,
     val name: String,
     val apps: Set<AppKey> = emptySet(),
+    val category: Int? = null,
+    val color: Int? = null,
 )
 
 /**
@@ -43,6 +49,41 @@ data class DrawerConfig(
 
     fun withTabAdded(id: String, name: String): DrawerConfig =
         if (tab(id) != null) this else copy(tabs = tabs + DrawerTab(id, name.trim()))
+
+    fun withTabColor(id: String, color: Int?): DrawerConfig =
+        copy(tabs = tabs.map { if (it.id == id) it.copy(color = color) else it })
+
+    /**
+     * Makes a tab for every [AppCategory] that has apps, named by [name], with those apps;
+     * a category that already has its tab only gets the apps it is missing. Apps without
+     * a category stay where they are.
+     */
+    fun withAutoTabs(apps: List<AppEntry>, name: (Int) -> String, newId: (Int) -> String): DrawerConfig {
+        var config = this
+        val visible = apps.filter { it.key !in hidden }
+        AppCategory.ALL.forEach { category ->
+            val members = visible.filter { it.category == category }.map { it.key }.toSet()
+            if (members.isEmpty()) return@forEach
+            val existing = config.tabs.firstOrNull { it.category == category }
+            config = if (existing != null) {
+                config.copy(tabs = config.tabs.map { if (it.id == existing.id) it.copy(apps = it.apps + members) else it })
+            } else {
+                config.copy(tabs = config.tabs + DrawerTab(newId(category), name(category), members, category))
+            }
+        }
+        return config
+    }
+
+    /** Newly installed apps join the automatic tab of their category. */
+    fun withNewApps(apps: List<AppEntry>): DrawerConfig {
+        if (apps.isEmpty() || tabs.none { it.category != null }) return this
+        return copy(
+            tabs = tabs.map { tab ->
+                val joining = apps.filter { tab.category != null && it.category == tab.category }.map { it.key }
+                if (joining.isEmpty()) tab else tab.copy(apps = tab.apps + joining)
+            },
+        )
+    }
 
     fun withTabRenamed(id: String, name: String): DrawerConfig =
         copy(tabs = tabs.map { if (it.id == id) it.copy(name = name.trim()) else it })
@@ -138,7 +179,10 @@ data class DrawerConfig(
     /** One record per line, fields separated by tabs. Names are escaped. */
     fun serialize(): String = buildString {
         appendLine("v\t1")
-        tabs.forEach { appendLine(listOf("tab", it.id, it.name, keys(it.apps)).joinToString("\t") { f -> escape(f) }) }
+        tabs.forEach {
+            val fields = listOf("tab", it.id, it.name, keys(it.apps), it.category?.toString().orEmpty(), it.color?.toString().orEmpty())
+            appendLine(fields.joinToString("\t") { f -> escape(f) })
+        }
         folders.forEach {
             appendLine(listOf("folder", it.id, it.tabId, it.name, keys(it.apps)).joinToString("\t") { f -> escape(f) })
         }
@@ -166,7 +210,11 @@ data class DrawerConfig(
                 val f = line.split('\t').map { unescape(it) }
                 when (f.firstOrNull()) {
                     "tab" -> if (f.size >= 4 && f[1].isNotEmpty() && tabs.none { it.id == f[1] }) {
-                        tabs += DrawerTab(f[1], f[2], parseKeys(f[3]).toSet())
+                        tabs += DrawerTab(
+                            f[1], f[2], parseKeys(f[3]).toSet(),
+                            category = f.getOrNull(4)?.toIntOrNull()?.takeIf { it in AppCategory.ALL },
+                            color = f.getOrNull(5)?.toIntOrNull(),
+                        )
                     }
                     "folder" -> if (f.size >= 5 && f[1].isNotEmpty()) {
                         val apps = parseKeys(f[4])

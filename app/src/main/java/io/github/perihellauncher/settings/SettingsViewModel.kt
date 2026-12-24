@@ -2,6 +2,7 @@
 package io.github.perihellauncher.settings
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.perihellauncher.core.AlphabetIndex
@@ -9,6 +10,11 @@ import io.github.perihellauncher.core.AppKey
 import io.github.perihellauncher.core.DesktopLayout
 import io.github.perihellauncher.core.DrawerConfig
 import io.github.perihellauncher.core.DockPage
+import io.github.perihellauncher.data.SecretStore
+import io.github.perihellauncher.ai.SuggestedTab
+import io.github.perihellauncher.ai.AiProvider
+import io.github.perihellauncher.ai.AiSettings
+import io.github.perihellauncher.ai.AiSorter
 import io.github.perihellauncher.core.DrawerGrid
 import io.github.perihellauncher.data.DesktopStore
 import io.github.perihellauncher.data.DockStore
@@ -191,6 +197,61 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun setHidden(key: AppKey, hidden: Boolean) = update { it.withHidden(key, hidden) }
+
+    fun setTabColor(id: String, color: Int?) = update { it.withTabColor(id, color) }
+
+    private val secrets = SecretStore(application)
+    val aiSettings: StateFlow<Map<AiProvider, AiSettings>> = secrets.all.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    val aiProvider: StateFlow<AiProvider> = secrets.chosen.stateIn(viewModelScope, SharingStarted.Eagerly, AiProvider.CLAUDE)
+
+    /** The settings of the chosen provider. */
+    fun aiCurrent(): AiSettings = aiSettings.value[aiProvider.value] ?: AiSettings(aiProvider.value)
+
+    fun saveAi(settings: AiSettings) = launch { secrets.save(settings) }
+
+    /** The apps AI sorting would look at: those in no own tab yet, or all apps when every app has one. */
+    fun aiCandidates(): List<LoadedApp> {
+        val cfg = config.value
+        val inTab = cfg.tabs.flatMap { it.apps }.toSet()
+        val visible = apps.value.filter { it.key !in cfg.hidden }
+        return visible.filter { it.key !in inTab }.ifEmpty { visible }
+    }
+
+    /**
+     * Asks the chosen AI for tabs. Only the app names leave the phone. On failure the result
+     * holds the reason, which is also written to the log (tag "Perihel").
+     */
+    suspend fun aiSort(settings: AiSettings, apps: List<LoadedApp>, language: String): Result<List<SuggestedTab>> =
+        runCatching { AiSorter.sort(settings, apps.map { it.label }.distinct(), language) }
+            .onFailure { Log.w("Perihel", "AI sorting failed", it) }
+
+    /**
+     * Adds the proposed tabs. The AI saw every name once, so an app that is both personal and
+     * in the work profile goes into the tab with both copies.
+     */
+    fun applyAiTabs(tabs: List<SuggestedTab>, apps: List<LoadedApp>) = update { cfg ->
+        val names = apps.map { it.label }.distinct()
+        tabs.fold(cfg) { acc, tab ->
+            val id = UUID.randomUUID().toString()
+            val chosen = tab.apps.mapNotNull { names.getOrNull(it) }.toSet()
+            acc.withTabAdded(id, tab.name).withTabApps(id, apps.filter { it.label in chosen }.map { it.key }.toSet())
+        }
+    }
+
+    /**
+     * Makes a tab for every kind of app found (named by [names]); [onDone] gets the number
+     * of new tabs. Every app present now counts as seen, so it is not sorted again.
+     */
+    fun makeAutoTabs(names: Map<Int, String>, onDone: (Int) -> Unit) = launch {
+        val entries = repository.apps.value.map { it.entry }
+        var before = 0
+        var after = 0
+        store.update { cfg ->
+            before = cfg.tabs.size
+            cfg.withAutoTabs(entries, { names[it].orEmpty() }, { "auto_$it" }).also { after = it.tabs.size }
+        }
+        onDone(after - before)
+    }
 
     private fun update(change: (DrawerConfig) -> DrawerConfig) = launch { store.update(change) }
 
