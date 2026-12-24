@@ -387,11 +387,12 @@ fun ResizeFrame(
             .testTag("widget_resize"),
     ) {
         @Composable
-        fun Grip(alignment: Alignment, onDrag: (Offset) -> Unit) {
+        fun Grip(alignment: Alignment, shift: Modifier, onDrag: (Offset) -> Unit) {
             Box(
                 Modifier
                     .align(alignment)
-                    .size(44.dp)
+                    .then(shift)
+                    .size(GRIP)
                     .pointerInput(item) {
                         detectDragGestures(onDragEnd = { commit() }, onDragCancel = { commit() }) { change, amount ->
                             change.consume()
@@ -403,10 +404,11 @@ fun ResizeFrame(
                 Box(Modifier.size(14.dp).background(color, CircleShape))
             }
         }
-        Grip(Alignment.CenterStart) { left += it.x }
-        Grip(Alignment.CenterEnd) { right += it.x }
-        Grip(Alignment.TopCenter) { top += it.y }
-        Grip(Alignment.BottomCenter) { bottom += it.y }
+        // Each grip sits on the middle of its side, half outside the frame.
+        Grip(Alignment.CenterStart, Modifier.offset(x = -GRIP / 2)) { left += it.x }
+        Grip(Alignment.CenterEnd, Modifier.offset(x = GRIP / 2)) { right += it.x }
+        Grip(Alignment.TopCenter, Modifier.offset(y = -GRIP / 2)) { top += it.y }
+        Grip(Alignment.BottomCenter, Modifier.offset(y = GRIP / 2)) { bottom += it.y }
     }
 }
 
@@ -551,3 +553,5 @@ fun DraggedWidget(drag: WidgetDrag, name: String?) {
         }
     }
 }
+
+private val GRIP = 44.dp
