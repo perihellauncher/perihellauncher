@@ -352,11 +352,6 @@ internal fun DesktopPageGrid(
                         locked = locked,
                         modifier = Modifier.offset(stepW * item.cell.column, stepH * item.cell.row),
                     )
-                    if (widgetDrag?.resizing == item.id) {
-                        ResizeFrame(item, cellW, cellH, stepW, stepH, columns, rows, span) { cell, w, h ->
-                            onResizeWidget(item.id, cell, w, h)
-                        }
-                    }
                     return@forEach
                 }
                 val highlighted = hoverCell != null && covers(hoverCell, item.cell) && drag?.itemId != item.id
@@ -391,6 +386,20 @@ internal fun DesktopPageGrid(
                         )
                     }
                 }
+            }
+            // On top of everything, so no icon or widget covers its grips.
+            (items.firstOrNull { it.id == widgetDrag?.resizing } as? UiDesktopItem.Widget)?.let { item ->
+                ResizeFrame(
+                    item = item,
+                    cellW = cellW,
+                    cellH = cellH,
+                    stepW = stepW,
+                    stepH = stepH,
+                    columns = columns,
+                    rows = rows,
+                    span = span,
+                    isFree = { cell, w, h -> items.none { it.id != item.id && it.overlaps(cell, w, h, span) } },
+                ) { cell, w, h -> onResizeWidget(item.id, cell, w, h) }
             }
             menuAt?.let { at ->
                 Box(Modifier.offset { IntOffset(at.x.roundToInt(), at.y.roundToInt()) }.size(1.dp)) {
@@ -561,3 +570,12 @@ private fun Modifier.endlessPages(pagerState: PagerState, enabled: Boolean): Mod
 
 private val WRAP_SWIPE = 64.dp
 private const val WRAP_SETTLE_MS = 50L
+
+/** Whether this item takes any part of the area of [w] by [h] whole cells from [cell]. */
+private fun UiDesktopItem.overlaps(cell: Cell, w: Int, h: Int, span: Int): Boolean {
+    val size = this as? UiDesktopItem.Widget
+    val myW = (size?.width ?: 1) * span
+    val myH = (size?.height ?: 1) * span
+    return this.cell.column < cell.column + w * span && cell.column < this.cell.column + myW &&
+        this.cell.row < cell.row + h * span && cell.row < this.cell.row + myH
+}
