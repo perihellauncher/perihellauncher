@@ -2,6 +2,7 @@
 package io.github.perihellauncher.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -141,7 +143,10 @@ private fun PackIcon(pack: LoadedIconPack, name: String, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .aspectRatio(1f)
+            .padding(2.dp)
             .clip(RoundedCornerShape(12.dp))
+            // Many packs draw white line icons: a dark tile keeps them visible on a light dialog.
+            .background(Color(0xFF2B2B2B))
             .clickable(onClick = onClick)
             .padding(4.dp),
     ) {
