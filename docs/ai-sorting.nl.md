@@ -61,7 +61,12 @@ Elk ander programma met een server in het OpenAI-formaat werkt op dezelfde manie
 | `gemma-4-12b-qat`, afgesteld (zie hieronder) | ongeveer 25 s | Beste: 5 duidelijke tabs, elke app ingedeeld |
 | `deepseek-r1-distill-qwen-14b` | ongeveer 1¾ min | Zeer goed: 6 duidelijke tabs, geen enkele met één app |
 | `gemma-4-12b-qat`, standaardinstellingen | ongeveer 3 min | Goed: 5 logische tabs |
+| `qwen2.5-14b-instruct-1m` | ongeveer 15 s | Goed, snel alternatief: 5 tabs, enkele vreemde keuzes |
 | `qwen2.5-coder-14b-instruct` | ongeveer 6 s | Bruikbaar: 5 tabs, enkele apps blijven over |
+| `qwen3-14b` (nadenken uit met `/no_think`) | ongeveer 4 s | Matig: snel maar slordig |
+| `mistral-nemo-instruct-2407` | ongeveer 12 s | Matig: sommige apps in de verkeerde tab |
+| `qwen3-14b` (nadenken aan) | ongeveer 3 min | Matig: één grote verzameltab |
+| `phi-4` | ongeveer 20 s | Slecht: verkeerde tabs, meerdere apps blijven over |
 | `mimo-v2.6-distill-qwen-9b` | ongeveer 1¾ min | Matig: sommige apps in de verkeerde tab |
 | `llama-3.3-8b-instruct` | — | Afgeraden: schrijft door tot zijn limiet, geen bruikbaar antwoord |
 
@@ -70,8 +75,6 @@ Modellen die eerst nadenken (DeepSeek R1, Gemma 4) delen het best in, maar beste
 - **Reasoning budget** ongeveer 1024 tokens (in plaats van 8192).
 - **Max concurrent predictions** 1, **context length** 8192, **GPU offload** maximum: dan past het hele model in het geheugen van de grafische kaart.
 - **Temperature** 0,3, en **limit response length** op 2048, zodat geen enkel model eindeloos kan doorschrijven.
-
-Nog niet getest, maar het proberen waard: `qwen2.5-14b-instruct`, `qwen3-14b` of `qwen3-8b` met nadenken uit, `phi-4`, `mistral-nemo-instruct-2407`.
 
 Telefoon en computer moeten op hetzelfde netwerk zitten, en de firewall van de computer moet de poort doorlaten. Buitenshuis werkt een privénetwerk zoals Tailscale ook: gebruik dan het Tailscale-adres van de computer.
 

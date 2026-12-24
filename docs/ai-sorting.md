@@ -61,7 +61,12 @@ Any other program with a server in the OpenAI format works the same way. Leave t
 | `gemma-4-12b-qat`, tuned (see below) | about 25 s | Best: 5 clear tabs, every app placed |
 | `deepseek-r1-distill-qwen-14b` | about 1¾ min | Very good: 6 clear tabs, none with a single app |
 | `gemma-4-12b-qat`, default settings | about 3 min | Good: 5 sensible tabs |
+| `qwen2.5-14b-instruct-1m` | about 15 s | Good, fast alternative: 5 tabs, a few odd choices |
 | `qwen2.5-coder-14b-instruct` | about 6 s | Usable: 5 tabs, a few apps left over |
+| `qwen3-14b` (thinking off with `/no_think`) | about 4 s | Fair: fast but careless |
+| `mistral-nemo-instruct-2407` | about 12 s | Fair: some apps in the wrong tab |
+| `qwen3-14b` (thinking on) | about 3 min | Fair: one big catch-all tab |
+| `phi-4` | about 20 s | Poor: wrong tabs, several apps left over |
 | `mimo-v2.6-distill-qwen-9b` | about 1¾ min | Fair: some apps in the wrong tab |
 | `llama-3.3-8b-instruct` | — | Not recommended: keeps writing until its limit, no usable answer |
 
@@ -70,8 +75,6 @@ Models that think first (DeepSeek R1, Gemma 4) sort best but by default spend ov
 - **Reasoning budget** about 1024 tokens (instead of 8192).
 - **Max concurrent predictions** 1, **context length** 8192, **GPU offload** maximum: then the whole model fits in the graphics card's memory.
 - **Temperature** 0.3, and **limit response length** to 2048, so no model can keep writing forever.
-
-Not tested yet, but worth a try: `qwen2.5-14b-instruct`, `qwen3-14b` or `qwen3-8b` with thinking off, `phi-4`, `mistral-nemo-instruct-2407`.
 
 Phone and computer must be on the same network, and the computer's firewall must allow the port. Away from home, a private network such as Tailscale works too: then use the computer's Tailscale address.
 
