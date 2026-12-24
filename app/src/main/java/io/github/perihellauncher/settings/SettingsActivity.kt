@@ -264,10 +264,8 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
         IconPackDialog(
             packs = iconPacks,
             selected = iconPack,
-            onPick = {
-                viewModel.setIconPack(it)
-                choosingIconPack = false
-            },
+            // The dialog stays open on a pick, so the new icons show behind it; OK closes it.
+            onPick = viewModel::setIconPack,
             onDismiss = { choosingIconPack = false },
         )
     }
