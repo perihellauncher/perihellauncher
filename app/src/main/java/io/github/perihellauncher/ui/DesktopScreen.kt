@@ -41,6 +41,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -348,7 +349,9 @@ internal fun DesktopPageGrid(
                     }
                 }
             }
-            items.forEach { item ->
+            items.forEach {
+                // Keyed by id, so a tile never keeps the gestures of the item that was there before.
+                key(item.id) { item ->
                 if (item is UiDesktopItem.Widget) {
                     WidgetTile(
                         item = item,
@@ -362,7 +365,7 @@ internal fun DesktopPageGrid(
                         locked = locked,
                         modifier = Modifier.offset(stepW * item.cell.column, stepH * item.cell.row),
                     )
-                    return@forEach
+                    return@key
                 }
                 val highlighted = hoverCell != null && covers(hoverCell, item.cell) && drag?.itemId != item.id
                 Box(
@@ -396,6 +399,7 @@ internal fun DesktopPageGrid(
                         )
                     }
                 }
+            }
             }
             // On top of everything, so no icon or widget covers its grips.
             (items.firstOrNull { it.id == widgetDrag?.resizing } as? UiDesktopItem.Widget)?.let { item ->
