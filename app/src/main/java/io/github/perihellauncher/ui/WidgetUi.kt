@@ -350,6 +350,7 @@ fun ResizeFrame(
     columns: Int,
     rows: Int,
     span: Int,
+    isFree: (Cell, Int, Int) -> Boolean,
     onResize: (Cell, Int, Int) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -359,7 +360,6 @@ fun ResizeFrame(
     var bottom by remember(item) { mutableStateOf(0f) }
     val cellWpx = with(density) { cellW.toPx() }
     val cellHpx = with(density) { cellH.toPx() }
-    val color = MaterialTheme.colorScheme.primary
     // The size in cells the frame shows now.
     val col0 = item.cell.column / span
     val row0 = item.cell.row / span
@@ -367,8 +367,17 @@ fun ResizeFrame(
     val dt = (top / cellHpx).roundToInt().coerceIn(-row0, item.height - 1)
     val w = (item.width - dl + (right / cellWpx).roundToInt()).coerceIn(1, columns - col0 - dl)
     val h = (item.height - dt + (bottom / cellHpx).roundToInt()).coerceIn(1, rows - row0 - dt)
-    val commit = {
-        onResize(Cell(item.cell.column + dl * span, item.cell.row + dt * span), w, h)
+    val target = Cell(item.cell.column + dl * span, item.cell.row + dt * span)
+    // Red while the new size would cover another icon or widget; letting go then keeps the old size.
+    val free = isFree(target, w, h)
+    val color = if (free) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    // The grips' gestures start once; this way they always land the size shown now.
+    val commit by rememberUpdatedState {
+        if (free && (target != item.cell || w != item.width || h != item.height)) onResize(target, w, h)
+        left = 0f
+        top = 0f
+        right = 0f
+        bottom = 0f
     }
     Box(
         Modifier
@@ -382,7 +391,7 @@ fun ResizeFrame(
             Box(
                 Modifier
                     .align(alignment)
-                    .size(28.dp)
+                    .size(44.dp)
                     .pointerInput(item) {
                         detectDragGestures(onDragEnd = { commit() }, onDragCancel = { commit() }) { change, amount ->
                             change.consume()
