@@ -78,6 +78,8 @@ class PerihelWidgetView(context: Context) : AppWidgetHostView(context) {
     private val longPress = Runnable {
         longPressed = true
         performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        // Keep the pagers around the widget from taking the drag as a page swipe.
+        parent?.requestDisallowInterceptTouchEvent(true)
         // From the next event on, onInterceptTouchEvent takes the touch, and the widget
         // itself gets a cancel.
     }
