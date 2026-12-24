@@ -241,7 +241,8 @@ private fun TabGrid(
         val locked = privateSpace?.locked == true
         if (!locked && sections.isEmpty()) {
             Text(
-                text = stringResource(R.string.tab_empty),
+                // An unlocked private space takes a few seconds to start: say so, not "add apps".
+                text = stringResource(if (privateSpace != null) R.string.private_opening else R.string.tab_empty),
                 style = OnWallpaper.style(MaterialTheme.typography.bodyLarge),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center).padding(32.dp).testTag("tab_empty"),
