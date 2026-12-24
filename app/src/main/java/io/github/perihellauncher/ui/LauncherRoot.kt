@@ -133,7 +133,9 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     val favourites by viewModel.favourites.collectAsStateWithLifecycle()
     val contactsAllowed by viewModel.contactsAllowed.collectAsStateWithLifecycle()
     val mostUsed by viewModel.mostUsed.collectAsStateWithLifecycle()
-    val leftLayout by viewModel.leftLayout.collectAsStateWithLifecycle()
+    val leftSetup by viewModel.leftSetup.collectAsStateWithLifecycle()
+    val pinnedApps by viewModel.pinned.collectAsStateWithLifecycle()
+    val pinnedKeys by viewModel.pinnedKeys.collectAsStateWithLifecycle()
     val badgeOptions by viewModel.badgeOptions.collectAsStateWithLifecycle()
     val badgeCounts by viewModel.badgeCounts.collectAsStateWithLifecycle()
     val gestures by viewModel.gestures.collectAsStateWithLifecycle()
@@ -183,6 +185,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     val hoverMarginPx = with(LocalDensity.current) { 24.dp.toPx() }
     val currentDock by rememberUpdatedState(dock)
     val currentDockPage by rememberUpdatedState(dockPage)
+    val currentPinned by rememberUpdatedState(pinnedKeys)
 
     fun isDesktopOpen() = desktopProgress.value > 0.99f
 
@@ -215,6 +218,8 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                     (desktopOpen && cell != null && grid != null)
                 when {
                     app == null -> Unit
+                    // A pinned app moves to another place among the pinned apps.
+                    d.source == DragSource.PINNED -> viewModel.movePinned(app.key, d.pinnedIndex(currentPinned))
                     lockedNow && changesLayout -> Toast.makeText(context, layoutLockedText, Toast.LENGTH_SHORT).show()
                     pager.currentPage == Page.CENTER && overDock && movedItem !is UiDesktopItem.Folder -> {
                         val page = currentDockPage
@@ -425,12 +430,40 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
     val renameFolder = stringResource(R.string.rename_folder)
     val removeFolder = stringResource(R.string.remove_folder)
     val removeFromFolder = stringResource(R.string.remove_from_folder)
+    val pinLabel = stringResource(R.string.pin_to_quick_page)
+    val unpinLabel = stringResource(R.string.unpin_from_quick_page)
+    val hideFromUsed = stringResource(R.string.hide_from_most_used)
+
+    // Pin to or unpin from the Quick page, from any long-press menu.
+    val pinAction: (LoadedApp) -> IconAction = { app ->
+        if (app.key in pinnedKeys) {
+            IconAction(unpinLabel, R.drawable.ic_pin) { viewModel.setPinned(app, false) }
+        } else {
+            IconAction(pinLabel, R.drawable.ic_pin) { viewModel.setPinned(app, true) }
+        }
+    }
 
     val drawerActions: (LoadedApp) -> List<IconAction> = { app ->
         listOf(
             IconAction(edit, R.drawable.ic_edit) { editing = app },
             IconAction(appInfo, R.drawable.ic_info) { SystemActions.openAppInfo(context, app) },
+            pinAction(app),
             IconAction(uninstall, R.drawable.ic_delete) { SystemActions.uninstall(context, app) },
+        )
+    }
+    val pinnedActions: (LoadedApp) -> List<IconAction> = { app ->
+        listOf(
+            IconAction(edit, R.drawable.ic_edit) { editing = app },
+            IconAction(appInfo, R.drawable.ic_info) { SystemActions.openAppInfo(context, app) },
+            IconAction(unpinLabel, R.drawable.ic_close) { viewModel.setPinned(app, false) },
+        )
+    }
+    val mostUsedActions: (LoadedApp) -> List<IconAction> = { app ->
+        listOf(
+            IconAction(edit, R.drawable.ic_edit) { editing = app },
+            IconAction(appInfo, R.drawable.ic_info) { SystemActions.openAppInfo(context, app) },
+            pinAction(app),
+            IconAction(hideFromUsed, R.drawable.ic_remove) { viewModel.hideFromMostUsed(app) },
         )
     }
     val dockActions: (LoadedApp) -> List<IconAction> = { app ->
@@ -440,6 +473,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
             IconAction(gesturesLabel, R.drawable.ic_swipe) {
                 editingGestures = GestureEdit(IconGestures.dockTarget(app.key), app.label, app, listOf(Swipe.SIDE))
             },
+            pinAction(app),
             IconAction(removeFromDock, R.drawable.ic_close) { viewModel.removeFromDock(app) },
         ).filter { !layoutLocked || it.label != removeFromDock }
     }
@@ -462,6 +496,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
             IconAction(gesturesLabel, R.drawable.ic_swipe) {
                 editingGestures = GestureEdit(item.id, item.app.label, item.app, listOf(Swipe.UP, Swipe.DOWN))
             },
+            pinAction(item.app),
             IconAction(removeFromDesktop, R.drawable.ic_close) { viewModel.removeFromDesktop(item.id) },
         ).filter { !layoutLocked || it.label != removeFromDesktop }
     }
@@ -589,16 +624,18 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
             ) { page ->
                 when (page) {
                     Page.LEFT -> LeftScreen(
-                        layout = leftLayout,
+                        setup = leftSetup,
                         contacts = favourites,
                         contactsAllowed = contactsAllowed,
+                        pinned = pinnedApps,
                         mostUsed = mostUsed,
                         onAllowContacts = { contactsPermission.launch(Manifest.permission.READ_CONTACTS) },
                         onOpenContact = { SystemActions.openContact(context, it.uri) },
                         onCall = { c -> c.number?.let { SystemActions.dial(context, it) } },
                         onMessage = { c -> c.number?.let { SystemActions.message(context, it) } },
                         onLaunch = ::launch,
-                        appActions = drawerActions,
+                        pinnedActions = pinnedActions,
+                        mostUsedActions = mostUsedActions,
                     )
                     Page.CENTER -> CenterScreen(
                         onOpenSearch = { searchOpen = true },
@@ -687,6 +724,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                                 viewModel.removeFromDesktopFolder(desktopFolder.id, app.key)
                             },
                             IconAction(appInfo, R.drawable.ic_info) { SystemActions.openAppInfo(context, app) },
+                            pinAction(app),
                         ).filter { !layoutLocked || it.label != removeFromFolder }
                     },
                     onRename = { renamingDesktopFolder = desktopFolder },
@@ -731,6 +769,7 @@ fun LauncherRoot(viewModel: LauncherViewModel, homePressed: Flow<Unit>, onBlur: 
                                 viewModel.removeFromFolder(openFolder.folder.id, app.key)
                             },
                             IconAction(appInfo, R.drawable.ic_info) { SystemActions.openAppInfo(context, app) },
+                            pinAction(app),
                         ).filter { !drawerFoldersLocked || it.label != removeFromFolder }
                     },
                     onRename = { renamingFolder = openFolder.folder },

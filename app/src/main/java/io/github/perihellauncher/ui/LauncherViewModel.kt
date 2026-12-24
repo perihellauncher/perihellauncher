@@ -5,6 +5,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.perihellauncher.R
+import io.github.perihellauncher.core.LeftPageSetup
+import io.github.perihellauncher.core.LeftPart
 import io.github.perihellauncher.core.AppKey
 import io.github.perihellauncher.core.AppSearch
 import io.github.perihellauncher.core.Cell
@@ -24,7 +26,6 @@ import io.github.perihellauncher.core.IconGestures
 import io.github.perihellauncher.core.ScreenGestures
 import io.github.perihellauncher.core.Swipe
 import io.github.perihellauncher.core.TabKind
-import io.github.perihellauncher.data.LeftLayout
 import io.github.perihellauncher.data.AppRepository
 import io.github.perihellauncher.data.BadgeOptions
 import io.github.perihellauncher.data.Contact
@@ -119,9 +120,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         .flatMapLatest { allowed -> if (allowed) contacts.starred() else flowOf(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** What the left page shows, and in which order. */
-    val leftLayout: StateFlow<LeftLayout> = optionsStore.leftLayout
-        .stateIn(viewModelScope, SharingStarted.Eagerly, LeftLayout.CONTACTS_FIRST)
+    /** Which parts the Quick page shows, in which order and how high. */
+    val leftSetup: StateFlow<LeftPageSetup> = optionsStore.leftSetup
+        .stateIn(viewModelScope, SharingStarted.Eagerly, LeftPageSetup())
+
+    /** The keys of the apps pinned to the Quick page. */
+    val pinnedKeys: StateFlow<List<AppKey>> = optionsStore.pinned
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun setPinned(app: LoadedApp, pinned: Boolean) {
+        viewModelScope.launch { optionsStore.setPinned(app.key, pinned) }
+    }
+
+    fun movePinned(key: AppKey, index: Int) {
+        viewModelScope.launch { optionsStore.movePinned(key, index) }
+    }
+
+    /** Leaves an app out of the most used apps until they are reset in the settings. */
+    fun hideFromMostUsed(app: LoadedApp) {
+        viewModelScope.launch { optionsStore.hideFromUsage(app.key) }
+    }
 
     val badgeOptions: StateFlow<BadgeOptions> = optionsStore.badges
         .stateIn(viewModelScope, SharingStarted.Eagerly, BadgeOptions())
@@ -271,11 +289,28 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private data class SearchRequest(val query: String, val contacts: Boolean, val messages: Boolean)
 
-    /** The most opened apps for the left page; hidden apps stay hidden. */
-    val mostUsed: StateFlow<List<LoadedApp>> = combine(optionsStore.usage, namedApps, drawerConfig) { usage, list, config ->
-        val visible = list.filter { it.key !in config.hidden }
+    /** The apps pinned to the Quick page that are still installed, in their order. */
+    val pinned: StateFlow<List<LoadedApp>> = combine(optionsStore.pinned, namedApps) { keys, list ->
+        val byKey = list.associateBy { it.key }
+        keys.mapNotNull { byKey[it] }
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /**
+     * The most opened apps for the Quick page, as many as its rows hold. Hidden apps stay
+     * hidden; pinned apps and apps left out on purpose are not repeated here.
+     */
+    val mostUsed: StateFlow<List<LoadedApp>> = combine(
+        combine(optionsStore.usage, optionsStore.usageHidden, optionsStore.pinned, ::Triple),
+        namedApps,
+        drawerConfig,
+        optionsStore.leftSetup,
+    ) { (usage, left, pins), list, config, setup ->
+        val skip = config.hidden + left + pins
+        val visible = list.filter { it.key !in skip }
         val byKey = visible.associateBy { it.key }
-        usage.top(visible.map { it.entry }, MOST_USED_LIMIT).mapNotNull { byKey[it.key] }
+        usage.top(visible.map { it.entry }, setup.rows(LeftPart.MOST_USED) * QUICK_COLUMNS).mapNotNull { byKey[it.key] }
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -513,7 +548,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         const val MESSAGE_LIMIT = 10
 
         /** Three rows of four on the left page. */
-        const val MOST_USED_LIMIT = 12
+        /** Apps per row on the Quick page. */
+        const val QUICK_COLUMNS = 4
         const val GESTURE_CLEAN_DELAY_MS = 2_000L
 
         fun withName(app: LoadedApp, config: DrawerConfig): LoadedApp {

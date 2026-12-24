@@ -29,7 +29,7 @@ import kotlin.math.roundToInt
 import io.github.perihellauncher.data.LoadedApp
 
 /** Where a dragged icon was picked up. */
-enum class DragSource { DRAWER, DOCK, SEARCH, FOLDER, DESKTOP, DESKTOP_FOLDER }
+enum class DragSource { DRAWER, DOCK, SEARCH, FOLDER, DESKTOP, DESKTOP_FOLDER, PINNED }
 
 /** The grid of the desktop page on screen, in root coordinates. */
 data class DesktopGrid(val bounds: Rect, val columns: Int, val rows: Int, val page: Int, val subgrid: Boolean = false)
@@ -102,6 +102,17 @@ class DragController(
 
     /** Each dock app's slot, top to bottom, set by the dock. */
     val dockSlots = mutableStateMapOf<AppKey, Rect>()
+
+    /** Each pinned app's spot on the Quick page, set by the page while it is on screen. */
+    val pinnedSlots = mutableStateMapOf<AppKey, Rect>()
+
+    /** Where a pinned app dropped now lands in [order]: the place of the nearest pinned app. */
+    fun pinnedIndex(order: List<AppKey>): Int {
+        val nearest = order.withIndex()
+            .mapNotNull { (i, key) -> pinnedSlots[key]?.let { i to (it.center - position).getDistance() } }
+            .minByOrNull { it.second }
+        return nearest?.first ?: order.lastIndex
+    }
 
     /** The "Remove" target shown while a dock icon is dragged. */
     var removeBounds by mutableStateOf<Rect?>(null)
