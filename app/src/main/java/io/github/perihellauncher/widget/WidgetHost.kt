@@ -133,10 +133,13 @@ class PerihelWidgetView(context: Context) : AppWidgetHostView(context) {
                 if (vertical != null && !longPressed && !swiping) {
                     val along = abs(if (vertical) ev.rawY - downY else ev.rawX - downX)
                     val across = abs(if (vertical) ev.rawX - downX else ev.rawY - downY)
-                    if (along > slop * 2 && along > across * 1.5f) {
+                    // Claimed early, before the pages around it would start to move (they wait
+                    // for a full slop), so a calm swipe works as well as a quick one.
+                    if (along > slop / 2f && along > across) parent?.requestDisallowInterceptTouchEvent(true)
+                    if (along > slop && along > across) {
                         // From now on the swipe is ours: the widget gets a cancel, the pagers nothing.
                         swiping = true
-                        parent?.requestDisallowInterceptTouchEvent(true)
+                        handler.removeCallbacks(longPress)
                     }
                 }
                 if (longPressed && (dragging || abs(ev.rawX - downX) > slop * 2 || abs(ev.rawY - downY) > slop * 2)) {

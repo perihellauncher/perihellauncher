@@ -54,6 +54,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -252,8 +253,9 @@ fun WidgetTile(
             .onGloballyPositioned { coords = it }
             .testTag(if (item.isStack) "widget_stack" else "widget"),
     ) {
+        // Keyed by the widget itself, so a new order or a removed widget shows the right one.
         AnimatedContent(
-            targetState = current,
+            targetState = kinds[current],
             transitionSpec = {
                 val sign = if (forward) 1 else -1
                 if (item.vertical) {
@@ -264,9 +266,10 @@ fun WidgetTile(
             },
             label = "stack",
             modifier = Modifier.align(Alignment.Center).requiredSize(width + extra * 2, height + extra * 2),
-        ) { index ->
+        ) { shownKind ->
+            key(shownKind) {
             WidgetContent(
-                kind = kinds.getOrElse(index) { item.kind },
+                kind = shownKind,
                 width = width + extra * 2,
                 height = height + extra * 2,
                 swipeVertical = if (item.isStack) item.vertical else null,
@@ -285,6 +288,7 @@ fun WidgetTile(
                 onClockClick = guard(onClockClick),
                 onDateClick = guard(onDateClick),
             )
+            }
         }
         if (item.isStack) {
             StackDots(
