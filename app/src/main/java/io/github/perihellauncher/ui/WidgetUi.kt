@@ -26,7 +26,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -68,9 +71,9 @@ import io.github.perihellauncher.core.Cell
 import io.github.perihellauncher.core.WidgetKind
 import io.github.perihellauncher.widget.PerihelWidgetView
 import io.github.perihellauncher.widget.Widgets
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
 /** A widget the user can add: one of Perihel's own, or one an app offers. */
 data class WidgetChoice(
@@ -252,7 +255,7 @@ fun WidgetTile(
                     WidgetKind.Clock -> ClockAndDate(
                         onClockClick = guard(onClockClick),
                         onDateClick = guard(onDateClick),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
                     )
                     WidgetKind.DrawerButton -> DrawerButtonWidget(guard(onOpenDrawer), Modifier.align(Alignment.Center))
                     is WidgetKind.System -> Unit
@@ -455,7 +458,23 @@ fun WidgetPicker(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
             )
             if (choices == null) return@Column
-            val groups = remember(choices) { choices.groupBy { it.app }.toList() }
+            var query by rememberSaveable { mutableStateOf("") }
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text(stringResource(R.string.widgets_search)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+                singleLine = true,
+                shape = RoundedCornerShape(50),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("widget_search"),
+            )
+            val groups = remember(choices, query) {
+                val needle = query.trim()
+                choices
+                    .filter { needle.isEmpty() || it.app.contains(needle, ignoreCase = true) || it.label.contains(needle, ignoreCase = true) }
+                    .groupBy { it.app }
+                    .toList()
+            }
             LazyColumn(Modifier.fillMaxSize()) {
                 groups.forEach { (app, list) ->
                     item(key = "app_$app") {
