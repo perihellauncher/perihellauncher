@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.settings
 
+import io.github.perihellauncher.core.FontChoice
+import io.github.perihellauncher.core.FontSetup
+import io.github.perihellauncher.core.FontWeightChoice
 import io.github.perihellauncher.core.IconLook
 import io.github.perihellauncher.core.IconPlace
 import io.github.perihellauncher.core.IconShape
@@ -88,6 +91,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setIconShadow(value: Boolean) = launch { options.setIconShadow(value) }
     fun setIconWiggle(value: Boolean) = launch { options.setIconWiggle(value) }
     fun setIconSize(place: IconPlace, percent: Int) = launch { options.setIconSize(place, percent) }
+
+    val fontSetup: StateFlow<FontSetup> = options.fontSetup.stateIn(viewModelScope, SharingStarted.Eagerly, FontSetup())
+    fun setMainFont(value: FontChoice) = launch { options.setMainFont(value) }
+    fun setClockFont(value: FontChoice?) = launch { options.setClockFont(value) }
+    fun setLabelSize(value: Int) = launch { options.setLabelSize(value) }
+    fun setLabelWeight(value: FontWeightChoice) = launch { options.setLabelWeight(value) }
+    fun setClockWeight(value: FontWeightChoice) = launch { options.setClockWeight(value) }
 
     val theme: StateFlow<ThemeOptions> = options.theme
         .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeOptions())

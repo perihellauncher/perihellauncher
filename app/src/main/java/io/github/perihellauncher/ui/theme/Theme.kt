@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import io.github.perihellauncher.core.FontSetup
 import io.github.perihellauncher.data.OptionsStore
 import io.github.perihellauncher.data.ThemeMode
 import io.github.perihellauncher.data.ThemeOptions
@@ -67,8 +68,11 @@ fun PerihelTheme(content: @Composable () -> Unit) {
         panelAlpha = 1f - options.panelTransparency / 100f,
         blur = options.blur,
     )
-    CompositionLocalProvider(LocalLook provides look) {
-        MaterialTheme(colorScheme = colors, content = content)
+    val fonts by store.fontSetup.collectAsState(initial = FontSetup())
+    val typography = remember(fonts) { Fonts.typography(Fonts.family(context, fonts.main), fonts) }
+    val clock = remember(fonts) { ClockFont(Fonts.family(context, fonts.clockFont), Fonts.weight(fonts.clockWeight)) }
+    CompositionLocalProvider(LocalLook provides look, LocalClockFont provides clock) {
+        MaterialTheme(colorScheme = colors, typography = typography, content = content)
     }
 }
 

@@ -362,4 +362,20 @@
     <string name="shape_heart">Hart</string>
     <string name="shape_ghost">Spookje</string>
     <string name="shape_pixel_circle">Pixelcirkel</string>
+    <string name="settings_fonts">Lettertypes</string>
+    <string name="settings_fonts_summary">Lettertype van labels, zoeken en klok, grootte en dikte</string>
+    <string name="fonts_main">Lettertype</string>
+    <string name="fonts_system">Systeemlettertype volgen</string>
+    <string name="fonts_import">Een lettertypebestand laden (.ttf of .otf)</string>
+    <string name="fonts_not_a_font">Dat bestand is geen lettertype dat Android kan lezen</string>
+    <string name="fonts_clock">Klok</string>
+    <string name="fonts_clock_same">Zelfde als het lettertype hierboven</string>
+    <string name="fonts_clock_weight">Dikte van de klok</string>
+    <string name="fonts_labels">Labels</string>
+    <string name="fonts_label_size">Grootte van de labels</string>
+    <string name="fonts_label_weight">Dikte van de labels</string>
+    <string name="fonts_label_preview">Camera  ·  Berichten  ·  Agenda</string>
+    <string name="fonts_weight_light">Dun</string>
+    <string name="fonts_weight_normal">Normaal</string>
+    <string name="fonts_weight_bold">Vet</string>
 </resources>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import io.github.perihellauncher.ui.theme.LocalClockFont
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -52,7 +53,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -242,9 +242,15 @@ internal fun ClockAndDate(onClockClick: () -> Unit, onDateClick: () -> Unit, mod
     // Measured with the widest digits, so the size does not jump from minute to minute.
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val headline = MaterialTheme.typography.headlineSmall
-    val title = MaterialTheme.typography.titleLarge
-    val baseTime = MaterialTheme.typography.displayLarge.copy(fontSize = 76.sp, lineHeight = 84.sp, fontWeight = FontWeight.Light)
+    val headline = MaterialTheme.typography.headlineSmall.copy(fontFamily = LocalClockFont.current.family)
+    val title = MaterialTheme.typography.titleLarge.copy(fontFamily = LocalClockFont.current.family)
+    val clockFont = LocalClockFont.current
+    val baseTime = MaterialTheme.typography.displayLarge.copy(
+        fontSize = 76.sp,
+        lineHeight = 84.sp,
+        fontFamily = clockFont.family,
+        fontWeight = clockFont.weight,
+    )
     val widest = remember(time) { time.replace(Regex("[0-9]"), "8") }
     BoxWithConstraints(modifier) {
         val timeSize = remember(widest, baseTime) { measurer.measure(widest, baseTime, maxLines = 1, softWrap = false).size }
