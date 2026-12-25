@@ -671,6 +671,8 @@ fun LauncherRoot(
         // From the list or a drawer button widget already placed: it goes back to its place in the dock.
         val isDrawerButton = choice?.own == WidgetKind.DrawerButton || moving.kind == WidgetKind.DrawerButton
         if (isDrawerButton && onCenter && drag.dockBounds?.inflate(hoverMarginPx * 2)?.contains(at) == true) {
+            // Let go over the dock again, from the dock itself: nothing changes.
+            if (moving.fromDock) return@drop
             viewModel.setDrawerButton(true)
             val from = moving.from
             val id = moving.id
@@ -693,7 +695,11 @@ fun LauncherRoot(
         val from = moving.from
         val id = moving.id
         when {
-            choice != null -> placeChoice(choice, target.first, target.second)
+            choice != null -> {
+                placeChoice(choice, target.first, target.second)
+                // Out of the dock and onto a screen: the dock's own spot is free again.
+                if (moving.fromDock) viewModel.setDrawerButton(false)
+            }
             from != null && id != null -> viewModel.moveWidget(from, id, target.first, target.second)
         }
     }
@@ -829,7 +835,15 @@ fun LauncherRoot(
                     if (desktopVisible) closeDesktop()
                     scope.launch { pager.animateScrollToPage(Page.DRAWER) }
                 },
-                onRemoveDrawerButton = { viewModel.setDrawerButton(false) },
+                // Held and moved out of the dock, the drawer button becomes its widget.
+                onDrawerButtonMove = { at ->
+                    if (widgetDrag.moving == null) {
+                        widgetDrag.moving = WidgetMove(1, 1, choice = ownWidgets[1], label = ownWidgets[1].label, fromDock = true)
+                    }
+                    widgetDrag.position = at
+                },
+                onDrawerButtonDrop = { widgetDrag.dropNow?.invoke() },
+                onDrawerButtonCancel = { widgetDrag.moving = null },
                 modifier = Modifier
                     .align(if (dockLeft) Alignment.CenterStart else Alignment.CenterEnd)
                     .offset {

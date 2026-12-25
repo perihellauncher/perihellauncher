@@ -93,6 +93,8 @@ data class WidgetMove(
     val label: String? = null,
     /** What the moved widget is, for a widget already on screen. */
     val kind: WidgetKind? = null,
+    /** The drawer button, picked up from its spot in the dock. */
+    val fromDock: Boolean = false,
 )
 
 /** The widget under the finger while one is dragged, and where the screens with widgets are. */
