@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import androidx.compose.ui.draw.rotate
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
 import android.Manifest
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -183,6 +189,8 @@ fun LauncherRoot(
     var editing by remember { mutableStateOf<LoadedApp?>(null) }
     var pickingIcon by remember { mutableStateOf<AppKey?>(null) }
     val iconPack by viewModel.iconPack.collectAsStateWithLifecycle()
+    val iconLook by viewModel.iconLook.collectAsStateWithLifecycle()
+    val appIconSizes by viewModel.appIconSizes.collectAsStateWithLifecycle()
     val privateSpace by viewModel.privateSpace.collectAsStateWithLifecycle()
     var editingGestures by remember { mutableStateOf<GestureEdit?>(null) }
     var hiddenFolder by remember { mutableStateOf<HiddenFolderView?>(null) }
@@ -711,6 +719,8 @@ fun LauncherRoot(
         LocalIconSwipes provides iconSwipes,
         LocalLayoutLocked provides layoutLocked,
         LocalMirrored provides mirrored,
+        LocalIconLook provides iconLook,
+        LocalAppIconSizes provides appIconSizes,
     ) {
         // The screen edge across from the dock: swiping up or down there changes the brightness,
         // the volume or opens the last desktop, on the middle screen and the desktops.
@@ -1043,6 +1053,8 @@ fun LauncherRoot(
                 onSave = { name, tabIds -> viewModel.editApp(app.key, name, tabIds) },
                 onDismiss = { editing = null },
                 onChangeIcon = { pickingIcon = app.key },
+                iconSize = appIconSizes[app.key],
+                onIconSize = { viewModel.setAppIconSize(app.key, it) },
             )
         }
         pickingIcon?.let { key ->
@@ -1188,6 +1200,19 @@ private fun TopTarget(
 private fun DraggedIcon(drag: DragController) {
     val app = drag.app ?: return
     val halfPx = with(LocalDensity.current) { (DRAGGED_ICON_SIZE / 2).toPx() }
+    // A gentle wiggle while it is held, when that is on.
+    val wiggle = LocalIconLook.current.wiggle
+    val angle = if (wiggle) {
+        val transition = rememberInfiniteTransition(label = "wiggle")
+        transition.animateFloat(
+            initialValue = -WIGGLE_DEGREES,
+            targetValue = WIGGLE_DEGREES,
+            animationSpec = infiniteRepeatable(tween(WIGGLE_MS), RepeatMode.Reverse),
+            label = "wiggle",
+        ).value
+    } else {
+        0f
+    }
     Image(
         bitmap = app.icon,
         contentDescription = null,
@@ -1195,12 +1220,15 @@ private fun DraggedIcon(drag: DragController) {
             .offset { IntOffset((drag.position.x - halfPx).roundToInt(), (drag.position.y - halfPx).roundToInt()) }
             .size(DRAGGED_ICON_SIZE)
             .scale(1.1f)
+            .rotate(angle)
             .alpha(0.92f)
             .testTag("dragged_icon"),
     )
 }
 
 private val DRAGGED_ICON_SIZE = 56.dp
+private const val WIGGLE_DEGREES = 4f
+private const val WIGGLE_MS = 140
 
 /** The strip along the screen edge across from the dock that takes the edge swipes. */
 private val EDGE_SWIPE_WIDTH = 24.dp

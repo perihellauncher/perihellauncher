@@ -22,6 +22,9 @@ import io.github.perihellauncher.core.AppEntry
 import io.github.perihellauncher.core.AppKey
 import io.github.perihellauncher.core.IconChoice
 import io.github.perihellauncher.core.IconChoices
+import io.github.perihellauncher.core.IconLook
+import io.github.perihellauncher.icons.IconShaper
+import android.graphics.drawable.BitmapDrawable
 import io.github.perihellauncher.icons.IconPacks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +34,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -61,7 +66,7 @@ class AppRepository(
     private val appContext = context.applicationContext
     private val launcherApps = appContext.getSystemService(LauncherApps::class.java)
     private val userManager = appContext.getSystemService(UserManager::class.java)
-    private val iconSizePx = (ICON_SIZE_DP * appContext.resources.displayMetrics.density).toInt()
+    private val density = appContext.resources.displayMetrics.density
 
     private val _apps = MutableStateFlow<List<LoadedApp>>(emptyList())
     val apps: StateFlow<List<LoadedApp>> = _apps.asStateFlow()
@@ -83,6 +88,11 @@ class AppRepository(
     // The icon pack and the icons picked per app, as last read from the settings.
     @Volatile private var iconPack: String? = null
     @Volatile private var iconChoices = IconChoices()
+    @Volatile private var iconLook = IconLook()
+
+    // Drawn for the largest icon size in use, so big icons stay sharp; at most 1.5 times.
+    private val iconSizePx: Int
+        get() = (ICON_SIZE_DP * density * (iconLook.largestSize / 100f).coerceIn(1f, 1.5f)).toInt()
 
     private val packageCallback = object : LauncherApps.Callback() {
         override fun onPackageRemoved(packageName: String, user: UserHandle) = changed(packageName)
@@ -128,11 +138,14 @@ class AppRepository(
         appContext.registerReceiver(systemReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         // The first load waits for the icon settings; a later change loads the icons again.
         iconJob = scope.launch {
-            val settings = combine(options.iconPack, options.iconChoices) { pack, choices -> pack to choices }
-            settings.collect { (pack, choices) ->
+            // Only what changes the drawn icons; the wiggle does not.
+            val look = options.iconLook.map { it.copy(wiggle = true) }.distinctUntilChanged()
+            val settings = combine(options.iconPack, options.iconChoices, look) { pack, choices, l -> Triple(pack, choices, l) }
+            settings.collect { (pack, choices, l) ->
                 val first = reloadJob == null
                 iconPack = pack
                 iconChoices = choices
+                iconLook = l
                 requestReload(debounce = !first)
             }
         }
@@ -214,26 +227,32 @@ class AppRepository(
     private fun load(info: LauncherActivityInfo, serial: Long, isWork: Boolean, isPrivate: Boolean = false): LoadedApp {
         val component = info.componentName
         val key = AppKey(component.packageName, component.className, serial)
-        val drawable = packIcon(info, key)
-            // getBadgedIcon adds the briefcase to work-profile apps.
-            ?: info.getBadgedIcon(DisplayMetrics.DENSITY_XXXHIGH)
+        val size = iconSizePx
+        val fromPack = packIcon(info, key)
+        val raw = fromPack ?: info.getIcon(DisplayMetrics.DENSITY_XXXHIGH)
+        val shaped = IconShaper.render(raw, iconLook, fromPack = fromPack != null, sizePx = size)
+        // The briefcase of work-profile apps (and the private space's badge) goes on top.
+        val icon = if (info.user == Process.myUserHandle()) {
+            shaped
+        } else {
+            appContext.packageManager.getUserBadgedIcon(BitmapDrawable(appContext.resources, shaped), info.user)
+                .toBitmap(size, size)
+        }
         return LoadedApp(
             entry = AppEntry(key, info.label.toString(), isWork, isPrivate, info.applicationInfo.category),
             component = component,
             user = info.user,
-            icon = drawable.toBitmap(iconSizePx, iconSizePx).asImageBitmap(),
+            icon = icon.asImageBitmap(),
         )
     }
 
-    /** The icon from the icon pack or the one picked for this app, with the work badge; null for its own. */
-    private fun packIcon(info: LauncherActivityInfo, key: AppKey): android.graphics.drawable.Drawable? {
-        val drawable = when (val choice = iconChoices[key]) {
+    /** The icon from the icon pack or the one picked for this app; null for its own. */
+    private fun packIcon(info: LauncherActivityInfo, key: AppKey): android.graphics.drawable.Drawable? =
+        when (val choice = iconChoices[key]) {
             IconChoice.Own -> null
             is IconChoice.Pack -> IconPacks.load(appContext, choice.packageName)?.drawable(choice.drawable)
             null -> iconPack?.let { IconPacks.load(appContext, it) }?.iconFor(info.componentName)
-        } ?: return null
-        return appContext.packageManager.getUserBadgedIcon(drawable, info.user)
-    }
+        }
 
     private companion object {
         const val ICON_SIZE_DP = 56

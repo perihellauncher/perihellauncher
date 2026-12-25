@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import io.github.perihellauncher.core.IconPlace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -279,6 +280,7 @@ private fun TabGrid(
                             actions = { appActions(item.app) },
                             showLabel = true,
                             dragSource = DragSource.DRAWER,
+                            place = IconPlace.DRAWER,
                             highlighted = highlighted,
                             modifier = focus
                                 .drawerDropTarget(tab.id, item.id, app = item.app.key)

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import io.github.perihellauncher.core.IconPlace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
@@ -55,7 +58,13 @@ fun AppIcon(
     plainLabel: Boolean = false,
     itemId: String? = null,
     gestureTarget: String? = null,
+    place: IconPlace? = null,
 ) {
+    // The size of the place, and on top of that the size of this one app, which may reach past
+    // its spot without taking more room.
+    val look = LocalIconLook.current
+    val placed = if (place == null) iconSize else iconSize * (look.size(place) / 100f)
+    val own = LocalAppIconSizes.current[app.key] / 100f
     // A locked layout keeps desktop and dock icons in place; their menu opens with a plain long press.
     val locked = LocalLayoutLocked.current &&
         (dragSource == DragSource.DOCK || dragSource == DragSource.DESKTOP || dragSource == DragSource.DESKTOP_FOLDER)
@@ -99,7 +108,16 @@ fun AppIcon(
                 .padding(vertical = 6.dp),
         ) {
             Box {
-                AppIconImage(app, iconSize)
+                AppIconImage(
+                    app,
+                    placed,
+                    // A bigger icon grows upward, so it does not cover its own label.
+                    Modifier.graphicsLayer {
+                        scaleX = own
+                        scaleY = own
+                        transformOrigin = if (own > 1f) TransformOrigin(0.5f, 1f) else TransformOrigin.Center
+                    },
+                )
                 GestureDot(showDot, Modifier.align(Alignment.BottomCenter).offset(y = 6.dp))
             }
             if (showLabel) {

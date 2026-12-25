@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import kotlin.math.roundToInt
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.material3.Slider
+import io.github.perihellauncher.core.AppIconSizes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -81,7 +85,10 @@ fun EditAppDialog(
     onSave: (name: String, tabIds: Set<String>) -> Unit,
     onDismiss: () -> Unit,
     onChangeIcon: (() -> Unit)? = null,
+    iconSize: Int = AppIconSizes.DEFAULT,
+    onIconSize: ((Int) -> Unit)? = null,
 ) {
+    var size by remember(app.key) { mutableFloatStateOf(iconSize.toFloat()) }
     var name by remember(app.key) { mutableStateOf(if (isRenamed) app.label else "") }
     var selected by remember(app.key) { mutableStateOf(tabs.filter { app.key in it.apps }.map { it.id }.toSet()) }
     AlertDialog(
@@ -103,6 +110,20 @@ fun EditAppDialog(
                     TextButton(onClick = onChangeIcon, modifier = Modifier.testTag("edit_icon")) {
                         Text(stringResource(R.string.icon_change))
                     }
+                }
+                if (onIconSize != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.icon_own_size, size.roundToInt()),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Slider(
+                        value = size,
+                        onValueChange = { size = (it / 10f).roundToInt() * 10f },
+                        onValueChangeFinished = { onIconSize(size.roundToInt()) },
+                        valueRange = AppIconSizes.MIN.toFloat()..AppIconSizes.MAX.toFloat(),
+                        modifier = Modifier.testTag("edit_icon_size"),
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.tabs_label), style = MaterialTheme.typography.titleSmall)

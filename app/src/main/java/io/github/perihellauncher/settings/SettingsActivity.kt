@@ -148,6 +148,7 @@ private object Screen {
     const val MAIN = "main"
     const val TABS = "tabs"
     const val HIDDEN = "hidden"
+    const val ICONS = "icons"
     const val TAB_PREFIX = "tab:"
 }
 
@@ -166,6 +167,7 @@ private fun SettingsRoot(viewModel: SettingsViewModel = viewModel()) {
                     onOpenTab = { screen = Screen.TAB_PREFIX + it },
                 )
                 screen == Screen.HIDDEN -> HiddenAppsScreen(viewModel, onBack = { screen = Screen.MAIN })
+                screen == Screen.ICONS -> IconsScreen(viewModel, onBack = { screen = Screen.MAIN })
                 screen.startsWith(Screen.TAB_PREFIX) -> TabAppsScreen(
                     viewModel = viewModel,
                     tabId = screen.removePrefix(Screen.TAB_PREFIX),
@@ -175,6 +177,7 @@ private fun SettingsRoot(viewModel: SettingsViewModel = viewModel()) {
                     viewModel = viewModel,
                     onOpenTabs = { screen = Screen.TABS },
                     onOpenHidden = { screen = Screen.HIDDEN },
+                    onOpenIcons = { screen = Screen.ICONS },
                 )
             }
         }
@@ -182,7 +185,12 @@ private fun SettingsRoot(viewModel: SettingsViewModel = viewModel()) {
 }
 
 @Composable
-private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onOpenHidden: () -> Unit) {
+private fun MainScreen(
+    viewModel: SettingsViewModel,
+    onOpenTabs: () -> Unit,
+    onOpenHidden: () -> Unit,
+    onOpenIcons: () -> Unit,
+) {
     val context = LocalContext.current
     var isDefault by remember { mutableStateOf(SystemActions.isDefaultHome(context)) }
     // Checked again when coming back from the system settings.
@@ -382,6 +390,15 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
         }
         if (!theme.dynamicColor) {
             item { AccentPicker(selected = theme.accent, onPick = viewModel::setAccent) }
+        }
+        item {
+            SettingRow(
+                title = stringResource(R.string.settings_icons),
+                summary = stringResource(R.string.settings_icons_summary),
+                onClick = onOpenIcons,
+                chevron = true,
+                modifier = Modifier.testTag("setting_icons"),
+            )
         }
         item {
             val own = stringResource(R.string.icon_pack_none)
@@ -1028,7 +1045,7 @@ private fun ColumnScope.AppChecklist(
 }
 
 @Composable
-private fun TopBar(title: String, onBack: () -> Unit) {
+internal fun TopBar(title: String, onBack: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
@@ -1099,7 +1116,7 @@ private fun SettingRow(
 }
 
 @Composable
-private fun SwitchRow(title: String, summary: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, summary: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -1261,7 +1278,7 @@ private fun IconPackDialog(
 }
 
 @Composable
-private fun SubTitle(text: String) {
+internal fun SubTitle(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
