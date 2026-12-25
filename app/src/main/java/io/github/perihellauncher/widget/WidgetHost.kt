@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.perihellauncher.widget
+
+import android.annotation.SuppressLint
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetHostView
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.os.UserHandle
+import android.os.UserManager
+import android.view.MotionEvent
+import android.view.ViewConfiguration
+import io.github.perihellauncher.core.WidgetKind
+import kotlin.math.abs
+
+/**
+ * Perihel's link to the widgets of other apps: one [AppWidgetHost] for the whole app, which
+ * listens while the launcher is on screen.
+ */
+object Widgets {
+    internal const val HOST_ID = 0x5045
+
+    @Volatile private var host: PerihelWidgetHost? = null
+
+    fun host(context: Context): AppWidgetHost =
+        host ?: synchronized(this) { host ?: PerihelWidgetHost(context.applicationContext).also { host = it } }
+
+    fun manager(context: Context): AppWidgetManager = AppWidgetManager.getInstance(context)
+
+    /** The provider info of a placed widget, or null when the widget is gone (app removed, restored backup). */
+    fun info(context: Context, kind: WidgetKind.System): AppWidgetProviderInfo? =
+        manager(context).getAppWidgetInfo(kind.widgetId)
+
+    /** Every widget the apps on the phone offer, in the personal and the work profile. */
+    fun providers(context: Context): List<AppWidgetProviderInfo> {
+        val users = context.getSystemService(UserManager::class.java).userProfiles
+        return users.flatMap { user -> runCatching { manager(context).getInstalledProvidersForProfile(user) }.getOrDefault(emptyList()) }
+    }
+
+    fun serialOf(context: Context, user: UserHandle): Long =
+        context.getSystemService(UserManager::class.java).getSerialNumberForUser(user)
+
+    fun flatten(provider: ComponentName): String = provider.flattenToString()
+
+    /** Frees widget ids that no page uses any more, such as from an add that was cancelled. */
+    fun releaseUnused(context: Context, used: Set<Int>) {
+        val h = host(context)
+        h.appWidgetIds.filter { it !in used }.forEach { h.deleteAppWidgetId(it) }
+    }
+}
+
+private class PerihelWidgetHost(context: Context) : AppWidgetHost(context, Widgets.HOST_ID) {
+    override fun onCreateView(context: Context, appWidgetId: Int, appWidget: AppWidgetProviderInfo?): AppWidgetHostView =
+        PerihelWidgetView(context)
+}
+
+/**
+ * A widget on screen. The widget gets every touch as usual, except a long press: moving the
+ * finger after it reports the drag ([onDragMove], [onDragEnd]) instead of passing it to the
+ * widget, and letting go without moving opens Perihel's menu for it ([onLongPress]). The menu
+ * waits for the finger to lift, because a menu window would take the touch away.
+ */
+class PerihelWidgetView(context: Context) : AppWidgetHostView(context) {
+    var onLongPress: (() -> Unit)? = null
+    var onDragMove: ((rawX: Float, rawY: Float) -> Unit)? = null
+    var onDragEnd: ((dropped: Boolean) -> Unit)? = null
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val slop = ViewConfiguration.get(context).scaledTouchSlop
+    private var downX = 0f
+    private var downY = 0f
+    private var longPressed = false
+    private var dragging = false
+    private val longPress = Runnable {
+        longPressed = true
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        // Keep the pagers around the widget from taking the drag as a page swipe.
+        parent?.requestDisallowInterceptTouchEvent(true)
+        // From the next event on, onInterceptTouchEvent takes the touch, and the widget
+        // itself gets a cancel.
+    }
+    private var lastSeen = -1L to -1
+
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        watch(ev)
+        return longPressed
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(ev: MotionEvent): Boolean {
+        watch(ev)
+        // Keep the touch even when no part of the widget takes it, to see a long press.
+        return super.onTouchEvent(ev) || longPressed || ev.actionMasked == MotionEvent.ACTION_DOWN
+    }
+
+    private fun watch(ev: MotionEvent) {
+        // An event can pass both onInterceptTouchEvent and onTouchEvent; count it once.
+        val id = ev.eventTime to ev.actionMasked
+        if (id == lastSeen && ev.actionMasked != MotionEvent.ACTION_MOVE) return
+        lastSeen = id
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                handler.removeCallbacks(longPress)
+                downX = ev.rawX
+                downY = ev.rawY
+                longPressed = false
+                dragging = false
+                handler.postDelayed(longPress, ViewConfiguration.getLongPressTimeout().toLong())
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val moved = abs(ev.rawX - downX) > slop || abs(ev.rawY - downY) > slop
+                if (!longPressed && moved) handler.removeCallbacks(longPress)
+                if (longPressed && (dragging || abs(ev.rawX - downX) > slop * 2 || abs(ev.rawY - downY) > slop * 2)) {
+                    dragging = true
+                    onDragMove?.invoke(ev.rawX, ev.rawY)
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                handler.removeCallbacks(longPress)
+                if (dragging) {
+                    onDragEnd?.invoke(ev.actionMasked == MotionEvent.ACTION_UP)
+                } else if (longPressed && ev.actionMasked == MotionEvent.ACTION_UP) {
+                    onLongPress?.invoke()
+                }
+                dragging = false
+                if (ev.actionMasked == MotionEvent.ACTION_CANCEL) longPressed = false
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> handler.removeCallbacks(longPress)
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        handler.removeCallbacks(longPress)
+        super.onDetachedFromWindow()
+    }
+}

@@ -48,6 +48,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.R
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import io.github.perihellauncher.core.IconGestures
 import io.github.perihellauncher.ui.theme.LocalLook
 import io.github.perihellauncher.data.LoadedApp
@@ -71,8 +81,10 @@ fun SideDock(
     onLaunch: (LoadedApp) -> Unit,
     actionsFor: (LoadedApp) -> List<IconAction>,
     onOpenDrawer: () -> Unit,
-    onRemoveDrawerButton: () -> Unit,
     modifier: Modifier = Modifier,
+    onDrawerButtonMove: (Offset) -> Unit = {},
+    onDrawerButtonDrop: () -> Unit = {},
+    onDrawerButtonCancel: () -> Unit = {},
     endless: Boolean = false,
     onLeft: Boolean = false,
     hoverMargin: Dp = HOVER_MARGIN,
@@ -202,7 +214,7 @@ fun SideDock(
                     }
                 }
                 if (showDrawerButton) {
-                    DrawerButton(onOpenDrawer = onOpenDrawer, onRemove = onRemoveDrawerButton)
+                    DrawerButton(onOpenDrawer, onDrawerButtonMove, onDrawerButtonDrop, onDrawerButtonCancel)
                 }
             }
             if (onLeft) PageDots(shownPages.size, page)
@@ -231,41 +243,72 @@ private fun PageDots(count: Int, current: Int) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+/**
+ * The drawer button in the dock: a tap opens the drawer. Held and moved, it is picked up as the
+ * drawer button widget, to put on the middle screen or a desktop; [onMove] gets the finger in
+ * root pixels.
+ */
 @Composable
-private fun DrawerButton(onOpenDrawer: () -> Unit, onRemove: () -> Unit) {
-    var menuOpen by remember { mutableStateOf(false) }
+private fun DrawerButton(
+    onOpenDrawer: () -> Unit,
+    onMove: (Offset) -> Unit,
+    onDrop: () -> Unit,
+    onCancel: () -> Unit,
+) {
     val haptics = LocalHapticFeedback.current
     val label = stringResource(R.string.open_app_drawer)
-    Box {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .padding(vertical = 6.dp)
-                .size(52.dp)
-                .testTag("dock_drawer_button")
-                .semantics { contentDescription = label }
-                .combinedClickable(
-                    onClick = onOpenDrawer,
-                    onLongClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        menuOpen = true
-                    },
-                ),
-        ) {
-            Image(
-                painter = painterResource(R.drawable.ic_apps),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
-                modifier = Modifier.size(32.dp),
-            )
-        }
-        if (menuOpen) {
-            ButtonPopup(
-                actions = listOf(IconAction(stringResource(R.string.remove_from_dock), R.drawable.ic_close, onRemove)),
-                onDismiss = { menuOpen = false },
-            )
-        }
+    val locked = LocalLayoutLocked.current
+    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val open by rememberUpdatedState(onOpenDrawer)
+    val move by rememberUpdatedState(onMove)
+    val drop by rememberUpdatedState(onDrop)
+    val cancel by rememberUpdatedState(onCancel)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .padding(vertical = 6.dp)
+            .size(52.dp)
+            .onGloballyPositioned { coords = it }
+            .testTag("dock_drawer_button")
+            .semantics {
+                contentDescription = label
+                role = Role.Button
+                onClick { open(); true }
+            }
+            .pointerInput(locked) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val held = awaitLongPressOrCancellation(down.id)
+                    if (held == null) {
+                        // A tap: lifted in place, and nobody else took the touch (a dock swipe).
+                        val up = currentEvent.changes.firstOrNull { it.id == down.id }
+                        if (up != null && !up.pressed && !up.isConsumed &&
+                            (up.position - down.position).getDistance() < viewConfiguration.touchSlop
+                        ) {
+                            open()
+                        }
+                        return@awaitEachGesture
+                    }
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    if (locked) return@awaitEachGesture
+                    // A held finger trembles: only a real move picks the button up.
+                    val pickUp = viewConfiguration.touchSlop * 2
+                    var picked = false
+                    val lifted = drag(held.id) { change ->
+                        change.consume()
+                        if (!picked && (change.position - down.position).getDistance() > pickUp) picked = true
+                        if (picked) coords?.takeIf { it.isAttached }?.let { move(it.localToRoot(change.position)) }
+                    }
+                    if (picked) if (lifted) drop() else cancel()
+                }
+            },
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_apps),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
+            modifier = Modifier.size(32.dp),
+        )
     }
 }
 

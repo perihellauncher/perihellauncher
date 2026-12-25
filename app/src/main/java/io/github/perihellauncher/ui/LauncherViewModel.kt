@@ -5,6 +5,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.perihellauncher.R
+import io.github.perihellauncher.core.WidgetKind
 import io.github.perihellauncher.core.LeftPageSetup
 import io.github.perihellauncher.core.LeftPart
 import io.github.perihellauncher.core.AppKey
@@ -26,6 +27,7 @@ import io.github.perihellauncher.core.IconGestures
 import io.github.perihellauncher.core.ScreenGestures
 import io.github.perihellauncher.core.Swipe
 import io.github.perihellauncher.core.TabKind
+import io.github.perihellauncher.widget.Widgets
 import io.github.perihellauncher.data.AppRepository
 import io.github.perihellauncher.data.BadgeOptions
 import io.github.perihellauncher.data.Contact
@@ -85,6 +87,20 @@ sealed interface UiDesktopItem {
     data class App(override val id: String, override val cell: Cell, val app: LoadedApp) : UiDesktopItem
 
     data class Folder(override val id: String, override val cell: Cell, val name: String, val apps: List<LoadedApp>) : UiDesktopItem
+
+    data class Widget(
+        override val id: String,
+        override val cell: Cell,
+        val width: Int,
+        val height: Int,
+        val kind: WidgetKind,
+    ) : UiDesktopItem
+}
+
+/** Where a widget goes: the middle screen, or a desktop page. */
+sealed interface WidgetPlace {
+    data object Center : WidgetPlace
+    data class Desktop(val page: Int) : WidgetPlace
 }
 
 /** The desktop pages with their grid size. */
@@ -232,6 +248,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     when (item) {
                         is DesktopItem.App -> byKey[item.key]?.let { UiDesktopItem.App(item.id, item.cell, it) }
                         is DesktopItem.Folder -> UiDesktopItem.Folder(item.id, item.cell, item.name, item.apps.mapNotNull { byKey[it] })
+                        is DesktopItem.Widget -> item.toUi()
                     }
                 }
             },
@@ -239,6 +256,68 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, UiDesktop(DesktopLayout.DEFAULT_COLUMNS, DesktopLayout.DEFAULT_ROWS, listOf(emptyList())))
+
+    /** The widgets on the middle screen, on the grid of the desktops. */
+    val center: StateFlow<UiDesktop> = desktopStore.center.map { layout ->
+        UiDesktop(
+            columns = layout.columns,
+            rows = layout.rows,
+            pages = listOf(layout.pages.first().items.filterIsInstance<DesktopItem.Widget>().map { it.toUi() }),
+        )
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, UiDesktop(DesktopLayout.DEFAULT_COLUMNS, DesktopLayout.DEFAULT_ROWS, listOf(emptyList())))
+
+    private fun DesktopItem.Widget.toUi() = UiDesktopItem.Widget(id, cell, width, height, kind)
+
+    // Widgets
+
+    /** Places a widget of [width] by [height] cells at [cell], or on the nearest free spot. */
+    fun placeWidget(place: WidgetPlace, cell: Cell, width: Int, height: Int, kind: WidgetKind) {
+        val widget = DesktopItem.Widget(newId(), cell, width, height, kind)
+        updateWidgets(place) { it.withWidget((place as? WidgetPlace.Desktop)?.page ?: 0, widget) }
+    }
+
+    fun moveWidget(place: WidgetPlace, id: String, to: WidgetPlace, cell: Cell) {
+        if (place == to) {
+            updateWidgets(place) { it.withMoved(id, (place as? WidgetPlace.Desktop)?.page ?: 0, cell, folderName) }
+            return
+        }
+        // Between the middle screen and the desktops.
+        viewModelScope.launch {
+            val from = if (place == WidgetPlace.Center) desktopStore.center.first() else desktopStore.layout.first()
+            val widget = from.item(id)?.second as? DesktopItem.Widget ?: return@launch
+            update(place) { it.withRemoved(id) }
+            update(to) { it.withWidget((to as? WidgetPlace.Desktop)?.page ?: 0, widget.copy(cell = cell)) }
+        }
+    }
+
+    fun resizeWidget(place: WidgetPlace, id: String, cell: Cell, width: Int, height: Int) =
+        updateWidgets(place) { it.withWidgetResized(id, cell, width, height) }
+
+    /** Takes a widget off the screen, and frees its Android widget id. */
+    fun removeWidget(place: WidgetPlace, id: String) {
+        viewModelScope.launch {
+            val layout = if (place == WidgetPlace.Center) desktopStore.center.first() else desktopStore.layout.first()
+            val kind = (layout.item(id)?.second as? DesktopItem.Widget)?.kind
+            update(place) { it.withRemoved(id) }
+            if (kind is WidgetKind.System) runCatching { Widgets.host(getApplication()).deleteAppWidgetId(kind.widgetId) }
+        }
+    }
+
+    private fun updateWidgets(place: WidgetPlace, change: (DesktopLayout) -> DesktopLayout) {
+        viewModelScope.launch { update(place, change) }
+    }
+
+    private suspend fun update(place: WidgetPlace, change: (DesktopLayout) -> DesktopLayout) {
+        if (place == WidgetPlace.Center) desktopStore.updateCenter(change) else desktopStore.update(change)
+    }
+
+    /** Frees widget ids that no screen uses (an add that was cancelled, a widget of a removed app). */
+    private suspend fun releaseUnusedWidgets() {
+        val used = desktopStore.layout.first().systemWidgetIds() + desktopStore.center.first().systemWidgetIds()
+        runCatching { Widgets.releaseUnused(getApplication(), used) }
+    }
 
     private val dockPage = MutableStateFlow(DockLayout.of(DockPage.EMPTY))
 
@@ -364,6 +443,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun moveDockToDesktop(page: Int, cell: Cell, app: LoadedApp) {
         val id = newId()
         viewModelScope.launch {
+            // Not onto a widget: the icon stays in the dock.
+            if (desktopStore.layout.first().itemCovering(page, cell) is DesktopItem.Widget) return@launch
             desktopStore.update { it.withAppDropped(page, cell, app.key, id, folderName) }
             val loose = desktopStore.layout.first().item(id)?.second is DesktopItem.App
             if (loose) gestureStore.update { it.moved(IconGestures.dockTarget(app.key), id) }
@@ -402,6 +483,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             cleanGestures()
         }
         viewModelScope.launch { sortNewApps() }
+        viewModelScope.launch { releaseUnusedWidgets() }
     }
 
     /**
