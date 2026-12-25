@@ -217,8 +217,15 @@ data class DesktopLayout(
 
     fun withWidgetBare(id: String, bare: Boolean): DesktopLayout = withWidgetChanged(id) { it.copy(bare = bare) }
 
-    /** Lets widgets lie over each other, or not. Widgets that overlap now stay where they are. */
-    fun withOverlap(on: Boolean): DesktopLayout = copy(overlap = on)
+    /**
+     * Lets widgets lie over each other, or not. Turned off, a widget that lies over another
+     * moves to a free spot of its page, or to a new page: no widget is lost.
+     */
+    fun withOverlap(on: Boolean): DesktopLayout = when {
+        on == overlap -> this
+        on -> copy(overlap = true)
+        else -> copy(overlap = false).rearranged(columns, rows, subgrid) { it }
+    }
 
     private fun withWidgetChanged(id: String, change: (DesktopItem.Widget) -> DesktopItem.Widget): DesktopLayout {
         val (page, item) = item(id) ?: return this
@@ -585,6 +592,8 @@ data class DesktopLayout(
                 }
             }
             val grid = DesktopLayout(columns, rows, subgrid = subgrid, overlap = overlap)
+            // A widget on a taken spot is not dropped: it finds a free one afterwards.
+            val homeless = mutableListOf<Pair<Int, DesktopItem.Widget>>()
             val pages = (0 until pageCount).map { index ->
                 var page = DesktopPage()
                 items.forEach { (p, item) ->
@@ -595,11 +604,17 @@ data class DesktopLayout(
                     } else {
                         grid.inGrid(item.cell) && page.itemCovering(item.cell, grid.span) == null
                     }
-                    if (ok) page = DesktopPage(page.items + item)
+                    if (ok) {
+                        page = DesktopPage(page.items + item)
+                    } else if (item is DesktopItem.Widget) {
+                        homeless += index to item
+                    }
                 }
                 page
             }
-            return grid.copy(pages = pages)
+            var layout = grid.copy(pages = pages)
+            homeless.forEach { (page, widget) -> layout = layout.withWidget(page, widget) }
+            return layout
         }
 
         private const val MAX_PAGES = 20

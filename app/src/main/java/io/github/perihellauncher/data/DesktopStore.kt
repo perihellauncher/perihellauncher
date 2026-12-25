@@ -49,8 +49,21 @@ class DesktopStore(context: Context) {
      */
     val center: Flow<DesktopLayout> = store.data.map { prefs -> centerOf(prefs[centerKey], prefs[layoutKey]) }.distinctUntilChanged()
 
-    suspend fun updateCenter(change: (DesktopLayout) -> DesktopLayout) {
-        store.edit { prefs -> prefs[centerKey] = change(centerOf(prefs[centerKey], prefs[layoutKey])).serialize() }
+    /**
+     * Changes the middle screen. It has one page only: a change that needs a second one
+     * (a widget for which there is no room) is not saved, and this returns false.
+     */
+    suspend fun updateCenter(change: (DesktopLayout) -> DesktopLayout): Boolean {
+        var saved = true
+        store.edit { prefs ->
+            val after = change(centerOf(prefs[centerKey], prefs[layoutKey]))
+            if (after.pages.drop(1).any { it.items.isNotEmpty() }) {
+                saved = false
+            } else {
+                prefs[centerKey] = after.serialize()
+            }
+        }
+        return saved
     }
 
     private fun centerOf(text: String?, desktop: String?): DesktopLayout {

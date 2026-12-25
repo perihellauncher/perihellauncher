@@ -412,12 +412,14 @@ private fun StackDots(count: Int, current: Int, vertical: Boolean, modifier: Mod
                 Box(
                     Modifier
                         .padding(2.dp)
-                        .size(6.dp)
-                        .background(Color.White.copy(alpha = if (i == current) 0.95f else 0.45f), CircleShape),
+                        .size(if (i == current) 8.dp else 6.dp)
+                        .background(Color.White.copy(alpha = if (i == current) 1f else 0.55f), CircleShape),
                 )
             }
         }
-        if (vertical) Column(Modifier.testTag("stack_dots")) { dots() } else Row(Modifier.testTag("stack_dots")) { dots() }
+        // On a dark pill, so they show on any widget and any wallpaper.
+        val pill = Modifier.background(Color.Black.copy(alpha = 0.45f), CircleShape).padding(3.dp).testTag("stack_dots")
+        if (vertical) Column(pill) { dots() } else Row(pill) { dots() }
     }
 }
 

@@ -93,6 +93,12 @@ class PerihelWidgetView(context: Context) : AppWidgetHostView(context) {
     }
     private var lastSeen = -1L to -1
 
+    // In a stack the swipe must stay ours, also over a part of the widget that asks its parents
+    // not to look (a list, a button): the request still goes on to the pages around it.
+    override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
+        if (swipeVertical != null) parent?.requestDisallowInterceptTouchEvent(disallowIntercept) else super.requestDisallowInterceptTouchEvent(disallowIntercept)
+    }
+
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         watch(ev)
         return longPressed || swiping

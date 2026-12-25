@@ -397,4 +397,5 @@
     <string name="widget_bare_off">Met rand</string>
     <string name="setting_widget_overlap">Widgets mogen overlappen</string>
     <string name="setting_widget_overlap_summary">Een widget mag over een andere liggen; wat je laatst plaatste ligt bovenop. Iconen komen nooit onder een widget. Widgets van dezelfde grootte stapel je door de ene op de andere te slepen</string>
+    <string name="widget_no_room">Geen plaats voor deze widget op het middenscherm</string>
 </resources>

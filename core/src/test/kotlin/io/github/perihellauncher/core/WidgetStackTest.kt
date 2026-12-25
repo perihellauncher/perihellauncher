@@ -81,4 +81,17 @@ class WidgetStackTest {
         val key = AppKey("p", "P", 0)
         assertEquals(two.withOverlap(true), two.withOverlap(true).withAppDropped(0, Cell(0, 0), key, "i", "F"))
     }
+
+    @Test
+    fun overlapOffKeepsEveryWidget() {
+        val over = two.withOverlap(true).withMoved("b", 0, Cell(1, 0), "F")
+        val off = over.withOverlap(false)
+        assertEquals(2, off.pages.flatMap { it.items }.size)
+        val a = off.item("a")!!.second
+        val b = off.item("b")!!.second
+        assertFalse(a.overlaps(b.cell, b.width, b.height, 1) && off.item("a")!!.first == off.item("b")!!.first)
+        // A saved layout with overlapping widgets read without overlap also keeps both.
+        val text = over.serialize().replace("\t1\n", "\t0\n")
+        assertEquals(2, DesktopLayout.parse(text).pages.flatMap { it.items }.size)
+    }
 }

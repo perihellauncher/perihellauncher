@@ -397,4 +397,5 @@
     <string name="widget_bare_off">With margin</string>
     <string name="setting_widget_overlap">Widgets may overlap</string>
     <string name="setting_widget_overlap_summary">A widget may lie over another one; the one placed last lies on top. Icons never go under a widget. To stack widgets of the same size, drag one onto the other</string>
+    <string name="widget_no_room">No room for this widget on the middle screen</string>
 </resources>

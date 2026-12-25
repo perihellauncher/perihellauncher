@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import android.widget.Toast
 import io.github.perihellauncher.core.AppIconSizes
 import io.github.perihellauncher.core.IconLook
 import android.app.Application
@@ -368,8 +369,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val from = if (place == WidgetPlace.Center) desktopStore.center.first() else desktopStore.layout.first()
             val widget = from.item(id)?.second as? DesktopItem.Widget ?: return@launch
-            update(place) { it.withRemoved(id) }
-            update(to) { it.withWidget((to as? WidgetPlace.Desktop)?.page ?: 0, widget.copy(cell = cell)) }
+            // First onto the other screen: when there is no room there, it stays where it was.
+            if (update(to) { it.withWidget((to as? WidgetPlace.Desktop)?.page ?: 0, widget.copy(cell = cell)) }) {
+                update(place) { it.withRemoved(id) }
+            }
         }
     }
 
@@ -392,8 +395,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { update(place, change) }
     }
 
-    private suspend fun update(place: WidgetPlace, change: (DesktopLayout) -> DesktopLayout) {
-        if (place == WidgetPlace.Center) desktopStore.updateCenter(change) else desktopStore.update(change)
+    /** Saves a change of widgets; false when the middle screen has no room for it. */
+    private suspend fun update(place: WidgetPlace, change: (DesktopLayout) -> DesktopLayout): Boolean {
+        if (place != WidgetPlace.Center) {
+            desktopStore.update(change)
+            return true
+        }
+        val saved = desktopStore.updateCenter(change)
+        if (!saved) {
+            Toast.makeText(getApplication(), R.string.widget_no_room, Toast.LENGTH_SHORT).show()
+            // A new widget that found no room gives its Android widget id back.
+            releaseUnusedWidgets()
+        }
+        return saved
     }
 
     /** Frees widget ids that no screen uses (an add that was cancelled, a widget of a removed app). */
