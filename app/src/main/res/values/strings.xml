@@ -386,4 +386,15 @@
     <string name="fonts_catalogue_use">Use</string>
     <string name="fonts_where">Where do I find fonts?</string>
     <string name="fonts_guide_url">https://github.com/perihellauncher/perihellauncher/blob/main/docs/fonts.md</string>
+    <string name="widget_stack_manage">Manage stack</string>
+    <string name="widget_stack_take_out">Take out of the stack</string>
+    <string name="widget_stack_direction">Swipe through the stack</string>
+    <string name="widget_stack_vertical">Up and down</string>
+    <string name="widget_stack_horizontal">Left and right</string>
+    <string name="widget_stack_dissolve">Take apart</string>
+    <string name="widget_stack_done">Done</string>
+    <string name="widget_bare_on">Without margin</string>
+    <string name="widget_bare_off">With margin</string>
+    <string name="setting_widget_overlap">Widgets may overlap</string>
+    <string name="setting_widget_overlap_summary">A widget may lie over another one; the one placed last lies on top. Icons never go under a widget. To stack widgets of the same size, drag one onto the other</string>
 </resources>

@@ -166,6 +166,7 @@ fun LauncherRoot(
     val screenGestures by viewModel.screenGestures.collectAsStateWithLifecycle()
     val dockSwipe by viewModel.dockSwipe.collectAsStateWithLifecycle()
     val layoutLocked by viewModel.layoutLocked.collectAsStateWithLifecycle()
+    val widgetOverlap by viewModel.widgetOverlap.collectAsStateWithLifecycle()
     val lockedNow by rememberUpdatedState(layoutLocked)
     val layoutLockedText = stringResource(R.string.layout_locked_notice)
     val badges = remember(badgeOptions, badgeCounts) { BadgeState(badgeOptions, badgeCounts) }
@@ -638,17 +639,61 @@ fun LauncherRoot(
     val resizeLabel = stringResource(R.string.widget_resize)
     val reconfigureLabel = stringResource(R.string.widget_reconfigure)
     val removeLabel = stringResource(R.string.remove)
+    val manageStackLabel = stringResource(R.string.widget_stack_manage)
+    val bareOnLabel = stringResource(R.string.widget_bare_on)
+    val bareOffLabel = stringResource(R.string.widget_bare_off)
+    var managingStack by remember { mutableStateOf<Pair<WidgetPlace, String>?>(null) }
     val widgetActions: (WidgetPlace, UiDesktopItem.Widget) -> List<IconAction> = { place, item ->
-        val kind = item.kind
+        // In a stack, the menu is about the widget on screen.
+        val kind = item.shownKind
         val reconfigurable = kind is WidgetKind.System && Widgets.info(context, kind)?.configure != null
         buildList {
             if (!layoutLocked) add(IconAction(resizeLabel, R.drawable.ic_resize) { widgetDrag.resizing = item.id })
             if (reconfigurable && widgetBinder != null) {
                 add(IconAction(reconfigureLabel, R.drawable.ic_settings) { scope.launch { widgetBinder.configure((kind as WidgetKind.System).widgetId) } })
             }
-            if (!layoutLocked) add(IconAction(removeLabel, R.drawable.ic_delete) { viewModel.removeWidget(place, item.id) })
+            if (!layoutLocked && item.isStack) add(IconAction(manageStackLabel, R.drawable.ic_layers) { managingStack = place to item.id })
+            if (!layoutLocked && kind != WidgetKind.DrawerButton) {
+                add(
+                    IconAction(if (item.bare) bareOffLabel else bareOnLabel, R.drawable.ic_fullscreen) {
+                        viewModel.setWidgetBare(place, item.id, !item.bare)
+                    },
+                )
+            }
+            if (!layoutLocked) {
+                add(
+                    IconAction(removeLabel, R.drawable.ic_delete) {
+                        if (item.isStack) viewModel.removeFromStack(place, item.id, item.shown) else viewModel.removeWidget(place, item.id)
+                    },
+                )
+            }
             if (layoutLocked) add(IconAction(unlockLayout, R.drawable.ic_lock_open) { viewModel.setLayoutLocked(false) })
         }
+    }
+    managingStack?.let { (place, id) ->
+        val items = if (place == WidgetPlace.Center) center.pages.firstOrNull() else desktop.pages.getOrNull((place as WidgetPlace.Desktop).page)
+        val stack = items?.firstOrNull { it.id == id } as? UiDesktopItem.Widget
+        if (stack == null || !stack.isStack) {
+            // Taken apart or gone: the window closes.
+            LaunchedEffect(Unit) { managingStack = null }
+        } else {
+            StackDialog(
+                stack = stack,
+                onMove = { from, to -> viewModel.reorderStack(place, id, from, to) },
+                onTakeOut = { index -> viewModel.takeFromStack(place, id, index) },
+                onDissolve = {
+                    managingStack = null
+                    viewModel.dissolveStack(place, id)
+                },
+                onVertical = { viewModel.setStackVertical(place, id, it) },
+                onDismiss = { managingStack = null },
+            )
+        }
+    }
+    // The widget of the same size that a widget let go at [cell] of [place] stacks onto, if any.
+    fun stackTargetAt(place: WidgetPlace, cell: Cell, moving: WidgetMove): UiDesktopItem.Widget? {
+        val items = if (place == WidgetPlace.Center) center.pages.firstOrNull() else desktop.pages.getOrNull((place as WidgetPlace.Desktop).page)
+        return stackTarget(items.orEmpty(), cell, moving)
     }
     val ownWidgets = listOf(
         WidgetChoice(stringResource(R.string.widget_clock), stringResource(R.string.app_name), center.columns, 2, own = WidgetKind.Clock),
@@ -665,6 +710,19 @@ fun LauncherRoot(
                 val id = widgetBinder.create(info) ?: return@launch
                 val kind = WidgetKind.System(id, Widgets.flatten(info.provider), Widgets.serialOf(context, info.profile))
                 viewModel.placeWidget(place, cell, choice.width, choice.height, kind)
+            }
+        }
+    }
+    // Puts a chosen widget on top of the stack [targetId]; an app's widget first gets its id.
+    fun stackChoice(choice: WidgetChoice, place: WidgetPlace, targetId: String) {
+        val own = choice.own
+        val info = choice.info
+        if (own != null) {
+            viewModel.stackWidget(place, targetId, own)
+        } else if (info != null && widgetBinder != null) {
+            scope.launch {
+                val id = widgetBinder.create(info) ?: return@launch
+                viewModel.stackWidget(place, targetId, WidgetKind.System(id, Widgets.flatten(info.provider), Widgets.serialOf(context, info.profile)))
             }
         }
     }
@@ -702,7 +760,13 @@ fun LauncherRoot(
         if (target == null) return@drop
         val from = moving.from
         val id = moving.id
+        val stackOnto = stackTargetAt(target.first, target.second, moving)
         when {
+            stackOnto != null && choice != null -> {
+                stackChoice(choice, target.first, stackOnto.id)
+                if (moving.fromDock) viewModel.setDrawerButton(false)
+            }
+            stackOnto != null && from != null && id != null -> viewModel.moveWidgetOntoStack(from, id, target.first, stackOnto.id)
             choice != null -> {
                 placeChoice(choice, target.first, target.second)
                 // Out of the dock and onto a screen: the dock's own spot is free again.
@@ -718,6 +782,7 @@ fun LauncherRoot(
         LocalBadges provides badges,
         LocalIconSwipes provides iconSwipes,
         LocalLayoutLocked provides layoutLocked,
+        LocalWidgetOverlap provides widgetOverlap,
         LocalMirrored provides mirrored,
         LocalIconLook provides iconLook,
         LocalAppIconSizes provides appIconSizes,

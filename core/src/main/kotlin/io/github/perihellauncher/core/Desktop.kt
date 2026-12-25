@@ -59,14 +59,33 @@ sealed interface DesktopItem {
         val apps: List<AppKey>,
     ) : DesktopItem
 
+    /**
+     * A widget, or a stack of widgets of the same size on one spot: [kind] is the first,
+     * [more] the others, in order. A stack is swiped through, [vertical]ly or sideways.
+     * A [bare] widget is drawn a little bigger than its cells, over the margin widgets keep.
+     */
     data class Widget(
         override val id: String,
         override val cell: Cell,
         override val width: Int,
         override val height: Int,
         val kind: WidgetKind,
-    ) : DesktopItem
+        val more: List<WidgetKind> = emptyList(),
+        val vertical: Boolean = true,
+        val bare: Boolean = false,
+    ) : DesktopItem {
+        /** Every widget of the stack, the first one first. */
+        val kinds: List<WidgetKind> get() = listOf(kind) + more
+
+        val isStack: Boolean get() = more.isNotEmpty()
+
+        /** The same spot and size with [kinds] (at least one) in it. */
+        fun withKinds(kinds: List<WidgetKind>): Widget = copy(kind = kinds.first(), more = kinds.drop(1))
+    }
 }
+
+/** True when [kind] may be part of a stack; the drawer button belongs in the dock. */
+fun WidgetKind.stackable(): Boolean = this != WidgetKind.DrawerButton
 
 /** True when an area of [w] by [h] steps at [cell] overlaps [item], with items [span] steps per cell. */
 fun DesktopItem.overlaps(cell: Cell, w: Int, h: Int, span: Int): Boolean =
@@ -82,9 +101,12 @@ data class DesktopPage(val items: List<DesktopItem> = emptyList()) {
     /** The item under the single step [cell] (a finger), if any. */
     fun itemAtStep(cell: Cell, span: Int): DesktopItem? = items.firstOrNull { it.overlaps(cell, 1, 1, span) }
 
-    /** True when an area of [width] by [height] cells at [cell] overlaps nothing but [except]. */
-    fun isFree(cell: Cell, width: Int, height: Int, span: Int, except: String? = null): Boolean =
-        items.none { it.id != except && it.overlaps(cell, width * span, height * span, span) }
+    /**
+     * True when an area of [width] by [height] cells at [cell] overlaps nothing but [except].
+     * With [overWidgets], a widget there may lie over other widgets (but never over icons).
+     */
+    fun isFree(cell: Cell, width: Int, height: Int, span: Int, except: String? = null, overWidgets: Boolean = false): Boolean =
+        items.none { it.id != except && !(overWidgets && it is DesktopItem.Widget) && it.overlaps(cell, width * span, height * span, span) }
 }
 
 /**
@@ -99,6 +121,8 @@ data class DesktopLayout(
     val rows: Int = DEFAULT_ROWS,
     val pages: List<DesktopPage> = listOf(DesktopPage()),
     val subgrid: Boolean = false,
+    /** Widgets may lie over each other; the one placed last lies on top. */
+    val overlap: Boolean = false,
 ) {
     /** How many positions an icon covers in each direction: 1, or 2 half steps. */
     val span: Int get() = if (subgrid) 2 else 1
@@ -119,6 +143,10 @@ data class DesktopLayout(
         cell.column >= 0 && cell.row >= 0 && width >= 1 && height >= 1 &&
             cell.column + width * span <= columns * span && cell.row + height * span <= rows * span
 
+    /** True when a widget of [width] by [height] cells may lie at [cell] of [page]. */
+    fun widgetFits(page: Int, cell: Cell, width: Int, height: Int, except: String? = null): Boolean =
+        fits(cell, width, height) && (pages.getOrNull(page) ?: DesktopPage()).isFree(cell, width, height, span, except, overlap)
+
     /** The first spot on [page] where an area of [width] by [height] cells is free, or null. */
     fun firstFreeArea(page: Int, width: Int, height: Int): Cell? {
         val p = pages.getOrNull(page) ?: DesktopPage()
@@ -127,6 +155,85 @@ data class DesktopLayout(
             if (fits(cell, width, height) && p.isFree(cell, width, height, span)) return cell
         }
         return null
+    }
+
+    /**
+     * The widget on [page] that a widget of [width] by [height] cells dropped at [cell] stacks
+     * onto: one of exactly that spot and size. Never [except] itself or the drawer button.
+     */
+    fun stackTarget(page: Int, cell: Cell, width: Int, height: Int, except: String? = null): DesktopItem.Widget? =
+        pages.getOrNull(page)?.items?.lastOrNull {
+            it is DesktopItem.Widget && it.id != except && it.cell == cell && it.width == width && it.height == height &&
+                it.kinds.all { k -> k.stackable() }
+        } as? DesktopItem.Widget
+
+    /** Adds [kinds] at the end of the stack [targetId] (a single widget becomes a stack). */
+    fun withStacked(targetId: String, kinds: List<WidgetKind>): DesktopLayout {
+        if (kinds.isEmpty() || kinds.any { !it.stackable() }) return this
+        return withWidgetChanged(targetId) { if (it.kinds.all { k -> k.stackable() }) it.withKinds(it.kinds + kinds) else it }
+    }
+
+    /** Moves widget (or stack) [id] onto the stack [targetId], on the same layout. */
+    fun withMovedOntoStack(id: String, targetId: String): DesktopLayout {
+        if (id == targetId) return this
+        val moving = item(id)?.second as? DesktopItem.Widget ?: return this
+        if (item(targetId)?.second !is DesktopItem.Widget || moving.kinds.any { !it.stackable() }) return this
+        return withRemoved(id, cleanUp = false).withStacked(targetId, moving.kinds).withoutEmptyPages()
+    }
+
+    /**
+     * Takes widget [index] out of stack [id] and puts it on the first free area of that page
+     * (or a new page) as widget [newId]. A stack left with one widget is a plain widget again.
+     */
+    fun withTakenFromStack(id: String, index: Int, newId: String): DesktopLayout {
+        val (page, stack) = item(id) ?: return this
+        if (stack !is DesktopItem.Widget || !stack.isStack || index !in stack.kinds.indices) return this
+        val kinds = stack.kinds
+        val updated = withWidgetChanged(id) { it.withKinds(kinds.filterIndexed { i, _ -> i != index }) }
+        val single = DesktopItem.Widget(newId, stack.cell, stack.width, stack.height, kinds[index])
+        return updated.withWidgetElsewhere(page, single)
+    }
+
+    /** Splits stack [id] into single widgets: the first stays, the others go to free areas. */
+    fun withStackDissolved(id: String, newId: (Int) -> String): DesktopLayout {
+        val (page, stack) = item(id) ?: return this
+        if (stack !is DesktopItem.Widget || !stack.isStack) return this
+        var layout = withWidgetChanged(id) { it.copy(more = emptyList()) }
+        stack.more.forEachIndexed { i, kind ->
+            layout = layout.withWidgetElsewhere(page, DesktopItem.Widget(newId(i), stack.cell, stack.width, stack.height, kind))
+        }
+        return layout
+    }
+
+    /** Moves widget [from] of stack [id] to place [to] in it. */
+    fun withStackReordered(id: String, from: Int, to: Int): DesktopLayout = withWidgetChanged(id) { stack ->
+        val kinds = stack.kinds.toMutableList()
+        if (from !in kinds.indices || to !in kinds.indices) return@withWidgetChanged stack
+        kinds.add(to, kinds.removeAt(from))
+        stack.withKinds(kinds)
+    }
+
+    fun withStackVertical(id: String, vertical: Boolean): DesktopLayout = withWidgetChanged(id) { it.copy(vertical = vertical) }
+
+    fun withWidgetBare(id: String, bare: Boolean): DesktopLayout = withWidgetChanged(id) { it.copy(bare = bare) }
+
+    /** Lets widgets lie over each other, or not. Widgets that overlap now stay where they are. */
+    fun withOverlap(on: Boolean): DesktopLayout = copy(overlap = on)
+
+    private fun withWidgetChanged(id: String, change: (DesktopItem.Widget) -> DesktopItem.Widget): DesktopLayout {
+        val (page, item) = item(id) ?: return this
+        if (item !is DesktopItem.Widget) return this
+        return withPageItems(page) { items -> items.map { if (it.id == id) change(item) else it } }
+    }
+
+    /** Puts [widget] on the first free area of [page] (never on its own spot), or on a new page. */
+    private fun withWidgetElsewhere(page: Int, widget: DesktopItem.Widget): DesktopLayout {
+        val free = firstFreeArea(page, widget.width, widget.height)
+        return if (free != null) {
+            withPageItems(page) { it + widget.copy(cell = free) }
+        } else {
+            copy(pages = pages + DesktopPage(listOf(widget.copy(cell = Cell(0, 0)))))
+        }
     }
 
     /**
@@ -139,8 +246,7 @@ data class DesktopLayout(
         val h = widget.height.coerceIn(1, rows)
         val target = page.coerceIn(0, pages.size)
         val layout = if (target == pages.size) copy(pages = pages + DesktopPage()) else this
-        val p = layout.pages[target]
-        val at = widget.cell.takeIf { layout.fits(it, w, h) && p.isFree(it, w, h, span) }
+        val at = widget.cell.takeIf { layout.widgetFits(target, it, w, h) }
             ?: layout.firstFreeArea(target, w, h)
         return if (at != null) {
             layout.withPageItems(target) { it + widget.copy(cell = at, width = w, height = h) }
@@ -153,13 +259,14 @@ data class DesktopLayout(
     fun withWidgetResized(id: String, cell: Cell, width: Int, height: Int): DesktopLayout {
         val (page, item) = item(id) ?: return this
         if (item !is DesktopItem.Widget) return this
-        if (!fits(cell, width, height) || !pages[page].isFree(cell, width, height, span, except = id)) return this
+        if (!widgetFits(page, cell, width, height, except = id)) return this
         return withPageItems(page) { items -> items.map { if (it.id == id) item.copy(cell = cell, width = width, height = height) else it } }
     }
 
     /** The Android widget ids in use, to free the ones that are no longer on any page. */
     fun systemWidgetIds(): Set<Int> = pages.flatMap { it.items }
-        .mapNotNull { ((it as? DesktopItem.Widget)?.kind as? WidgetKind.System)?.widgetId }
+        .flatMap { (it as? DesktopItem.Widget)?.kinds.orEmpty() }
+        .mapNotNull { (it as? WidgetKind.System)?.widgetId }
         .toSet()
 
     private fun withPageItems(page: Int, change: (List<DesktopItem>) -> List<DesktopItem>): DesktopLayout =
@@ -224,11 +331,7 @@ data class DesktopLayout(
         if (target != null && item is DesktopItem.Folder) return this
         // Icons do not land on widgets; they stay where they were.
         if (target is DesktopItem.Widget && item !is DesktopItem.Widget) return this
-        if (item is DesktopItem.Widget && (!removed.fits(cell, item.width, item.height) ||
-                !removed.pages[page].isFree(cell, item.width, item.height, span))
-        ) {
-            return this
-        }
+        if (item is DesktopItem.Widget && !removed.widgetFits(page, cell, item.width, item.height)) return this
         val moved = when (item) {
             is DesktopItem.App -> removed.withAppDropped(page, cell, item.key, item.id, folderName)
             is DesktopItem.Folder -> removed.replaceAt(page, cell, listOf(item.copy(cell = cell)))
@@ -343,7 +446,7 @@ data class DesktopLayout(
 
     /** Builds the layout for a new grid, with each icon at [place] of its spot when that fits. */
     private fun rearranged(columns: Int, rows: Int, subgrid: Boolean, place: (Cell) -> Cell): DesktopLayout {
-        var layout = DesktopLayout(columns, rows, pages.map { DesktopPage() }, subgrid)
+        var layout = DesktopLayout(columns, rows, pages.map { DesktopPage() }, subgrid, overlap)
         val overflow = mutableListOf<Pair<Int, DesktopItem>>()
         pages.forEachIndexed { index, page ->
             page.items.forEach { item ->
@@ -408,14 +511,16 @@ data class DesktopLayout(
     // Storage: one record per line, fields separated by tabs.
 
     fun serialize(): String = buildString {
-        appendLine("grid\t$columns\t$rows\t${pages.size}\t${if (subgrid) 1 else 0}")
+        appendLine("grid\t$columns\t$rows\t${pages.size}\t${if (subgrid) 1 else 0}\t${if (overlap) 1 else 0}")
         pages.forEachIndexed { index, page ->
             page.items.forEach { item ->
                 val base = listOf(index.toString(), item.cell.column.toString(), item.cell.row.toString(), item.id)
                 val fields = when (item) {
                     is DesktopItem.App -> listOf("app") + base + item.key.serialize()
                     is DesktopItem.Folder -> listOf("folder") + base + item.name + item.apps.joinToString(",") { it.serialize() }
-                    is DesktopItem.Widget -> listOf("widget") + base + item.width.toString() + item.height.toString() + item.kind.serialize()
+                    is DesktopItem.Widget -> listOf("widget") + base + item.width.toString() + item.height.toString() +
+                        item.kind.serialize() + item.more.joinToString(STACK_SEPARATOR) { it.serialize() } +
+                        (if (item.vertical) "v" else "h") + (if (item.bare) "1" else "0")
                 }
                 appendLine(fields.joinToString("\t") { it.replace("\t", " ").replace("\n", " ") })
             }
@@ -435,6 +540,7 @@ data class DesktopLayout(
             var rows = DEFAULT_ROWS
             var pageCount = 1
             var subgrid = false
+            var overlap = false
             val items = mutableListOf<Pair<Int, DesktopItem>>()
             text.orEmpty().lineSequence().forEach { line ->
                 val f = line.split('\t')
@@ -444,6 +550,7 @@ data class DesktopLayout(
                         rows = f[2].toIntOrNull()?.coerceIn(MIN_SIZE, MAX_ROWS) ?: rows
                         pageCount = f[3].toIntOrNull()?.coerceIn(1, MAX_PAGES) ?: pageCount
                         subgrid = f.getOrNull(4) == "1"
+                        overlap = f.getOrNull(5) == "1"
                     }
                     "app" -> if (f.size >= 6) {
                         val page = f[1].toIntOrNull()
@@ -459,8 +566,12 @@ data class DesktopLayout(
                         val w = f[5].toIntOrNull()
                         val h = f[6].toIntOrNull()
                         val kind = WidgetKind.parse(f[7])
+                        // Stacks and their look came in 0.6.3; older lines have none of it.
+                        val more = f.getOrNull(8).orEmpty().split(STACK_SEPARATOR).filter { it.isNotEmpty() }.mapNotNull(WidgetKind::parse)
+                        val vertical = f.getOrNull(9) != "h"
+                        val bare = f.getOrNull(10) == "1"
                         if (page != null && cell != null && w != null && h != null && kind != null && f[4].isNotEmpty()) {
-                            items += page to DesktopItem.Widget(f[4], cell, w, h, kind)
+                            items += page to DesktopItem.Widget(f[4], cell, w, h, kind, more, vertical, bare)
                         }
                     }
                     "folder" -> if (f.size >= 7) {
@@ -473,13 +584,14 @@ data class DesktopLayout(
                     }
                 }
             }
-            val grid = DesktopLayout(columns, rows, subgrid = subgrid)
+            val grid = DesktopLayout(columns, rows, subgrid = subgrid, overlap = overlap)
             val pages = (0 until pageCount).map { index ->
                 var page = DesktopPage()
                 items.forEach { (p, item) ->
                     if (p != index) return@forEach
                     val ok = if (item is DesktopItem.Widget) {
-                        grid.fits(item.cell, item.width, item.height) && page.isFree(item.cell, item.width, item.height, grid.span)
+                        grid.fits(item.cell, item.width, item.height) &&
+                            page.isFree(item.cell, item.width, item.height, grid.span, overWidgets = overlap)
                     } else {
                         grid.inGrid(item.cell) && page.itemCovering(item.cell, grid.span) == null
                     }
@@ -491,6 +603,9 @@ data class DesktopLayout(
         }
 
         private const val MAX_PAGES = 20
+
+        /** Between the widgets of a stack; widget kinds never hold it. */
+        private const val STACK_SEPARATOR = "|"
 
         private fun cellOf(column: String, row: String): Cell? {
             val c = column.toIntOrNull() ?: return null

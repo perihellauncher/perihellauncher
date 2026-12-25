@@ -69,6 +69,14 @@ class PerihelWidgetView(context: Context) : AppWidgetHostView(context) {
     var onDragMove: ((rawX: Float, rawY: Float) -> Unit)? = null
     var onDragEnd: ((dropped: Boolean) -> Unit)? = null
 
+    /**
+     * In a stack: a swipe along this axis goes to the next or previous widget ([onSwipe] gets
+     * true for forward: up or left) instead of reaching the widget. Null outside a stack.
+     */
+    var swipeVertical: Boolean? = null
+    var onSwipe: ((forward: Boolean) -> Unit)? = null
+    private var swiping = false
+
     private val handler = Handler(Looper.getMainLooper())
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private var downX = 0f
@@ -87,14 +95,14 @@ class PerihelWidgetView(context: Context) : AppWidgetHostView(context) {
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         watch(ev)
-        return longPressed
+        return longPressed || swiping
     }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(ev: MotionEvent): Boolean {
         watch(ev)
         // Keep the touch even when no part of the widget takes it, to see a long press.
-        return super.onTouchEvent(ev) || longPressed || ev.actionMasked == MotionEvent.ACTION_DOWN
+        return super.onTouchEvent(ev) || longPressed || swiping || ev.actionMasked == MotionEvent.ACTION_DOWN
     }
 
     private fun watch(ev: MotionEvent) {
@@ -109,11 +117,22 @@ class PerihelWidgetView(context: Context) : AppWidgetHostView(context) {
                 downY = ev.rawY
                 longPressed = false
                 dragging = false
+                swiping = false
                 handler.postDelayed(longPress, ViewConfiguration.getLongPressTimeout().toLong())
             }
             MotionEvent.ACTION_MOVE -> {
                 val moved = abs(ev.rawX - downX) > slop || abs(ev.rawY - downY) > slop
                 if (!longPressed && moved) handler.removeCallbacks(longPress)
+                val vertical = swipeVertical
+                if (vertical != null && !longPressed && !swiping) {
+                    val along = abs(if (vertical) ev.rawY - downY else ev.rawX - downX)
+                    val across = abs(if (vertical) ev.rawX - downX else ev.rawY - downY)
+                    if (along > slop * 2 && along > across * 1.5f) {
+                        // From now on the swipe is ours: the widget gets a cancel, the pagers nothing.
+                        swiping = true
+                        parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+                }
                 if (longPressed && (dragging || abs(ev.rawX - downX) > slop * 2 || abs(ev.rawY - downY) > slop * 2)) {
                     dragging = true
                     onDragMove?.invoke(ev.rawX, ev.rawY)
@@ -121,6 +140,11 @@ class PerihelWidgetView(context: Context) : AppWidgetHostView(context) {
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 handler.removeCallbacks(longPress)
+                if (swiping && ev.actionMasked == MotionEvent.ACTION_UP) {
+                    val delta = if (swipeVertical == true) ev.rawY - downY else ev.rawX - downX
+                    onSwipe?.invoke(delta < 0)
+                }
+                swiping = false
                 if (dragging) {
                     onDragEnd?.invoke(ev.actionMasked == MotionEvent.ACTION_UP)
                 } else if (longPressed && ev.actionMasked == MotionEvent.ACTION_UP) {

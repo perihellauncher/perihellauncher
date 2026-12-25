@@ -386,4 +386,15 @@
     <string name="fonts_catalogue_use">Gebruiken</string>
     <string name="fonts_where">Waar vind ik lettertypes?</string>
     <string name="fonts_guide_url">https://github.com/perihellauncher/perihellauncher/blob/main/docs/fonts.nl.md</string>
+    <string name="widget_stack_manage">Stapel beheren</string>
+    <string name="widget_stack_take_out">Uit de stapel halen</string>
+    <string name="widget_stack_direction">Bladeren door de stapel</string>
+    <string name="widget_stack_vertical">Omhoog en omlaag</string>
+    <string name="widget_stack_horizontal">Links en rechts</string>
+    <string name="widget_stack_dissolve">Opheffen</string>
+    <string name="widget_stack_done">Klaar</string>
+    <string name="widget_bare_on">Zonder rand</string>
+    <string name="widget_bare_off">Met rand</string>
+    <string name="setting_widget_overlap">Widgets mogen overlappen</string>
+    <string name="setting_widget_overlap_summary">Een widget mag over een andere liggen; wat je laatst plaatste ligt bovenop. Iconen komen nooit onder een widget. Widgets van dezelfde grootte stapel je door de ene op de andere te slepen</string>
 </resources>

@@ -36,6 +36,11 @@ class DesktopStore(context: Context) {
         store.edit { prefs -> prefs[layoutKey] = change(DesktopLayout.parse(prefs[layoutKey])).serialize() }
     }
 
+    /** Widgets may lie over each other, on the desktops and the middle screen. */
+    val widgetOverlap: Flow<Boolean> = layout.map { it.overlap }.distinctUntilChanged()
+
+    suspend fun setWidgetOverlap(on: Boolean) = update { it.withOverlap(on) }
+
     private val centerKey = stringPreferencesKey("center")
 
     /**
@@ -52,7 +57,8 @@ class DesktopStore(context: Context) {
         val grid = DesktopLayout.parse(desktop)
         val saved = if (text != null) DesktopLayout.parse(text) else defaultCenter(grid)
         // Always one page, on the desktop grid (without half cells, widgets don't use them).
-        val one = saved.copy(pages = listOf(saved.pages.first()))
+        // Widgets overlap on the middle screen when they may on the desktops: one switch for both.
+        val one = saved.copy(pages = listOf(saved.pages.first()), overlap = grid.overlap)
         return if (one.columns == grid.columns && one.rows == grid.rows && !one.subgrid) one else one.withSubgrid(false).withGrid(grid.columns, grid.rows)
     }
 
