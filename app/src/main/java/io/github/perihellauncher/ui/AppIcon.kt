@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import io.github.perihellauncher.core.IconPlace
 import androidx.compose.foundation.background
@@ -107,7 +108,16 @@ fun AppIcon(
                 .padding(vertical = 6.dp),
         ) {
             Box {
-                AppIconImage(app, placed, Modifier.graphicsLayer { scaleX = own; scaleY = own })
+                AppIconImage(
+                    app,
+                    placed,
+                    // A bigger icon grows upward, so it does not cover its own label.
+                    Modifier.graphicsLayer {
+                        scaleX = own
+                        scaleY = own
+                        transformOrigin = if (own > 1f) TransformOrigin(0.5f, 1f) else TransformOrigin.Center
+                    },
+                )
                 GestureDot(showDot, Modifier.align(Alignment.BottomCenter).offset(y = 6.dp))
             }
             if (showLabel) {

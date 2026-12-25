@@ -147,9 +147,9 @@ object IconShaper {
         return out
     }
 
-    private const val SHADOW_MARGIN = 0.06f
-    private const val SHADOW_BLUR = 0.035f
-    private const val SHADOW_DROP = 0.025f
-    private const val SHADOW_COLOR = 0x59000000
+    private const val SHADOW_MARGIN = 0.03f
+    private const val SHADOW_BLUR = 0.025f
+    private const val SHADOW_DROP = 0.012f
+    private const val SHADOW_COLOR = 0x99000000.toInt()
     private const val LEGACY_INSET = 0.16f
 }
