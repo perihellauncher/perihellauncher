@@ -290,6 +290,8 @@
     <string name="add_widget">Add widget</string>
     <string name="widgets">Widgets</string>
     <string name="widgets_hint">Tap a widget to put it where you pressed, or hold and drag it to any spot. Drag the drawer button onto the dock to put it back there.</string>
+    <string name="widgets_search">Search widgets</string>
+    <string name="widgets_none_found">No widget found</string>
     <string name="widget_size">%1$d × %2$d</string>
     <string name="widget_missing">This widget is no longer available. Long press to remove it.</string>
     <string name="widget_resize">Size</string>
@@ -362,4 +364,26 @@
     <string name="shape_heart">Heart</string>
     <string name="shape_ghost">Ghost</string>
     <string name="shape_pixel_circle">Pixel circle</string>
+    <string name="settings_fonts">Fonts</string>
+    <string name="settings_fonts_summary">Font of labels, search and clock, size and weight</string>
+    <string name="fonts_main">Font</string>
+    <string name="fonts_system">Follow the system font</string>
+    <string name="fonts_import">Load a font file (.ttf or .otf)</string>
+    <string name="fonts_not_a_font">That file is not a font Android can read</string>
+    <string name="fonts_clock">Clock</string>
+    <string name="fonts_clock_same">Same as the font above</string>
+    <string name="fonts_clock_weight">Clock weight</string>
+    <string name="fonts_labels">Labels</string>
+    <string name="fonts_label_size">Label size</string>
+    <string name="fonts_label_weight">Label weight</string>
+    <string name="fonts_label_preview">Camera  ·  Messages  ·  Calendar</string>
+    <string name="fonts_weight_light">Light</string>
+    <string name="fonts_weight_normal">Normal</string>
+    <string name="fonts_weight_bold">Bold</string>
+    <string name="fonts_catalogue">Font from the catalogue</string>
+    <string name="fonts_catalogue_search">Search a font</string>
+    <string name="fonts_catalogue_failed">The catalogue could not be reached. Check your connection and try again later.</string>
+    <string name="fonts_catalogue_use">Use</string>
+    <string name="fonts_where">Where do I find fonts?</string>
+    <string name="fonts_guide_url">https://github.com/perihellauncher/perihellauncher/blob/main/docs/fonts.md</string>
 </resources>

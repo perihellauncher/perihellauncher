@@ -12,6 +12,9 @@ import io.github.perihellauncher.core.AppKey
 import io.github.perihellauncher.core.AppKeyList
 import io.github.perihellauncher.core.IconChoice
 import io.github.perihellauncher.core.IconChoices
+import io.github.perihellauncher.core.FontChoice
+import io.github.perihellauncher.core.FontSetup
+import io.github.perihellauncher.core.FontWeightChoice
 import io.github.perihellauncher.core.IconLook
 import io.github.perihellauncher.core.IconPlace
 import io.github.perihellauncher.core.IconShape
@@ -190,6 +193,35 @@ class OptionsStore(context: Context) {
     suspend fun setAppIconSize(key: AppKey, percent: Int) = store.edit { prefs ->
         prefs[appIconSizesKey] = AppIconSizes.parse(prefs[appIconSizesKey]).with(key, percent).serialize()
     }
+
+    private val fontMainKey = stringPreferencesKey("font_main")
+    private val fontClockKey = stringPreferencesKey("font_clock")
+    private val fontLabelSizeKey = intPreferencesKey("font_label_size")
+    private val fontLabelWeightKey = stringPreferencesKey("font_label_weight")
+    private val fontClockWeightKey = stringPreferencesKey("font_clock_weight")
+
+    /** The fonts of the launcher and the clock, with the size and weight of labels and clock. */
+    val fontSetup: Flow<FontSetup> = store.data.map { prefs ->
+        val defaults = FontSetup()
+        FontSetup(
+            main = FontChoice.parse(prefs[fontMainKey]) ?: defaults.main,
+            clock = FontChoice.parse(prefs[fontClockKey]),
+            labelSize = (prefs[fontLabelSizeKey] ?: defaults.labelSize).coerceIn(FontSetup.MIN_SIZE, FontSetup.MAX_SIZE),
+            labelWeight = enumOr(prefs[fontLabelWeightKey], defaults.labelWeight),
+            clockWeight = enumOr(prefs[fontClockWeightKey], defaults.clockWeight),
+        )
+    }.distinctUntilChanged()
+
+    suspend fun setMainFont(value: FontChoice) = store.edit { it[fontMainKey] = value.serialize() }
+
+    /** Null: the clock follows the main font. */
+    suspend fun setClockFont(value: FontChoice?) = store.edit {
+        if (value == null) it.remove(fontClockKey) else it[fontClockKey] = value.serialize()
+    }
+
+    suspend fun setLabelSize(value: Int) = store.edit { it[fontLabelSizeKey] = value.coerceIn(FontSetup.MIN_SIZE, FontSetup.MAX_SIZE) }
+    suspend fun setLabelWeight(value: FontWeightChoice) = store.edit { it[fontLabelWeightKey] = value.name }
+    suspend fun setClockWeight(value: FontWeightChoice) = store.edit { it[fontClockWeightKey] = value.name }
 
     private val leftSetupKey = stringPreferencesKey("left_setup")
     private val pinnedKey = stringPreferencesKey("pinned")

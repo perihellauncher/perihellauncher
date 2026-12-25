@@ -149,6 +149,7 @@ private object Screen {
     const val TABS = "tabs"
     const val HIDDEN = "hidden"
     const val ICONS = "icons"
+    const val FONTS = "fonts"
     const val TAB_PREFIX = "tab:"
 }
 
@@ -168,6 +169,7 @@ private fun SettingsRoot(viewModel: SettingsViewModel = viewModel()) {
                 )
                 screen == Screen.HIDDEN -> HiddenAppsScreen(viewModel, onBack = { screen = Screen.MAIN })
                 screen == Screen.ICONS -> IconsScreen(viewModel, onBack = { screen = Screen.MAIN })
+                screen == Screen.FONTS -> FontsScreen(viewModel, onBack = { screen = Screen.MAIN })
                 screen.startsWith(Screen.TAB_PREFIX) -> TabAppsScreen(
                     viewModel = viewModel,
                     tabId = screen.removePrefix(Screen.TAB_PREFIX),
@@ -178,6 +180,7 @@ private fun SettingsRoot(viewModel: SettingsViewModel = viewModel()) {
                     onOpenTabs = { screen = Screen.TABS },
                     onOpenHidden = { screen = Screen.HIDDEN },
                     onOpenIcons = { screen = Screen.ICONS },
+                    onOpenFonts = { screen = Screen.FONTS },
                 )
             }
         }
@@ -190,6 +193,7 @@ private fun MainScreen(
     onOpenTabs: () -> Unit,
     onOpenHidden: () -> Unit,
     onOpenIcons: () -> Unit,
+    onOpenFonts: () -> Unit,
 ) {
     val context = LocalContext.current
     var isDefault by remember { mutableStateOf(SystemActions.isDefaultHome(context)) }
@@ -398,6 +402,15 @@ private fun MainScreen(
                 onClick = onOpenIcons,
                 chevron = true,
                 modifier = Modifier.testTag("setting_icons"),
+            )
+        }
+        item {
+            SettingRow(
+                title = stringResource(R.string.settings_fonts),
+                summary = stringResource(R.string.settings_fonts_summary),
+                onClick = onOpenFonts,
+                chevron = true,
+                modifier = Modifier.testTag("setting_fonts"),
             )
         }
         item {

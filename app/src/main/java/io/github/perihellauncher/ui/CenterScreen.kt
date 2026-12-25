@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import io.github.perihellauncher.ui.theme.LocalClockFont
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.BoxWithConstraints
 import io.github.perihellauncher.core.ScreenGesture
@@ -52,7 +54,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -239,14 +240,28 @@ internal fun ClockAndDate(onClockClick: () -> Unit, onDateClick: () -> Unit, mod
         SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEEdMMM"), locale).format(Date(now))
     }
     // The clock fills its widget: the digits as wide as the widget allows, the date under them.
-    // Measured with the widest digits, so the size does not jump from minute to minute.
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val headline = MaterialTheme.typography.headlineSmall
-    val title = MaterialTheme.typography.titleLarge
-    val baseTime = MaterialTheme.typography.displayLarge.copy(fontSize = 76.sp, lineHeight = 84.sp, fontWeight = FontWeight.Light)
+    // The line boxes are trimmed to the letters, so the digits, not the font's spare room above
+    // and below them, decide how big the clock can get.
+    val tight = LineHeightStyle(alignment = LineHeightStyle.Alignment.Center, trim = LineHeightStyle.Trim.Both)
+    val headline = MaterialTheme.typography.headlineSmall.copy(
+        fontFamily = LocalClockFont.current.family,
+        lineHeight = 30.sp,
+        lineHeightStyle = tight,
+    )
+    val title = MaterialTheme.typography.titleLarge.copy(fontFamily = LocalClockFont.current.family)
+    val clockFont = LocalClockFont.current
+    val baseTime = MaterialTheme.typography.displayLarge.copy(
+        fontSize = 76.sp,
+        lineHeight = 64.sp,
+        lineHeightStyle = tight,
+        fontFamily = clockFont.family,
+        fontWeight = clockFont.weight,
+    )
+    // Measured with the widest digits, so the size does not jump from minute to minute.
     val widest = remember(time) { time.replace(Regex("[0-9]"), "8") }
-    BoxWithConstraints(modifier) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val timeSize = remember(widest, baseTime) { measurer.measure(widest, baseTime, maxLines = 1, softWrap = false).size }
         val markerWidth = if (marker.isEmpty()) 0 else remember(marker, title) { measurer.measure(marker, title, maxLines = 1).size.width }
         val dateSize = remember(date, headline) { measurer.measure(date, headline, maxLines = 1, softWrap = false).size }
@@ -265,7 +280,7 @@ internal fun ClockAndDate(onClockClick: () -> Unit, onDateClick: () -> Unit, mod
             fit(width, constraints.hasBoundedWidth, dateSize.width),
             fit(constraints.maxHeight * (1 - TIME_SHARE), constraints.hasBoundedHeight, dateSize.height),
         ).coerceAtLeast(0.3f)
-        Column {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(
                 verticalAlignment = Alignment.Bottom,
                 modifier = Modifier.testTag("clock").clickable(onClick = onClockClick),
@@ -287,6 +302,7 @@ internal fun ClockAndDate(onClockClick: () -> Unit, onDateClick: () -> Unit, mod
                     )
                 }
             }
+            Spacer(Modifier.height(8.dp * dateScale))
             Text(
                 text = date,
                 maxLines = 1,
