@@ -437,8 +437,9 @@ fun StackDialog(
     val context = LocalContext.current
     val clockName = stringResource(R.string.widget_clock)
     val drawerName = stringResource(R.string.widget_drawer_button)
+    val missingName = stringResource(R.string.widget_missing)
     fun nameOf(kind: WidgetKind): String = when (kind) {
-        is WidgetKind.System -> Widgets.info(context, kind)?.loadLabel(context.packageManager) ?: context.getString(R.string.widget_missing)
+        is WidgetKind.System -> Widgets.info(context, kind)?.loadLabel(context.packageManager) ?: missingName
         WidgetKind.Clock -> clockName
         WidgetKind.DrawerButton -> drawerName
     }
