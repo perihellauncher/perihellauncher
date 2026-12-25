@@ -52,6 +52,7 @@ import io.github.perihellauncher.R
 import io.github.perihellauncher.core.FontChoice
 import io.github.perihellauncher.core.FontSetup
 import io.github.perihellauncher.core.FontWeightChoice
+import io.github.perihellauncher.ui.theme.CatalogEntry
 import io.github.perihellauncher.ui.theme.CatalogFont
 import io.github.perihellauncher.ui.theme.FontCatalog
 import io.github.perihellauncher.ui.theme.Fonts
@@ -262,10 +263,10 @@ private val FONT_TYPES = arrayOf("font/*", "application/x-font-ttf", "applicatio
 private fun FontCatalogDialog(onUse: (CatalogFont) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var families by remember { mutableStateOf<List<String>?>(null) }
+    var families by remember { mutableStateOf<List<CatalogEntry>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf<CatalogEntry?>(null) }
     var preview by remember { mutableStateOf<CatalogFont?>(null) }
     LaunchedEffect(Unit) {
         families = runCatching { FontCatalog.families(context) }.getOrElse {
@@ -302,9 +303,9 @@ private fun FontCatalogDialog(onUse: (CatalogFont) -> Unit, onDismiss: () -> Uni
                         families == null -> CircularProgressIndicator(Modifier.padding(16.dp))
                         else -> {
                             val needle = query.lowercase().replace(" ", "")
-                            val matches = families.orEmpty().filter { needle in it }
+                            val matches = families.orEmpty().filter { needle in it.folder || needle in it.name.lowercase().replace(" ", "") }
                             LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                                items(matches.take(MAX_SHOWN)) { family ->
+                                items(matches.take(MAX_SHOWN), key = { it.folder }) { family ->
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier
@@ -319,7 +320,7 @@ private fun FontCatalogDialog(onUse: (CatalogFont) -> Unit, onDismiss: () -> Uni
                                             }
                                             .padding(vertical = 10.dp),
                                     ) {
-                                        Text(family, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                        Text(family.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                         if (loading == family) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                                     }
                                 }
