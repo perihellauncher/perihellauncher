@@ -638,11 +638,7 @@ fun LauncherRoot(
             if (reconfigurable && widgetBinder != null) {
                 add(IconAction(reconfigureLabel, R.drawable.ic_settings) { scope.launch { widgetBinder.configure((kind as WidgetKind.System).widgetId) } })
             }
-            if (!layoutLocked) add(IconAction(removeLabel, R.drawable.ic_delete) {
-                viewModel.removeWidget(place, item.id)
-                // The drawer button never disappears for good: removed from a screen, it goes back to the dock.
-                if (item.kind == WidgetKind.DrawerButton) viewModel.setDrawerButton(true)
-            })
+            if (!layoutLocked) add(IconAction(removeLabel, R.drawable.ic_delete) { viewModel.removeWidget(place, item.id) })
             if (layoutLocked) add(IconAction(unlockLayout, R.drawable.ic_lock_open) { viewModel.setLayoutLocked(false) })
         }
     }
