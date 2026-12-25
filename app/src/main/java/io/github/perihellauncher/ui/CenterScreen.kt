@@ -259,8 +259,8 @@ internal fun ClockAndDate(onClockClick: () -> Unit, onDateClick: () -> Unit, mod
         fontFamily = clockFont.family,
         fontWeight = clockFont.weight,
     )
-    // Measured as it is now, so the digits always fill the widget; a "1" is narrower than an "8".
-    val widest = time
+    // Measured with the widest digits, so the size does not jump from minute to minute.
+    val widest = remember(time) { time.replace(Regex("[0-9]"), "8") }
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val timeSize = remember(widest, baseTime) { measurer.measure(widest, baseTime, maxLines = 1, softWrap = false).size }
         val markerWidth = if (marker.isEmpty()) 0 else remember(marker, title) { measurer.measure(marker, title, maxLines = 1).size.width }
