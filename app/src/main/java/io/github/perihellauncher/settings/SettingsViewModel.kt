@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.settings
 
+import io.github.perihellauncher.core.IconLook
+import io.github.perihellauncher.core.IconPlace
+import io.github.perihellauncher.core.IconShape
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
@@ -76,6 +79,15 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val iconPack: StateFlow<String?> = options.iconPack.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     fun setIconPack(packageName: String?) = launch { options.setIconPack(packageName) }
+
+    val iconLook: StateFlow<IconLook> = options.iconLook.stateIn(viewModelScope, SharingStarted.Eagerly, IconLook())
+    fun setIconShape(value: IconShape) = launch { options.setIconShape(value) }
+    fun setIconCorner(value: Int) = launch { options.setIconCorner(value) }
+    fun setIconReshapeLegacy(value: Boolean) = launch { options.setIconReshapeLegacy(value) }
+    fun setIconShapePacks(value: Boolean) = launch { options.setIconShapePacks(value) }
+    fun setIconShadow(value: Boolean) = launch { options.setIconShadow(value) }
+    fun setIconWiggle(value: Boolean) = launch { options.setIconWiggle(value) }
+    fun setIconSize(place: IconPlace, percent: Int) = launch { options.setIconSize(place, percent) }
 
     val theme: StateFlow<ThemeOptions> = options.theme
         .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeOptions())

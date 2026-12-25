@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import io.github.perihellauncher.core.AppIconSizes
+import io.github.perihellauncher.core.IconLook
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -575,6 +577,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** Saves the edit dialog: a new name (blank = original) and the own tabs the app is in. */
     val iconPack: StateFlow<String?> = optionsStore.iconPack.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val iconLook: StateFlow<IconLook> = optionsStore.iconLook.stateIn(viewModelScope, SharingStarted.Eagerly, IconLook())
+    val appIconSizes: StateFlow<AppIconSizes> =
+        optionsStore.appIconSizes.stateIn(viewModelScope, SharingStarted.Eagerly, AppIconSizes())
+
+    /** The size of one icon in percent, on top of the size of its place. */
+    fun setAppIconSize(key: AppKey, percent: Int) {
+        viewModelScope.launch { optionsStore.setAppIconSize(key, percent) }
+    }
 
     /** Another icon for one app; null follows the icon pack again. */
     fun setIconChoice(key: AppKey, choice: IconChoice?) {

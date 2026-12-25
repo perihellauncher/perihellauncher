@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import io.github.perihellauncher.core.IconPlace
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -188,6 +189,7 @@ fun SideDock(
                                         onClick = { onLaunch(app) },
                                         actions = { actionsFor(app) },
                                         dragSource = DragSource.DOCK,
+                                        place = IconPlace.DOCK,
                                         gestureTarget = IconGestures.dockTarget(app.key),
                                         modifier = Modifier.onGloballyPositioned {
                                             if (index == currentPage) drag?.dockSlots?.put(app.key, it.boundsInRoot())

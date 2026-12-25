@@ -7,10 +7,14 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.perihellauncher.core.AppIconSizes
 import io.github.perihellauncher.core.AppKey
 import io.github.perihellauncher.core.AppKeyList
 import io.github.perihellauncher.core.IconChoice
 import io.github.perihellauncher.core.IconChoices
+import io.github.perihellauncher.core.IconLook
+import io.github.perihellauncher.core.IconPlace
+import io.github.perihellauncher.core.IconShape
 import io.github.perihellauncher.core.LeftPageSetup
 import io.github.perihellauncher.core.UsageCounts
 import kotlinx.coroutines.flow.Flow
@@ -144,6 +148,47 @@ class OptionsStore(context: Context) {
     /** The icon for one app; null follows the icon pack again. */
     suspend fun setIconChoice(key: AppKey, choice: IconChoice?) = store.edit { prefs ->
         prefs[iconChoicesKey] = IconChoices.parse(prefs[iconChoicesKey]).with(key, choice).serialize()
+    }
+
+    private val iconShapeKey = stringPreferencesKey("icon_shape")
+    private val iconCornerKey = intPreferencesKey("icon_corner")
+    private val iconLegacyKey = booleanPreferencesKey("icon_reshape_legacy")
+    private val iconShapePacksKey = booleanPreferencesKey("icon_shape_packs")
+    private val iconShadowKey = booleanPreferencesKey("icon_shadow")
+    private val iconWiggleKey = booleanPreferencesKey("icon_wiggle")
+    private val iconSizesKey = stringPreferencesKey("icon_sizes")
+    private val appIconSizesKey = stringPreferencesKey("app_icon_sizes")
+
+    /** Icon shape, sizes per place, shadow and the rest of the Icons settings. */
+    val iconLook: Flow<IconLook> = store.data.map { prefs ->
+        val defaults = IconLook()
+        IconLook(
+            shape = enumOr(prefs[iconShapeKey], defaults.shape),
+            corner = (prefs[iconCornerKey] ?: defaults.corner).coerceIn(0, 100),
+            reshapeLegacy = prefs[iconLegacyKey] ?: defaults.reshapeLegacy,
+            shapePacks = prefs[iconShapePacksKey] ?: defaults.shapePacks,
+            shadow = prefs[iconShadowKey] ?: defaults.shadow,
+            wiggle = prefs[iconWiggleKey] ?: defaults.wiggle,
+            sizes = IconLook.parseSizes(prefs[iconSizesKey]),
+        )
+    }.distinctUntilChanged()
+
+    suspend fun setIconShape(value: IconShape) = store.edit { it[iconShapeKey] = value.name }
+    suspend fun setIconCorner(value: Int) = store.edit { it[iconCornerKey] = value.coerceIn(0, 100) }
+    suspend fun setIconReshapeLegacy(value: Boolean) = store.edit { it[iconLegacyKey] = value }
+    suspend fun setIconShapePacks(value: Boolean) = store.edit { it[iconShapePacksKey] = value }
+    suspend fun setIconShadow(value: Boolean) = store.edit { it[iconShadowKey] = value }
+    suspend fun setIconWiggle(value: Boolean) = store.edit { it[iconWiggleKey] = value }
+    suspend fun setIconSize(place: IconPlace, percent: Int) = store.edit { prefs ->
+        val sizes = IconLook(sizes = IconLook.parseSizes(prefs[iconSizesKey])).withSize(place, percent).sizes
+        prefs[iconSizesKey] = IconLook.serializeSizes(sizes)
+    }
+
+    /** The size of single icons, on top of the size of their place. */
+    val appIconSizes: Flow<AppIconSizes> = store.data.map { AppIconSizes.parse(it[appIconSizesKey]) }.distinctUntilChanged()
+
+    suspend fun setAppIconSize(key: AppKey, percent: Int) = store.edit { prefs ->
+        prefs[appIconSizesKey] = AppIconSizes.parse(prefs[appIconSizesKey]).with(key, percent).serialize()
     }
 
     private val leftSetupKey = stringPreferencesKey("left_setup")

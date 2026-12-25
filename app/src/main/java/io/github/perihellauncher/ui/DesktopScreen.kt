@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import io.github.perihellauncher.core.IconPlace
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -280,7 +281,8 @@ internal fun DesktopPageGrid(
         val stepH = cellH / span
         // Dense grids get smaller icons; when even that leaves no room, the names go.
         val withLabels = cellH - LABEL_ROOM >= MIN_ICON
-        val iconSize = minOf(ICON_SIZE, cellW - 8.dp, if (withLabels) cellH - LABEL_ROOM else cellH - 14.dp)
+        val iconScale = LocalIconLook.current.size(IconPlace.DESKTOP) / 100f
+        val iconSize = minOf(ICON_SIZE * iconScale, cellW - 8.dp, if (withLabels) cellH - LABEL_ROOM else cellH - 14.dp)
         fun covers(a: Cell, b: Cell) = abs(a.column - b.column) < span && abs(a.row - b.row) < span
         val hoverCell = if (takesIcons && drag != null && drag.isDragging && isCurrent()) drag.desktopCell() else null
         // Where a dragged widget will land on this grid.

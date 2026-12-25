@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import io.github.perihellauncher.core.IconPlace
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -170,6 +171,7 @@ fun FolderOverlay(
                                 showLabel = true,
                                 plainLabel = true,
                                 dragSource = dragSource,
+                                place = IconPlace.FOLDER,
                                 itemId = itemId,
                                 modifier = Modifier.weight(1f),
                             )

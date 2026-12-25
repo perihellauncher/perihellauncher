@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import io.github.perihellauncher.core.IconPlace
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -180,7 +181,7 @@ private fun SearchResultRow(app: LoadedApp, onClick: () -> Unit, actions: () -> 
             .testTag("search_result")
             .padding(horizontal = 24.dp, vertical = 8.dp),
     ) {
-        AppIconImage(app, 44.dp)
+        AppIconImage(app, 44.dp * (LocalIconLook.current.size(IconPlace.SEARCH) / 100f))
         if (menuOpen) IconPopup(app = app, actions = actions(), onDismiss = { menuOpen = false }, keepKeyboard = true)
         Spacer(Modifier.width(16.dp))
         Text(

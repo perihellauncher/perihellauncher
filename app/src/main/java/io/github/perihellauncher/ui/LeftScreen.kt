@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import io.github.perihellauncher.core.IconPlace
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -280,6 +281,7 @@ private fun AppRows(
                         onClick = { onLaunch(app) },
                         actions = { actions(app) },
                         showLabel = true,
+                        place = IconPlace.QUICK,
                         dragSource = dragSource,
                         modifier = Modifier
                             .weight(1f)
