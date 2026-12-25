@@ -291,6 +291,7 @@
     <string name="widgets">Widgets</string>
     <string name="widgets_hint">Tik op een widget om hem te plaatsen waar je drukte, of houd hem vast en sleep hem naar een plek. Sleep de ladeknop op het dock om hem daar terug te zetten.</string>
     <string name="widgets_search">Zoek een widget</string>
+    <string name="widgets_none_found">Geen widget gevonden</string>
     <string name="widget_size">%1$d × %2$d</string>
     <string name="widget_missing">Deze widget is niet meer beschikbaar. Druk lang om hem te verwijderen.</string>
     <string name="widget_resize">Formaat</string>

@@ -475,6 +475,14 @@ fun WidgetPicker(
                     .groupBy { it.app }
                     .toList()
             }
+            if (groups.isEmpty()) {
+                Text(
+                    stringResource(R.string.widgets_none_found),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp).testTag("widget_none_found"),
+                )
+            }
             LazyColumn(Modifier.fillMaxSize()) {
                 groups.forEach { (app, list) ->
                     item(key = "app_$app") {

@@ -240,7 +240,6 @@ internal fun ClockAndDate(onClockClick: () -> Unit, onDateClick: () -> Unit, mod
         SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEEdMMM"), locale).format(Date(now))
     }
     // The clock fills its widget: the digits as wide as the widget allows, the date under them.
-    // Measured with the widest digits, so the size does not jump from minute to minute.
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     // The line boxes are trimmed to the letters, so the digits, not the font's spare room above
@@ -260,7 +259,8 @@ internal fun ClockAndDate(onClockClick: () -> Unit, onDateClick: () -> Unit, mod
         fontFamily = clockFont.family,
         fontWeight = clockFont.weight,
     )
-    val widest = remember(time) { time.replace(Regex("[0-9]"), "8") }
+    // Measured as it is now, so the digits always fill the widget; a "1" is narrower than an "8".
+    val widest = time
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val timeSize = remember(widest, baseTime) { measurer.measure(widest, baseTime, maxLines = 1, softWrap = false).size }
         val markerWidth = if (marker.isEmpty()) 0 else remember(marker, title) { measurer.measure(marker, title, maxLines = 1).size.width }
