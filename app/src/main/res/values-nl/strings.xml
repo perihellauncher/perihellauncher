@@ -378,4 +378,10 @@
     <string name="fonts_weight_light">Dun</string>
     <string name="fonts_weight_normal">Normaal</string>
     <string name="fonts_weight_bold">Vet</string>
+    <string name="fonts_catalogue">Lettertype uit de catalogus</string>
+    <string name="fonts_catalogue_search">Zoek een lettertype</string>
+    <string name="fonts_catalogue_failed">De catalogus is niet bereikbaar. Kijk je verbinding na en probeer het later opnieuw.</string>
+    <string name="fonts_catalogue_use">Gebruiken</string>
+    <string name="fonts_where">Waar vind ik lettertypes?</string>
+    <string name="fonts_guide_url">https://github.com/perihellauncher/perihellauncher/blob/main/docs/fonts.nl.md</string>
 </resources>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.settings
 
+import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.widget.Toast
@@ -13,16 +14,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,19 +42,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.perihellauncher.BuildConfig
 import io.github.perihellauncher.R
 import io.github.perihellauncher.core.FontChoice
 import io.github.perihellauncher.core.FontSetup
 import io.github.perihellauncher.core.FontWeightChoice
+import io.github.perihellauncher.ui.theme.CatalogFont
+import io.github.perihellauncher.ui.theme.FontCatalog
 import io.github.perihellauncher.ui.theme.Fonts
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
 /** Fonts: the main font, the clock's font, label size and weight, and own font files. */
 @Composable
@@ -68,6 +80,22 @@ internal fun FontsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 viewModel.setMainFont(FontChoice.File(name))
             }
         }
+    }
+    var browsing by remember { mutableStateOf(false) }
+    if (browsing) {
+        FontCatalogDialog(
+            onUse = { font ->
+                browsing = false
+                val name = Fonts.importFile(context, font.file, font.name.replace(' ', '_') + ".ttf")
+                if (name == null) {
+                    Toast.makeText(context, notAFont, Toast.LENGTH_LONG).show()
+                } else {
+                    files = Fonts.files(context)
+                    viewModel.setMainFont(FontChoice.File(name))
+                }
+            },
+            onDismiss = { browsing = false },
+        )
     }
     val choices: List<Pair<FontChoice, String>> = buildList {
         add(FontChoice.System to stringResource(R.string.fonts_system))
@@ -103,6 +131,21 @@ internal fun FontsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 onClick = { picker.launch(FONT_TYPES) },
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).testTag("font_import"),
             ) { Text(stringResource(R.string.fonts_import)) }
+        }
+        if (BuildConfig.FULL_EDITION) {
+            item {
+                OutlinedButton(
+                    onClick = { browsing = true },
+                    modifier = Modifier.padding(horizontal = 24.dp).testTag("font_catalogue"),
+                ) { Text(stringResource(R.string.fonts_catalogue)) }
+            }
+        }
+        item {
+            val guide = stringResource(R.string.fonts_guide_url)
+            TextButton(
+                onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(guide))) },
+                modifier = Modifier.padding(horizontal = 16.dp),
+            ) { Text(stringResource(R.string.fonts_where)) }
         }
 
         item { SubTitle(stringResource(R.string.fonts_clock)) }
@@ -213,3 +256,94 @@ private const val PREVIEW = "12:34 · Aa Bb Cc"
 
 /** Font files come with several types, and some file pickers know none of them. */
 private val FONT_TYPES = arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/octet-stream")
+
+/** The online catalogue (full edition): search a family, tap it for a preview, then use it. */
+@Composable
+private fun FontCatalogDialog(onUse: (CatalogFont) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var families by remember { mutableStateOf<List<String>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf<String?>(null) }
+    var preview by remember { mutableStateOf<CatalogFont?>(null) }
+    LaunchedEffect(Unit) {
+        families = runCatching { FontCatalog.families(context) }.getOrElse {
+            failed = true
+            emptyList()
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.fonts_catalogue)) },
+        text = {
+            Column {
+                val shown = preview
+                if (shown != null) {
+                    val family = remember(shown) { FontFamily(Font(shown.file)) }
+                    Text(shown.name, style = MaterialTheme.typography.titleLarge.copy(fontFamily = family))
+                    Text(
+                        text = "12:34",
+                        style = MaterialTheme.typography.displayMedium.copy(fontFamily = family),
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                    Text(stringResource(R.string.fonts_label_preview), style = MaterialTheme.typography.bodyLarge.copy(fontFamily = family))
+                    Text(PREVIEW_SENTENCE, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = family))
+                } else {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text(stringResource(R.string.fonts_catalogue_search)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("font_catalogue_search"),
+                    )
+                    when {
+                        failed -> Text(stringResource(R.string.fonts_catalogue_failed), modifier = Modifier.padding(top = 12.dp))
+                        families == null -> CircularProgressIndicator(Modifier.padding(16.dp))
+                        else -> {
+                            val needle = query.lowercase().replace(" ", "")
+                            val matches = families.orEmpty().filter { needle in it }
+                            LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                                items(matches.take(MAX_SHOWN)) { family ->
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable(enabled = loading == null) {
+                                                loading = family
+                                                scope.launch {
+                                                    val font = runCatching { FontCatalog.fetch(context, family) }.getOrNull()
+                                                    loading = null
+                                                    if (font == null) failed = true else preview = font
+                                                }
+                                            }
+                                            .padding(vertical = 10.dp),
+                                    ) {
+                                        Text(family, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                        if (loading == family) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            val shown = preview
+            if (shown != null) {
+                TextButton(onClick = { onUse(shown) }, modifier = Modifier.testTag("font_catalogue_use")) {
+                    Text(stringResource(R.string.fonts_catalogue_use))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { if (preview != null) preview = null else onDismiss() }) {
+                Text(stringResource(if (preview != null) R.string.back else R.string.cancel))
+            }
+        },
+    )
+}
+
+private const val MAX_SHOWN = 200
+private const val PREVIEW_SENTENCE = "The quick brown fox jumps over the lazy dog"

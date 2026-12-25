@@ -8,7 +8,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import io.github.perihellauncher.R
 import io.github.perihellauncher.core.FontChoice
 import io.github.perihellauncher.core.FontFiles
 import io.github.perihellauncher.core.FontSetup
@@ -29,7 +31,18 @@ val LocalClockFont = staticCompositionLocalOf { ClockFont() }
  */
 object Fonts {
     /** The fonts that ship with Perihel. */
-    val bundled: List<BundledFont> = emptyList()
+    val bundled: List<BundledFont> = listOf(
+        BundledFont("inter", "Inter", R.font.inter),
+        BundledFont("nunito", "Nunito", R.font.nunito),
+        BundledFont("space_grotesk", "Space Grotesk", R.font.space_grotesk),
+    )
+
+    /** A variable font file with the weights Perihel uses. */
+    private fun variable(resource: Int): FontFamily = FontFamily(
+        listOf(FontWeight.Light, FontWeight.Normal, FontWeight.Medium, FontWeight.Bold).map { weight ->
+            Font(resource, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
+        },
+    )
 
     private fun folder(context: Context) = File(context.filesDir, "fonts")
 
@@ -40,7 +53,7 @@ object Fonts {
     /** The font for [choice]; the phone's own font when it is missing or broken. */
     fun family(context: Context, choice: FontChoice): FontFamily = when (choice) {
         FontChoice.System -> FontFamily.Default
-        is FontChoice.Bundled -> bundled.firstOrNull { it.id == choice.id }?.let { FontFamily(Font(it.resource)) }
+        is FontChoice.Bundled -> bundled.firstOrNull { it.id == choice.id }?.let { variable(it.resource) }
             ?: FontFamily.Default
         is FontChoice.File -> {
             val file = File(folder(context), choice.name)
@@ -72,6 +85,17 @@ object Fonts {
             null
         }
     }
+
+    /** Copies a font file (one fetched from the catalogue) into Perihel's storage, as [name]. */
+    fun importFile(context: Context, file: File, name: String): String? {
+        val safe = FontFiles.nameFor(name)
+        if (!readable(file)) return null
+        val dir = folder(context).apply { mkdirs() }
+        return runCatching { file.copyTo(File(dir, safe), overwrite = true); safe }.getOrNull()
+    }
+
+    /** True when Android can read [file] as a font. */
+    fun isFont(file: File): Boolean = readable(file)
 
     /** Removes a font file from Perihel's storage. */
     fun delete(context: Context, name: String) {
