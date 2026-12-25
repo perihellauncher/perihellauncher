@@ -224,14 +224,22 @@ fun WidgetTile(
                 Modifier
                     .fillMaxSize()
                     .pointerInput(item, locked) {
+                        // A finger held still still trembles a little: only a real move picks the
+                        // widget up and closes the menu.
+                        val pickUp = viewConfiguration.touchSlop * 2
+                        var start = Offset.Zero
+                        var picked = false
                         detectDragGesturesAfterLongPress(
-                            onDragStart = {
+                            onDragStart = { at ->
+                                start = at
+                                picked = false
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 openMenu()
                             },
                             onDrag = { change, _ ->
                                 change.consume()
-                                coords?.takeIf { it.isAttached }?.let { dragTo(it.localToRoot(change.position)) }
+                                if (!picked && (change.position - start).getDistance() > pickUp) picked = true
+                                if (picked) coords?.takeIf { it.isAttached }?.let { dragTo(it.localToRoot(change.position)) }
                             },
                             onDragEnd = { drag?.dropNow?.invoke() },
                             onDragCancel = { drag?.moving = null },
