@@ -15,6 +15,8 @@ Op al deze plekken vind je lettertypes die je gratis mag gebruiken. Kijk wel naa
 | [Google Fonts](https://fonts.google.com/) | Meer dan 1.600 families met voorbeeld; "Get font" > "Download all" geeft een zip met `.ttf`-bestanden |
 | [Google Fonts op GitHub](https://github.com/google/fonts) | Dezelfde lettertypes als bestanden, onder `ofl/`, `apache/` en `ufl/` |
 | [Fontsource](https://fontsource.org/) | Open lettertypes met voorbeeld en download, vooral uit Google Fonts plus enkele extra |
+| [Font Squirrel](https://www.fontsquirrel.com/) | Gratis lettertypes van veel makers in één zoekfunctie; filter op "OFL" of kijk de licentie per lettertype na |
+| [Font Library](https://fontlibrary.org/) | Een gemeenschapsverzameling open lettertypes uit veel bronnen |
 | [The League of Moveable Type](https://www.theleagueofmoveabletype.com/) | Een kleine, zorgvuldig gekozen reeks open displaylettertypes |
 | [Velvetyne](https://velvetyne.fr/) | Experimentele en speelse open lettertypes |
 | [Collletttivo](https://www.collletttivo.it/) | Open lettertypes van een collectief Italiaanse ontwerpers |

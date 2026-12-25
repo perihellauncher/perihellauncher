@@ -15,6 +15,8 @@ All of these offer fonts you may use for free. Check the license of each font; m
 | [Google Fonts](https://fonts.google.com/) | Over 1,600 families with a preview; "Get font" > "Download all" gives a zip with `.ttf` files |
 | [Google Fonts on GitHub](https://github.com/google/fonts) | The same fonts as files, under `ofl/`, `apache/` and `ufl/` |
 | [Fontsource](https://fontsource.org/) | Open fonts with previews and downloads, mostly from Google Fonts plus extra ones |
+| [Font Squirrel](https://www.fontsquirrel.com/) | Free fonts from many makers in one search; filter on "OFL" or check each license |
+| [Font Library](https://fontlibrary.org/) | A community collection of open fonts from many sources |
 | [The League of Moveable Type](https://www.theleagueofmoveabletype.com/) | A small, hand-picked set of open display fonts |
 | [Velvetyne](https://velvetyne.fr/) | Experimental and playful open fonts |
 | [Collletttivo](https://www.collletttivo.it/) | Open fonts by a collective of Italian designers |
