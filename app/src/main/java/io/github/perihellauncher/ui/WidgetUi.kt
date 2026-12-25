@@ -255,7 +255,7 @@ fun WidgetTile(
                     WidgetKind.Clock -> ClockAndDate(
                         onClockClick = guard(onClockClick),
                         onDateClick = guard(onDateClick),
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 8.dp),
                     )
                     WidgetKind.DrawerButton -> DrawerButtonWidget(guard(onOpenDrawer), Modifier.align(Alignment.Center))
                     is WidgetKind.System -> Unit
