@@ -36,6 +36,8 @@ data class AppEntry(
     val key: AppKey,
     val label: String,
     val isWorkProfile: Boolean = false,
+    /** In the private space ("Secure" tab), which the user can lock. */
+    val isPrivate: Boolean = false,
     /** The kind of app the app itself declares ([AppCategory]), or [AppCategory.NONE]. */
     val category: Int = AppCategory.NONE,
 ) {

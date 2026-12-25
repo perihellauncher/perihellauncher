@@ -54,6 +54,24 @@ class DrawerTabsTest {
     }
 
     @Test
+    fun privateAppsOnlyInTheSecureTab() {
+        val vault = AppEntry(AppKey("vault", "vault.Main", 11), "Vault", isPrivate = true)
+        val config = DrawerConfig().withTabAdded("t", "T").withAppTabs(vault.key, setOf("t"))
+        val tabs = DrawerTabs.build(config, all + vault, showUnsorted = true, showAll = true, privateSpace = true)
+        assertEquals(listOf("t", DrawerConfig.PRIVATE, DrawerConfig.UNSORTED, DrawerConfig.ALL), tabs.map { it.id })
+        assertEquals(emptyList<String>(), config.labels(tabs[0]))
+        assertEquals(listOf("Vault"), config.labels(tabs[1]))
+        assertTrue(tabs.drop(2).none { "Vault" in config.labels(it) })
+    }
+
+    @Test
+    fun lockedSecureTabStaysEmpty() {
+        val tabs = DrawerTabs.build(DrawerConfig(), all, showUnsorted = true, showAll = false, privateSpace = true)
+        assertEquals(listOf(DrawerConfig.PRIVATE, DrawerConfig.UNSORTED), tabs.map { it.id })
+        assertTrue(tabs[0].isEmpty)
+    }
+
+    @Test
     fun noWorkTabWithoutWorkApps() {
         val tabs = DrawerTabs.build(DrawerConfig(), all, showUnsorted = true, showAll = false)
         assertTrue(tabs.none { it.kind == TabKind.WORK })

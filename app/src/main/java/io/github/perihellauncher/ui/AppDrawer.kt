@@ -83,6 +83,14 @@ import io.github.perihellauncher.ui.theme.LocalLook
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.ui.theme.OnWallpaper
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.ColorFilter
+import io.github.perihellauncher.data.PrivateSpace
 
 /**
  * The app drawer: one page per tab, each a vertical A-Z list with letter headers
@@ -106,6 +114,9 @@ fun AppDrawer(
     scrollHaptics: Boolean = true,
     reachable: Boolean = false,
     scrubFocus: ScrubFocus = ScrubFocus.DIM,
+    privateSpace: PrivateSpace? = null,
+    onPrivateLocked: (Boolean) -> Unit = {},
+    onPrivateSettings: () -> Unit = {},
 ) {
     val bars = WindowInsets.systemBars.asPaddingValues()
     val drag = LocalDragController.current
@@ -147,6 +158,9 @@ fun AppDrawer(
                     appActions = appActions,
                     folderActions = folderActions,
                     onOpenFolder = onOpenFolder,
+                    privateSpace = if (tab.kind == TabKind.PRIVATE) privateSpace else null,
+                    onPrivateLocked = onPrivateLocked,
+                    onPrivateSettings = onPrivateSettings,
                 )
             }
         }
@@ -171,6 +185,7 @@ fun AppDrawer(
 fun tabTitle(tab: UiTab): String = when (tab.kind) {
     TabKind.OWN -> tab.name.orEmpty()
     TabKind.WORK -> stringResource(R.string.tab_work)
+    TabKind.PRIVATE -> stringResource(R.string.tab_private)
     TabKind.UNSORTED -> stringResource(R.string.tab_unsorted)
     TabKind.ALL -> stringResource(R.string.tab_all)
 }
@@ -191,8 +206,14 @@ private fun TabGrid(
     appActions: (LoadedApp) -> List<IconAction>,
     folderActions: (UiItem.Folder) -> List<IconAction>,
     onOpenFolder: (UiItem.Folder) -> Unit,
+    privateSpace: PrivateSpace? = null,
+    onPrivateLocked: (Boolean) -> Unit = {},
+    onPrivateSettings: () -> Unit = {},
 ) {
     val sections = tab.sections
+    // The Secure tab, unlocked: a bar with Lock and the space's settings above the apps.
+    val privateBar = privateSpace != null && !privateSpace.locked
+    val barRoom = if (privateBar) PRIVATE_BAR_HEIGHT else 0.dp
     // Index of each header in the grid, for the alphabet bar.
     val headerIndex = remember(sections) {
         var index = 0
@@ -217,21 +238,23 @@ private fun TabGrid(
     BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { gridTop = it.positionInRoot().y }) {
         // Within thumb reach: the list and the letter bar start halfway down the screen.
         val reachTop = if (reachable) maxHeight / 2 else 0.dp
-        if (sections.isEmpty()) {
+        val locked = privateSpace?.locked == true
+        if (!locked && sections.isEmpty()) {
             Text(
-                text = stringResource(R.string.tab_empty),
+                // An unlocked private space takes a few seconds to start: say so, not "add apps".
+                text = stringResource(if (privateSpace != null) R.string.private_opening else R.string.tab_empty),
                 style = OnWallpaper.style(MaterialTheme.typography.bodyLarge),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center).padding(32.dp).testTag("tab_empty"),
             )
         }
-        LazyVerticalGrid(
+        if (!locked) LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             state = gridState,
             contentPadding = PaddingValues(
                 start = barStart + bars.calculateStartPadding(layoutDirection),
                 end = barEnd + bars.calculateEndPadding(layoutDirection),
-                top = 16.dp + bars.calculateTopPadding() + reachTop,
+                top = 16.dp + bars.calculateTopPadding() + reachTop + barRoom,
                 bottom = 16.dp + bottomInset,
             ),
             modifier = Modifier.fillMaxSize().testTag("drawer_grid"),
@@ -275,7 +298,24 @@ private fun TabGrid(
             }
         }
 
-        if (sections.isNotEmpty()) {
+        // Drawn last, above the (absent) grid, so its button gets the tap.
+        if (locked) {
+            PrivateLocked(
+                onUnlock = { onPrivateLocked(false) },
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
+        if (privateBar) {
+            PrivateBar(
+                onLock = { onPrivateLocked(true) },
+                onSettings = onPrivateSettings,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 8.dp + bars.calculateTopPadding() + reachTop)
+                    .padding(horizontal = 12.dp),
+            )
+        }
+        if (!locked && sections.isNotEmpty()) {
             AlphabetBar(
                 letters = sections.map { it.letter },
                 gridState = gridState,
@@ -285,7 +325,7 @@ private fun TabGrid(
                 modifier = Modifier
                     .align(if (mirrored) Alignment.CenterStart else Alignment.CenterEnd)
                     .padding(
-                        top = 16.dp + bars.calculateTopPadding() + reachTop,
+                        top = 16.dp + bars.calculateTopPadding() + reachTop + barRoom,
                         bottom = 16.dp + bottomInset,
                         start = if (mirrored) bars.calculateStartPadding(layoutDirection) else 0.dp,
                         end = if (mirrored) 0.dp else bars.calculateEndPadding(layoutDirection),
@@ -319,6 +359,63 @@ private fun TabGrid(
         }
     }
 }
+
+/** The locked Secure tab: nothing of what is inside, only a way to unlock. */
+@Composable
+private fun PrivateLocked(onUnlock: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.padding(32.dp).testTag("private_locked"),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_lock),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(OnWallpaper.textColor),
+            modifier = Modifier.size(48.dp),
+        )
+        Text(
+            text = stringResource(R.string.private_locked),
+            style = OnWallpaper.style(MaterialTheme.typography.bodyLarge),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 12.dp, bottom = 16.dp),
+        )
+        Button(onClick = onUnlock, modifier = Modifier.testTag("private_unlock")) {
+            Text(stringResource(R.string.private_unlock))
+        }
+    }
+}
+
+/** Above the apps of the unlocked Secure tab: lock it again, or open its settings. */
+@Composable
+private fun PrivateBar(onLock: () -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.fillMaxWidth().height(PRIVATE_BAR_HEIGHT - 8.dp),
+    ) {
+        // Android offers a way to open the space's settings from Android 16 on.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.BAKLAVA) {
+            IconButton(onClick = onSettings, modifier = Modifier.testTag("private_settings")) {
+                Image(
+                    painter = painterResource(R.drawable.ic_settings),
+                    contentDescription = stringResource(R.string.private_settings),
+                    colorFilter = ColorFilter.tint(OnWallpaper.textColor),
+                )
+            }
+        }
+        FilledTonalButton(onClick = onLock, modifier = Modifier.testTag("private_lock")) {
+            Image(
+                painter = painterResource(R.drawable.ic_lock),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSecondaryContainer),
+                modifier = Modifier.size(18.dp),
+            )
+            Text(stringResource(R.string.private_lock), modifier = Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
+private val PRIVATE_BAR_HEIGHT = 56.dp
 
 /** The tab names at the bottom of the drawer. The current tab is highlighted. */
 @Composable

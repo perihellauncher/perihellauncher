@@ -307,4 +307,10 @@
     <string name="icon_follow_pack">Use the icon pack\'s icon</string>
     <string name="icon_own">Use the app\'s own icon</string>
     <string name="icon_search">Search icons</string>
+    <string name="tab_private">Secure</string>
+    <string name="private_opening">Opening your private space…</string>
+    <string name="private_locked">Your private space is locked.</string>
+    <string name="private_unlock">Unlock</string>
+    <string name="private_lock">Lock</string>
+    <string name="private_settings">Private space settings</string>
 </resources>

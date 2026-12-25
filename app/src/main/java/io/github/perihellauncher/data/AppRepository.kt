@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -46,6 +47,9 @@ data class LoadedApp(
     val label: String get() = entry.label
 }
 
+/** The private space (Android 15+): Android's locked profile, shown in the "Secure" tab. */
+data class PrivateSpace(val user: UserHandle, val locked: Boolean)
+
 /**
  * Keeps the list of launchable apps for every profile (personal and work) up to date,
  * using the official LauncherApps API.
@@ -61,6 +65,11 @@ class AppRepository(
 
     private val _apps = MutableStateFlow<List<LoadedApp>>(emptyList())
     val apps: StateFlow<List<LoadedApp>> = _apps.asStateFlow()
+
+    private val _privateSpace = MutableStateFlow<PrivateSpace?>(null)
+
+    /** The private space, or null when the device has none (or Android is older than 15). */
+    val privateSpace: StateFlow<PrivateSpace?> = _privateSpace.asStateFlow()
 
     private val _loaded = MutableStateFlow(false)
 
@@ -108,6 +117,13 @@ class AppRepository(
             addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
             addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
             addAction(Intent.ACTION_LOCALE_CHANGED)
+            // Any profile, the private space included, locked, unlocked, added or removed.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                addAction(Intent.ACTION_PROFILE_AVAILABLE)
+                addAction(Intent.ACTION_PROFILE_UNAVAILABLE)
+                addAction(Intent.ACTION_PROFILE_ADDED)
+                addAction(Intent.ACTION_PROFILE_REMOVED)
+            }
         }
         appContext.registerReceiver(systemReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         // The first load waits for the icon settings; a later change loads the icons again.
@@ -143,23 +159,66 @@ class AppRepository(
 
     private suspend fun loadAll(): List<LoadedApp> = withContext(Dispatchers.IO) {
         val me = Process.myUserHandle()
-        userManager.userProfiles.flatMap { user ->
+        var privateSpace: PrivateSpace? = null
+        val apps = userManager.userProfiles.flatMap { user ->
             val serial = userManager.getSerialNumberForUser(user)
-            val paused = user != me && userManager.isQuietModeEnabled(user)
+            val quiet = user != me && userManager.isQuietModeEnabled(user)
+            if (isPrivate(user)) {
+                privateSpace = PrivateSpace(user, locked = quiet)
+                // A locked private space shows nothing of what is in it.
+                if (quiet) return@flatMap emptyList()
+                return@flatMap launcherApps.getActivityList(null, user).map { load(it, serial, isWork = false, isPrivate = true) }
+            }
             // Perihel itself is listed too: its icon opens the settings.
             launcherApps.getActivityList(null, user)
-                .map { load(it, serial, isWork = user != me).copy(paused = paused) }
+                .map { load(it, serial, isWork = user != me).copy(paused = quiet) }
+        }
+        _privateSpace.value = privateSpace
+        apps
+    }
+
+    private fun isPrivate(user: UserHandle): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
+            runCatching { launcherApps.getLauncherUserInfo(user)?.userType == UserManager.USER_TYPE_PROFILE_PRIVATE }
+                .getOrDefault(false)
+
+    /** Locks or unlocks the private space; unlocking asks for the lock of the space first. */
+    fun setPrivateLocked(locked: Boolean) {
+        val space = _privateSpace.value ?: return
+        try {
+            userManager.requestQuietModeEnabled(locked, space.user)
+        } catch (e: RuntimeException) {
+            android.util.Log.w(TAG, "Cannot ${if (locked) "lock" else "unlock"} the private space", e)
+            return
+        }
+        if (locked) {
+            // Hide what is inside at once; Android takes a moment to report the space as locked.
+            _apps.value = _apps.value.filterNot { it.entry.isPrivate }
+            _privateSpace.value = space.copy(locked = true)
+        }
+        // Load again once Android is done, also when its profile broadcast does not reach us.
+        scope.launch {
+            delay(PROFILE_SETTLE_MS)
+            requestReload(debounce = false)
         }
     }
 
-    private fun load(info: LauncherActivityInfo, serial: Long, isWork: Boolean): LoadedApp {
+    /** Android's settings page of the private space (Android 16+), or null. */
+    fun privateSpaceSettings(): android.content.IntentSender? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            runCatching { launcherApps.privateSpaceSettingsIntent }.getOrNull()
+        } else {
+            null
+        }
+
+    private fun load(info: LauncherActivityInfo, serial: Long, isWork: Boolean, isPrivate: Boolean = false): LoadedApp {
         val component = info.componentName
         val key = AppKey(component.packageName, component.className, serial)
         val drawable = packIcon(info, key)
             // getBadgedIcon adds the briefcase to work-profile apps.
             ?: info.getBadgedIcon(DisplayMetrics.DENSITY_XXXHIGH)
         return LoadedApp(
-            entry = AppEntry(key, info.label.toString(), isWork, info.applicationInfo.category),
+            entry = AppEntry(key, info.label.toString(), isWork, isPrivate, info.applicationInfo.category),
             component = component,
             user = info.user,
             icon = drawable.toBitmap(iconSizePx, iconSizePx).asImageBitmap(),
@@ -179,5 +238,7 @@ class AppRepository(
     private companion object {
         const val ICON_SIZE_DP = 56
         const val RELOAD_DEBOUNCE_MS = 300L
+        const val PROFILE_SETTLE_MS = 1500L
+        const val TAG = "AppRepository"
     }
 }
