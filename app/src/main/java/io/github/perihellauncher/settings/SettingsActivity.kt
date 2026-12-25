@@ -22,6 +22,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -255,6 +257,18 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     val badges by viewModel.badges.collectAsStateWithLifecycle()
     val leftSetup by viewModel.leftSetup.collectAsStateWithLifecycle()
+    val iconPacks by viewModel.iconPacks.collectAsStateWithLifecycle()
+    val iconPack by viewModel.iconPack.collectAsStateWithLifecycle()
+    var choosingIconPack by remember { mutableStateOf(false) }
+    if (choosingIconPack) {
+        IconPackDialog(
+            packs = iconPacks,
+            selected = iconPack,
+            // The dialog stays open on a pick, so the new icons show behind it; OK closes it.
+            onPick = viewModel::setIconPack,
+            onDismiss = { choosingIconPack = false },
+        )
+    }
     var badgeAccess by remember { mutableStateOf(Badges.hasAccess(context)) }
     LifecycleResumeEffect(Unit) {
         badgeAccess = Badges.hasAccess(context)
@@ -368,6 +382,15 @@ private fun MainScreen(viewModel: SettingsViewModel, onOpenTabs: () -> Unit, onO
         }
         if (!theme.dynamicColor) {
             item { AccentPicker(selected = theme.accent, onPick = viewModel::setAccent) }
+        }
+        item {
+            val own = stringResource(R.string.icon_pack_none)
+            SettingRow(
+                title = stringResource(R.string.settings_icon_pack),
+                summary = iconPacks.firstOrNull { it.packageName == iconPack }?.label ?: own,
+                onClick = { choosingIconPack = true },
+                modifier = Modifier.testTag("setting_icon_pack"),
+            )
         }
         item {
             SliderRow(stringResource(R.string.settings_dock_transparency), theme.dockTransparency, viewModel::setDockTransparency)
@@ -1206,6 +1229,35 @@ private fun AccentPicker(selected: Int, onPick: (Int) -> Unit) {
             modifier = Modifier.testTag("accent_hex"),
         )
     }
+}
+
+/** Picks the icon pack, or the apps' own icons. */
+@Composable
+private fun IconPackDialog(
+    packs: List<io.github.perihellauncher.icons.IconPackInfo>,
+    selected: String?,
+    onPick: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_icon_pack)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                RadioRow(stringResource(R.string.icon_pack_none), selected == null) { onPick(null) }
+                packs.forEach { pack ->
+                    RadioRow(pack.label, selected == pack.packageName) { onPick(pack.packageName) }
+                }
+                Text(
+                    text = stringResource(if (packs.isEmpty()) R.string.icon_pack_empty else R.string.icon_pack_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok)) } },
+    )
 }
 
 @Composable

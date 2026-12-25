@@ -21,6 +21,8 @@ import io.github.perihellauncher.core.DrawerGrid
 import io.github.perihellauncher.data.DesktopStore
 import io.github.perihellauncher.data.DockStore
 import io.github.perihellauncher.data.AppRepository
+import io.github.perihellauncher.icons.IconPackInfo
+import io.github.perihellauncher.icons.IconPacks
 import io.github.perihellauncher.data.DrawerStore
 import io.github.perihellauncher.data.ScrubFocus
 import io.github.perihellauncher.data.GestureStore
@@ -68,6 +70,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun moveQuickPart(part: LeftPart, by: Int) = launch { options.editLeftSetup { it.moved(part, by) } }
     fun setQuickPartRows(part: LeftPart, rows: Int) = launch { options.editLeftSetup { it.withRows(part, rows) } }
     fun resetMostUsed() = launch { options.resetUsage() }
+    /** The installed icon packs; read again each time the settings open. */
+    val iconPacks: StateFlow<List<IconPackInfo>> = kotlinx.coroutines.flow.flow { emit(IconPacks.installed(application)) }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val iconPack: StateFlow<String?> = options.iconPack.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    fun setIconPack(packageName: String?) = launch { options.setIconPack(packageName) }
+
     val theme: StateFlow<ThemeOptions> = options.theme
         .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeOptions())
 

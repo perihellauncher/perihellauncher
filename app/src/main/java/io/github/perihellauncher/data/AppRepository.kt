@@ -19,6 +19,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import io.github.perihellauncher.core.AppEntry
 import io.github.perihellauncher.core.AppKey
+import io.github.perihellauncher.core.IconChoice
+import io.github.perihellauncher.core.IconChoices
+import io.github.perihellauncher.icons.IconPacks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,6 +29,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -64,11 +68,17 @@ class AppRepository(
     val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
     private var reloadJob: Job? = null
+    private var iconJob: Job? = null
+    private val options = OptionsStore(appContext)
+
+    // The icon pack and the icons picked per app, as last read from the settings.
+    @Volatile private var iconPack: String? = null
+    @Volatile private var iconChoices = IconChoices()
 
     private val packageCallback = object : LauncherApps.Callback() {
-        override fun onPackageRemoved(packageName: String, user: UserHandle) = requestReload()
-        override fun onPackageAdded(packageName: String, user: UserHandle) = requestReload()
-        override fun onPackageChanged(packageName: String, user: UserHandle) = requestReload()
+        override fun onPackageRemoved(packageName: String, user: UserHandle) = changed(packageName)
+        override fun onPackageAdded(packageName: String, user: UserHandle) = changed(packageName)
+        override fun onPackageChanged(packageName: String, user: UserHandle) = changed(packageName)
         override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) =
             requestReload()
 
@@ -84,6 +94,12 @@ class AppRepository(
         override fun onReceive(context: Context, intent: Intent) = requestReload()
     }
 
+    /** A package changed: if it is an icon pack, read it again. */
+    private fun changed(packageName: String) {
+        IconPacks.forget(packageName)
+        requestReload()
+    }
+
     fun start() {
         launcherApps.registerCallback(packageCallback, Handler(Looper.getMainLooper()))
         val filter = IntentFilter().apply {
@@ -94,13 +110,23 @@ class AppRepository(
             addAction(Intent.ACTION_LOCALE_CHANGED)
         }
         appContext.registerReceiver(systemReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        requestReload(debounce = false)
+        // The first load waits for the icon settings; a later change loads the icons again.
+        iconJob = scope.launch {
+            val settings = combine(options.iconPack, options.iconChoices) { pack, choices -> pack to choices }
+            settings.collect { (pack, choices) ->
+                val first = reloadJob == null
+                iconPack = pack
+                iconChoices = choices
+                requestReload(debounce = !first)
+            }
+        }
     }
 
     fun stop() {
         launcherApps.unregisterCallback(packageCallback)
         appContext.unregisterReceiver(systemReceiver)
         reloadJob?.cancel()
+        iconJob?.cancel()
     }
 
     /** Several package events often arrive together; wait a moment and load once. */
@@ -129,14 +155,25 @@ class AppRepository(
     private fun load(info: LauncherActivityInfo, serial: Long, isWork: Boolean): LoadedApp {
         val component = info.componentName
         val key = AppKey(component.packageName, component.className, serial)
-        // getBadgedIcon adds the briefcase to work-profile apps.
-        val drawable = info.getBadgedIcon(DisplayMetrics.DENSITY_XXXHIGH)
+        val drawable = packIcon(info, key)
+            // getBadgedIcon adds the briefcase to work-profile apps.
+            ?: info.getBadgedIcon(DisplayMetrics.DENSITY_XXXHIGH)
         return LoadedApp(
             entry = AppEntry(key, info.label.toString(), isWork, info.applicationInfo.category),
             component = component,
             user = info.user,
             icon = drawable.toBitmap(iconSizePx, iconSizePx).asImageBitmap(),
         )
+    }
+
+    /** The icon from the icon pack or the one picked for this app, with the work badge; null for its own. */
+    private fun packIcon(info: LauncherActivityInfo, key: AppKey): android.graphics.drawable.Drawable? {
+        val drawable = when (val choice = iconChoices[key]) {
+            IconChoice.Own -> null
+            is IconChoice.Pack -> IconPacks.load(appContext, choice.packageName)?.drawable(choice.drawable)
+            null -> iconPack?.let { IconPacks.load(appContext, it) }?.iconFor(info.componentName)
+        } ?: return null
+        return appContext.packageManager.getUserBadgedIcon(drawable, info.user)
     }
 
     private companion object {
