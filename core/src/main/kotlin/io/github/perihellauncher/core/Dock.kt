@@ -111,6 +111,33 @@ data class DockLayout(val pages: List<DockPage>) {
 
     fun keepOnly(installed: Set<AppKey>): DockLayout = DockLayout(pages.map { it.keepOnly(installed) }).withoutEmptyPages()
 
+    /**
+     * The same apps as [source], in this dock's own order and pages: another screen position
+     * has its own arrangement. Apps that left are taken out; new apps go to the first page with
+     * room, or a new page. When every page is full they are not shown in this position.
+     */
+    fun withContentOf(source: DockLayout): DockLayout {
+        val wanted = source.apps.toSet()
+        var layout = DockLayout(pages.map { page -> page.copy(apps = page.apps.filter { it in wanted }) })
+        val have = layout.apps.toSet()
+        source.apps.filter { it !in have }.forEach { key ->
+            val room = layout.pages.indexOfFirst { !it.isFull }
+            layout = when {
+                room >= 0 -> DockLayout(layout.pages.mapIndexed { i, p -> if (i == room) p.withAdded(key) else p })
+                layout.pages.size < MAX_PAGES -> DockLayout(layout.pages + DockPage(listOf(key), slots))
+                else -> layout
+            }
+        }
+        return layout.withoutEmptyPages()
+    }
+
+    /** The same apps in the same order on pages of [count] places, for a new screen position. */
+    fun rechunked(count: Int): DockLayout {
+        val n = count.coerceIn(DockPage.MIN_SLOTS, DockPage.MAX_APPS)
+        val chunks = apps.chunked(n).take(MAX_PAGES).map { DockPage(it, n) }
+        return DockLayout(chunks.ifEmpty { listOf(DockPage(emptyList(), n)) })
+    }
+
     /** Empty pages disappear; one empty page stays when the whole dock is empty. */
     fun withoutEmptyPages(): DockLayout {
         val kept = pages.filter { it.apps.isNotEmpty() }
