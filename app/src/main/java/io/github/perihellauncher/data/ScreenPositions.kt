@@ -17,7 +17,9 @@ object ScreenPositions {
     fun of(config: Configuration): ScreenPosition =
         ScreenPosition.of(config.screenWidthDp, config.screenHeightDp, config.smallestScreenWidthDp)
 
-    fun update(config: Configuration) {
-        state.value = of(config)
+    fun update(config: Configuration) = set(of(config))
+
+    fun set(position: ScreenPosition) {
+        state.value = position
     }
 }

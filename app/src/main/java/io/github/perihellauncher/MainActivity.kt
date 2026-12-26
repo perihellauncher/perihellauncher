@@ -85,10 +85,6 @@ class MainActivity : ComponentActivity() {
         ScreenPositions.update(newConfig)
     }
 
-    override fun onResume() {
-        super.onResume()
-        ScreenPositions.update(resources.configuration)
-    }
 
     override fun onStart() {
         super.onStart()

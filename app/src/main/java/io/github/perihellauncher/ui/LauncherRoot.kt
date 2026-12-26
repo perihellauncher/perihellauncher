@@ -64,6 +64,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -128,6 +129,12 @@ fun LauncherRoot(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState(initialPage = Page.CENTER) { Page.COUNT }
+
+    // The screen position follows what the launcher is drawn in: some phones turn the home
+    // screen without the activity hearing of it in time, and then a change made sideways
+    // would land in the upright arrangement.
+    val shownPosition = ScreenPositions.of(LocalConfiguration.current)
+    SideEffect { ScreenPositions.set(shownPosition) }
 
     val tabs by viewModel.tabs.collectAsStateWithLifecycle()
     val ownTabs by viewModel.ownTabs.collectAsStateWithLifecycle()
