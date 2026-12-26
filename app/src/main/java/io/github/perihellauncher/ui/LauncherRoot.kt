@@ -443,6 +443,26 @@ fun LauncherRoot(
             desktopProgress.animateTo(1f)
         }
     }
+    // While a widget is dragged, a button across from the dock takes it to the other screen:
+    // from the middle screen to the desktops, and back. Held there a moment, the screen changes;
+    // the finger has to leave the button before it works again.
+    var widgetSwitchBounds by remember { mutableStateOf<Rect?>(null) }
+    var widgetSwitchUsed by remember { mutableStateOf(false) }
+    val overWidgetSwitch = widgetDrag.isDragging && widgetSwitchBounds?.contains(widgetDrag.position) == true
+    if (!overWidgetSwitch && widgetSwitchUsed) widgetSwitchUsed = false
+    LaunchedEffect(overWidgetSwitch && !widgetSwitchUsed) {
+        if (overWidgetSwitch && !widgetSwitchUsed) {
+            delay(TO_DOCK_DELAY_MS)
+            widgetSwitchUsed = true
+            if (desktopProgress.value > 0f || desktopProgress.isRunning) {
+                closeDesktop()
+            } else {
+                this.launch { pager.animateScrollToPage(Page.CENTER) }
+                desktopProgress.animateTo(1f)
+            }
+        }
+    }
+    LaunchedEffect(widgetDrag.isDragging) { if (!widgetDrag.isDragging) widgetSwitchBounds = null }
     LaunchedEffect(drag.isDragging) { draggingForPages.value = drag.isDragging }
     // A page added from the menu is shown right away.
     LaunchedEffect(desktop.pages.size) {
@@ -998,6 +1018,24 @@ fun LauncherRoot(
                 )
             }
 
+            val widgetOnScreen = widgetDrag.isDragging && !layoutLocked &&
+                (desktopVisible || pager.currentPage == Page.CENTER) && widgetDrag.moving?.fromDock != true
+            if (widgetOnScreen) {
+                Box(
+                    Modifier
+                        .align(if (dockLeft) Alignment.CenterEnd else Alignment.CenterStart)
+                        .width(IntrinsicSize.Max),
+                ) {
+                    EdgeButton(
+                        label = stringResource(if (desktopVisible) R.string.widget_to_center else R.string.desktop),
+                        icon = if (desktopVisible) R.drawable.ic_home else R.drawable.ic_desktop,
+                        hovered = overWidgetSwitch,
+                        onBounds = { widgetSwitchBounds = it },
+                        onRight = dockLeft,
+                        modifier = Modifier.testTag("widget_switch_screen"),
+                    )
+                }
+            }
             val fromDrawer = drag.source == DragSource.DRAWER || drag.source == DragSource.FOLDER
             val showToDock = drag.isDragging && fromDrawer && pager.currentPage == Page.DRAWER && !layoutLocked
             val showToDesktop = drag.isDragging && !layoutLocked &&
