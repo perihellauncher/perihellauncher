@@ -309,7 +309,8 @@ internal fun DesktopPageGrid(
     var menuAt by remember { mutableStateOf<Offset?>(null) }
     var menuCell by remember { mutableStateOf(Cell(0, 0)) }
 
-    BoxWithConstraints(Modifier.fillMaxSize().then(if (padded) Modifier.gridPadding() else Modifier).alignedGrid(columns, rows, LocalGridAlign.current)) {
+    // The desktops keep their cells about square and aligned; the middle screen uses its whole width.
+    BoxWithConstraints(Modifier.fillMaxSize().then(if (padded) Modifier.gridPadding().alignedGrid(columns, rows, LocalGridAlign.current) else Modifier)) {
         val cellW = maxWidth / columns
         val cellH = maxHeight / rows
         // With subgrid positioning, positions count half cells.

@@ -108,6 +108,8 @@ fun CenterScreen(
         }
         measured?.takeIf { it > 0f }?.toDp()?.plus(SEARCH_DOCK_GAP) ?: dockRoom
     }
+    // The widgets use the whole width up to the dock too: no empty band between them and the dock.
+    val widgetDockRoom = if (wideDock) searchDockRoom else dockRoom
     val isDark = LocalLook.current.dark
     val addWidgetLabel = stringResource(R.string.add_widget)
     val themeLabel = stringResource(if (LocalLook.current.dark) R.string.use_light_theme else R.string.use_dark_theme)
@@ -168,12 +170,11 @@ fun CenterScreen(
             Modifier
                 .fillMaxSize()
                 .padding(
-                    start = if (dockLeft) dockRoom else 8.dp,
-                    end = if (dockLeft) 8.dp else dockRoom,
+                    start = if (dockLeft) widgetDockRoom else 8.dp,
+                    end = if (dockLeft) 8.dp else widgetDockRoom,
                     top = 16.dp,
                     bottom = SEARCH_ROOM,
                 )
-                .alignedGrid(widgets.columns, widgets.rows, LocalGridAlign.current)
                 .onGloballyPositioned { coords ->
                     widgetDrag?.centerGrid = DesktopGrid(coords.boundsInRoot(), widgets.columns, widgets.rows, 0)
                 },
