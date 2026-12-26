@@ -758,6 +758,15 @@ fun LauncherRoot(
             }
         }
     }
+    // A widget whose id is gone gets a new id for the same widget, with its setup if it has one.
+    val restoreWidget: (WidgetKind.System, AppWidgetProviderInfo) -> Unit = { old, info ->
+        if (widgetBinder != null) {
+            scope.launch {
+                val id = widgetBinder.create(info) ?: return@launch
+                viewModel.replaceWidgetKind(old, WidgetKind.System(id, old.provider, old.userSerial))
+            }
+        }
+    }
     val widgetMoved = stringResource(R.string.drawer_button_back)
     widgetDrag.dropNow = drop@{
         val moving = widgetDrag.moving ?: return@drop
@@ -809,6 +818,7 @@ fun LauncherRoot(
     }
 
     CompositionLocalProvider(
+        LocalWidgetRestore provides restoreWidget,
         LocalWidgetDrag provides widgetDrag,
         LocalDragController provides drag,
         LocalBadges provides badges,
