@@ -99,7 +99,8 @@ fun GridEditorDialog(
     }
     val config = LocalConfiguration.current
     val sideways = config.screenWidthDp > config.screenHeightDp
-    val screenHeight = config.screenHeightDp.dp
+    // Sideways: the height left for the dialog's content, after its title, buttons and margins.
+    val sideBudget = (config.screenHeightDp.dp - 190.dp).coerceIn(140.dp, PREVIEW_HEIGHT)
     val shownRowRange = if (positions != null) positions.rowRange(position) ?: rowRange else rowRange
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -107,31 +108,36 @@ fun GridEditorDialog(
         modifier = if (sideways) Modifier.widthIn(max = 760.dp).padding(horizontal = 24.dp) else Modifier,
         title = { Text(title, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
         text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                if (positions != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState()).testTag("grid_positions")) {
-                        ScreenPosition.entries.forEach { p ->
-                            FilterChip(
-                                selected = p == position,
-                                onClick = {
-                                    keep()
-                                    position = p
-                                    val c = choiceOf(p)
-                                    columns = c.columns
-                                    rows = c.rows
-                                    subgrid = c.subgrid
-                                    align = c.align
-                                },
-                                label = { Text(stringResource(positionLabel(p)), maxLines = 1, softWrap = false) },
-                                modifier = Modifier.testTag("grid_position_${p.name.lowercase()}"),
-                            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth().then(if (sideways) Modifier else Modifier.verticalScroll(rememberScrollState())),
+            ) {
+                val chipsPart = @Composable {
+                    if (positions != null) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState()).testTag("grid_positions")) {
+                            ScreenPosition.entries.forEach { p ->
+                                FilterChip(
+                                    selected = p == position,
+                                    onClick = {
+                                        keep()
+                                        position = p
+                                        val c = choiceOf(p)
+                                        columns = c.columns
+                                        rows = c.rows
+                                        subgrid = c.subgrid
+                                        align = c.align
+                                    },
+                                    label = { Text(stringResource(positionLabel(p)), maxLines = 1, softWrap = false) },
+                                    modifier = Modifier.testTag("grid_position_${p.name.lowercase()}"),
+                                )
+                            }
                         }
+                        Spacer(Modifier.height(8.dp))
                     }
-                    Spacer(Modifier.height(8.dp))
                 }
                 // Held sideways the dialog has little height: preview and settings stand side by side.
                 val previewPart = @Composable {
-                    val previewHeight = if (sideways) minOf(PREVIEW_HEIGHT, screenHeight * 0.42f) else PREVIEW_HEIGHT
+                    val previewHeight = if (sideways) sideBudget else PREVIEW_HEIGHT
                     val shown = positions?.preview?.invoke(position, GridChoice(columns, rows, subgrid)) ?: GridChoice(columns, rows, subgrid)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         GridPreview(shown.columns, shown.rows, subgrid, Modifier.weight(1f).height(previewHeight))
@@ -202,12 +208,20 @@ fun GridEditorDialog(
                     }
                 }
                 if (sideways) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    // The preview takes the height there is; the settings beside it scroll on their own.
+                    Row(verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f)) { previewPart() }
                         Spacer(Modifier.width(16.dp))
-                        Column(Modifier.weight(1f)) { controlsPart() }
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.weight(1f).height(sideBudget).verticalScroll(rememberScrollState()),
+                        ) {
+                            chipsPart()
+                            controlsPart()
+                        }
                     }
                 } else {
+                    chipsPart()
                     previewPart()
                     controlsPart()
                 }
