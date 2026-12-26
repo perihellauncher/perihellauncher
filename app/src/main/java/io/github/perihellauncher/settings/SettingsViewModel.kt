@@ -49,6 +49,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import io.github.perihellauncher.core.ScreenPosition
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -127,10 +128,33 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         desktopStore.update { it.withGrid(choice.columns, choice.rows).withSubgrid(choice.subgrid) }
     }
 
+    /** The desktop grid and its alignment in every screen position. */
+    val desktopGrids: StateFlow<Map<ScreenPosition, GridChoice>> = combine(
+        ScreenPosition.entries.map { p ->
+            combine(desktopStore.layoutFor(p), desktopStore.alignFor(p)) { layout, align -> p to GridChoice(layout.columns, layout.rows, layout.subgrid, align) }
+        },
+    ) { it.toMap() }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    fun setDesktopGrid(position: ScreenPosition, choice: GridChoice) = launch {
+        desktopStore.updateFor(position) { it.withGrid(choice.columns, choice.rows).withSubgrid(choice.subgrid) }
+        desktopStore.setAlign(position, choice.align)
+    }
+
+    val drawerColumnsAll: StateFlow<Map<ScreenPosition, Int>> = combine(
+        ScreenPosition.entries.map { p -> store.columnsFor(p).map { p to it } },
+    ) { it.toMap() }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    fun setDrawerColumns(position: ScreenPosition, value: Int) = launch { store.setColumns(position, value) }
+
+    val dockSlotsAll: StateFlow<Map<ScreenPosition, Int>> = combine(
+        ScreenPosition.entries.map { p -> dockStore.slotsFor(p).map { p to it } },
+    ) { it.toMap() }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    fun setDockSlots(position: ScreenPosition, value: Int) = launch { dockStore.setSlots(position, value) }
+
     val drawerColumns: StateFlow<Int> = store.columns
         .stateIn(viewModelScope, SharingStarted.Eagerly, DrawerGrid.DEFAULT_COLUMNS)
 
-    fun setDrawerColumns(value: Int) = launch { store.setColumns(value) }
 
     val scrollHaptics: StateFlow<Boolean> = store.scrollHaptics
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
@@ -155,7 +179,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val dockSlots: StateFlow<Int> = dockStore.slots
         .stateIn(viewModelScope, SharingStarted.Eagerly, DockPage.DEFAULT_SLOTS)
 
-    fun setDockSlots(value: Int) = launch { dockStore.setSlots(value) }
 
     val dockEndless: StateFlow<Boolean> = dockStore.endless.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
@@ -168,6 +191,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val widgetOverlap: StateFlow<Boolean> = desktopStore.widgetOverlap.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun setWidgetOverlap(value: Boolean) = launch { desktopStore.setWidgetOverlap(value) }
+
+    val allowRotation: StateFlow<Boolean> = options.allowRotation.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setAllowRotation(value: Boolean) = launch { options.setAllowRotation(value) }
 
     val dockLeft: StateFlow<Boolean> = dockStore.onLeft.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 

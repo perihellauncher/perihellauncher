@@ -281,6 +281,60 @@ data class DesktopLayout(
         },
     )
 
+    /**
+     * The same icons and widgets as [source], each where this layout already has it: another
+     * screen position has its own arrangement but always the same content. Gone items leave,
+     * changed ones (a folder's apps, a stack) take the new content on their own spot, and new
+     * ones go to their spot in [source] when that is free here, else to the first free spot.
+     */
+    fun withContentOf(source: DesktopLayout): DesktopLayout {
+        val wanted = source.pages.flatMap { it.items }.associateBy { it.id }
+        var layout = (if (overlap == source.overlap) this else withOverlap(source.overlap)).let { base ->
+            base.copy(
+                pages = base.pages.map { page ->
+                    page.copy(
+                        items = page.items.mapNotNull { item ->
+                            val new = wanted[item.id] ?: return@mapNotNull null
+                            when (new) {
+                                is DesktopItem.Widget -> new.copy(cell = item.cell, width = item.width, height = item.height)
+                                else -> moveTo(new, item.cell)
+                            }
+                        },
+                    )
+                },
+            )
+        }
+        // Pages emptied by items that left disappear; pages that were empty stay.
+        layout = layout.copy(
+            pages = layout.pages.filterIndexed { index, page -> page.items.isNotEmpty() || pages[index].items.isEmpty() }
+                .ifEmpty { listOf(DesktopPage()) },
+        )
+        val have = layout.pages.flatMap { it.items }.map { it.id }.toSet()
+        source.pages.forEachIndexed { sourcePage, page ->
+            page.items.filter { it.id !in have }.forEach { item ->
+                layout = layout.withPlaced(sourcePage.coerceAtMost(layout.pages.size), item)
+            }
+        }
+        return layout
+    }
+
+    /** Puts [item] at its own cell on [page] when free, else on the first free spot from there on, else on a new page. */
+    private fun withPlaced(page: Int, item: DesktopItem): DesktopLayout {
+        if (item is DesktopItem.Widget) {
+            val target = (page until pages.size).firstOrNull { firstFreeArea(it, item.width.coerceAtMost(columns), item.height.coerceAtMost(rows)) != null } ?: pages.size
+            return withWidget(target, item)
+        }
+        val cell = item.cell
+        if (page < pages.size && inGrid(cell) && pages[page].itemCovering(cell, span) == null) {
+            return replaceAt(page, cell, listOf(moveTo(item, cell)))
+        }
+        for (p in page until pages.size) {
+            val free = firstFreeCell(p) ?: continue
+            return replaceAt(p, free, listOf(moveTo(item, free)))
+        }
+        return copy(pages = pages + DesktopPage(listOf(moveTo(item, Cell(0, 0)))))
+    }
+
     /** The Android widget ids in use, to free the ones that are no longer on any page. */
     fun systemWidgetIds(): Set<Int> = pages.flatMap { it.items }
         .flatMap { (it as? DesktopItem.Widget)?.kinds.orEmpty() }

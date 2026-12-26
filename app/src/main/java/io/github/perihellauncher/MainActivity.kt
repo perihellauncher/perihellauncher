@@ -4,6 +4,14 @@ package io.github.perihellauncher
 import io.github.perihellauncher.widget.WidgetBinder
 import io.github.perihellauncher.widget.Widgets
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import io.github.perihellauncher.data.OptionsStore
+import io.github.perihellauncher.data.ScreenPositions
+import kotlinx.coroutines.launch
 import android.graphics.Color
 import android.os.Bundle
 import android.view.WindowManager
@@ -32,8 +40,17 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
+        // Before the first frame, so the arrangement of the right screen position shows at once.
+        ScreenPositions.update(resources.configuration)
         super.onCreate(savedInstanceState)
         widgetBinder = WidgetBinder(this)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                OptionsStore(this@MainActivity).allowRotation.collect { allowed ->
+                    requestedOrientation = if (allowed) ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+            }
+        }
         setContent {
             PerihelTheme {
                 LauncherRoot(viewModel = viewModel, homePressed = homePressed, onBlur = ::blurWallpaper, widgetBinder = widgetBinder)
@@ -62,6 +79,12 @@ class MainActivity : ComponentActivity() {
         params.blurBehindRadius = wanted
         window.attributes = params
     }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        ScreenPositions.update(newConfig)
+    }
+
 
     override fun onStart() {
         super.onStart()

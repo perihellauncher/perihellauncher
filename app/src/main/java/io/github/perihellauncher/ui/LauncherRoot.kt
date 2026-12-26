@@ -30,6 +30,9 @@ import io.github.perihellauncher.core.ScreenAction
 import io.github.perihellauncher.core.IconGestures
 import io.github.perihellauncher.core.Swipe
 import io.github.perihellauncher.data.Shortcuts
+import io.github.perihellauncher.data.DockStore
+import io.github.perihellauncher.data.ScreenPositions
+import androidx.compose.ui.platform.LocalConfiguration
 import io.github.perihellauncher.settings.SettingsActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -61,6 +64,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -126,6 +130,12 @@ fun LauncherRoot(
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState(initialPage = Page.CENTER) { Page.COUNT }
 
+    // The screen position follows what the launcher is drawn in: some phones turn the home
+    // screen without the activity hearing of it in time, and then a change made sideways
+    // would land in the upright arrangement.
+    val shownPosition = ScreenPositions.of(LocalConfiguration.current)
+    SideEffect { ScreenPositions.set(shownPosition) }
+
     val tabs by viewModel.tabs.collectAsStateWithLifecycle()
     val ownTabs by viewModel.ownTabs.collectAsStateWithLifecycle()
     val drawerConfig by viewModel.drawerConfig.collectAsStateWithLifecycle()
@@ -140,6 +150,7 @@ fun LauncherRoot(
     val dock by viewModel.dock.collectAsStateWithLifecycle()
     val dockEndless by viewModel.dockEndless.collectAsStateWithLifecycle()
     val dockLeft by viewModel.dockLeft.collectAsStateWithLifecycle()
+    val gridAlign by viewModel.gridAlign.collectAsStateWithLifecycle()
     val mirrored by viewModel.mirrored.collectAsStateWithLifecycle()
     val desktopEndless by viewModel.desktopEndless.collectAsStateWithLifecycle()
     // The dock page on screen; one past the last is a new page opened by a dragged icon.
@@ -302,6 +313,10 @@ fun LauncherRoot(
                 if (d.source == DragSource.DESKTOP_FOLDER) desktopFolderId = null
             },
         )
+    }
+    // Another screen position can have fewer dock pages: stay on one that exists.
+    LaunchedEffect(dock.size, drag.isDragging) {
+        if (!drag.isDragging && dockPage >= dock.size) dockPage = (dock.size - 1).coerceAtLeast(0)
     }
 
     fun closeSearch() {
@@ -819,6 +834,7 @@ fun LauncherRoot(
 
     CompositionLocalProvider(
         LocalWidgetRestore provides restoreWidget,
+        LocalGridAlign provides gridAlign,
         LocalWidgetDrag provides widgetDrag,
         LocalDragController provides drag,
         LocalBadges provides badges,
@@ -945,6 +961,7 @@ fun LauncherRoot(
                 onPageChange = { dockPage = it },
                 endless = dockEndless,
                 onLeft = dockLeft,
+                columns = if (DockStore.twoColumns(ScreenPositions.of(LocalConfiguration.current))) 2 else 1,
                 showDrawerButton = showDrawerButton,
                 onLaunch = ::launch,
                 actionsFor = dockActions,

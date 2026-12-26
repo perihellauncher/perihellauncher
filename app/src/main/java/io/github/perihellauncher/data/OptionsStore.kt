@@ -267,6 +267,13 @@ class OptionsStore(context: Context) {
         store.edit { prefs -> prefs[usageKey] = UsageCounts.parse(prefs[usageKey]).withLaunch(key).serialize() }
     }
 
+    private val rotateKey = booleanPreferencesKey("allow_rotation")
+
+    /** The home screen turns with the phone (as Android's auto-rotate says); on by default. Off keeps it upright. */
+    val allowRotation: Flow<Boolean> = store.data.map { it[rotateKey] ?: true }.distinctUntilChanged()
+
+    suspend fun setAllowRotation(value: Boolean) = store.edit { it[rotateKey] = value }
+
     private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
         enumValues<T>().firstOrNull { it.name == name } ?: default
 }
