@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -49,6 +48,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.geometry.Rect
 import io.github.perihellauncher.data.DockStore
 import io.github.perihellauncher.data.ScreenPositions
 import androidx.compose.ui.platform.LocalContext
@@ -96,6 +96,18 @@ fun CenterScreen(
     // Sideways the dock has two columns and needs more room.
     val wideDock = DockStore.twoColumns(ScreenPositions.of(LocalConfiguration.current))
     val dockRoom = if (wideDock) DOCK_ROOM_WIDE else DOCK_ROOM
+    // Sideways the search bar reaches up to the dock, with a small gap: measured on the dock itself.
+    var contentBounds by remember { mutableStateOf<Rect?>(null) }
+    val dockBounds = LocalDragController.current?.dockBounds
+    val searchDockRoom = with(LocalDensity.current) {
+        val content = contentBounds
+        val measured = when {
+            content == null || dockBounds == null -> null
+            dockLeft -> dockBounds.right - content.left
+            else -> content.right - dockBounds.left
+        }
+        measured?.takeIf { it > 0f }?.toDp()?.plus(SEARCH_DOCK_GAP) ?: dockRoom
+    }
     val isDark = LocalLook.current.dark
     val addWidgetLabel = stringResource(R.string.add_widget)
     val themeLabel = stringResource(if (LocalLook.current.dark) R.string.use_light_theme else R.string.use_dark_theme)
@@ -148,7 +160,8 @@ fun CenterScreen(
                     },
                 )
             }
-            .systemBarsPadding(),
+            .systemBarsPadding()
+            .onGloballyPositioned { contentBounds = it.boundsInRoot() },
     ) {
         // The widgets, between the status bar and the search bar, beside the dock.
         Box(
@@ -226,8 +239,7 @@ fun CenterScreen(
             modifier = if (wideDock) {
                 Modifier
                     .align(if (dockLeft) Alignment.BottomEnd else Alignment.BottomStart)
-                    .padding(start = if (dockLeft) dockRoom else 16.dp, end = if (dockLeft) 16.dp else dockRoom, top = 16.dp, bottom = 16.dp)
-                    .widthIn(max = SEARCH_MAX_WIDE)
+                    .padding(start = if (dockLeft) searchDockRoom else 16.dp, end = if (dockLeft) 16.dp else searchDockRoom, top = 16.dp, bottom = 16.dp)
                     .fillMaxWidth()
             } else {
                 Modifier
@@ -376,7 +388,7 @@ private val SWIPE_THRESHOLD = 48.dp
 /** Room kept free for the dock beside the middle screen's widgets, and for the search bar below them. */
 private val DOCK_ROOM = 84.dp
 private val DOCK_ROOM_WIDE = 148.dp
-private val SEARCH_MAX_WIDE = 420.dp
+private val SEARCH_DOCK_GAP = 12.dp
 private val SEARCH_ROOM = 88.dp
 private const val MINUTE_MS = 60_000L
 
