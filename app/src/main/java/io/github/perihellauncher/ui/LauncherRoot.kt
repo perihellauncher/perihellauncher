@@ -453,13 +453,24 @@ fun LauncherRoot(
     LaunchedEffect(overWidgetSwitch && !widgetSwitchUsed) {
         if (overWidgetSwitch && !widgetSwitchUsed) {
             delay(TO_DOCK_DELAY_MS)
-            widgetSwitchUsed = true
+            val moving = widgetDrag.moving
             if (desktopProgress.value > 0f || desktopProgress.isRunning) {
+                // The desktop and the widget held there go away when it closes, so a widget from
+                // a desktop moves to the middle screen right away (to a free spot), and the drag
+                // ends there. A new one from the list stays under the finger.
+                val from = moving?.from
+                val id = moving?.id
+                if (moving != null && from is WidgetPlace.Desktop && id != null) {
+                    widgetDrag.moving = null
+                    viewModel.moveWidget(from, id, WidgetPlace.Center, Cell(0, 0))
+                }
                 closeDesktop()
             } else {
-                this.launch { pager.animateScrollToPage(Page.CENTER) }
-                desktopProgress.animateTo(1f)
+                scope.launch { pager.animateScrollToPage(Page.CENTER) }
+                openDesktop()
             }
+            // Set last: it is part of this effect's key and would cancel it.
+            widgetSwitchUsed = true
         }
     }
     LaunchedEffect(widgetDrag.isDragging) { if (!widgetDrag.isDragging) widgetSwitchBounds = null }
