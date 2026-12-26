@@ -94,4 +94,16 @@ class WidgetStackTest {
         val text = over.serialize().replace("\t1\n", "\t0\n")
         assertEquals(2, DesktopLayout.parse(text).pages.flatMap { it.items }.size)
     }
+
+    @Test
+    fun widgetWithNewIdKeepsItsPlaceAlsoInAStack() {
+        val fresh = WidgetKind.System(9, "a/.One", 0)
+        val alone = two.withWidgetKindReplaced(sys1, fresh)
+        assertEquals(fresh, (alone.item("a")?.second as DesktopItem.Widget).kind)
+        assertEquals(setOf(9, 2), alone.systemWidgetIds())
+        val stacked = two.withMovedOntoStack("b", "a").withWidgetKindReplaced(sys1, fresh)
+        val stack = stacked.item("a")?.second as DesktopItem.Widget
+        assertEquals(setOf(9, 2), stack.kinds.map { (it as WidgetKind.System).widgetId }.toSet())
+        assertEquals(2, stack.kinds.size)
+    }
 }

@@ -410,6 +410,47 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         return saved
     }
 
+    /** Puts the widget with a new Android id in place of [old] on every screen. */
+    fun replaceWidgetKind(old: WidgetKind.System, new: WidgetKind.System) {
+        viewModelScope.launch {
+            desktopStore.update { it.withWidgetKindReplaced(old, new) }
+            desktopStore.updateCenter { it.withWidgetKindReplaced(old, new) }
+        }
+    }
+
+    /**
+     * A restored backup, or one from another phone, holds widget ids that Android no longer
+     * knows. Each such widget gets a new id for the same widget when Android allows that without
+     * asking and the widget needs no setup; the others show a tile to add them again with a tap.
+     */
+    private suspend fun repairWidgets() {
+        val tried = mutableSetOf<WidgetKind.System>()
+        combine(desktopStore.layout, desktopStore.center) { desktops, center ->
+            (desktops.pages + center.pages).flatMap { it.items }
+                .flatMap { (it as? DesktopItem.Widget)?.kinds.orEmpty() }
+                .filterIsInstance<WidgetKind.System>()
+                .toSet()
+        }.distinctUntilChanged().collect { kinds ->
+            val app = getApplication<Application>()
+            kinds.filter { it !in tried && Widgets.info(app, it) == null }.forEach { kind ->
+                tried += kind
+                val info = Widgets.providerOf(app, kind) ?: return@forEach
+                if (Widgets.needsSetup(info)) return@forEach
+                val host = Widgets.host(app)
+                val id = host.allocateAppWidgetId()
+                val bound = runCatching { Widgets.manager(app).bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null) }.getOrDefault(false)
+                if (!bound) {
+                    host.deleteAppWidgetId(id)
+                    return@forEach
+                }
+                val new = WidgetKind.System(id, kind.provider, kind.userSerial)
+                tried += new
+                desktopStore.update { it.withWidgetKindReplaced(kind, new) }
+                desktopStore.updateCenter { it.withWidgetKindReplaced(kind, new) }
+            }
+        }
+    }
+
     /** Frees widget ids that no screen uses (an add that was cancelled, a widget of a removed app). */
     private suspend fun releaseUnusedWidgets() {
         val used = desktopStore.layout.first().systemWidgetIds() + desktopStore.center.first().systemWidgetIds()
@@ -581,7 +622,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             cleanGestures()
         }
         viewModelScope.launch { sortNewApps() }
-        viewModelScope.launch { releaseUnusedWidgets() }
+        viewModelScope.launch {
+            releaseUnusedWidgets()
+            repairWidgets()
+        }
     }
 
     /**

@@ -41,6 +41,14 @@ object Widgets {
         return users.flatMap { user -> runCatching { manager(context).getInstalledProvidersForProfile(user) }.getOrDefault(emptyList()) }
     }
 
+    /** The widget [kind] was made from, when its app is still on the phone; also for a widget whose id is gone. */
+    fun providerOf(context: Context, kind: WidgetKind.System): AppWidgetProviderInfo? =
+        providers(context).firstOrNull { flatten(it.provider) == kind.provider && serialOf(context, it.profile) == kind.userSerial }
+
+    /** True when the widget must be set up before it can be placed. */
+    fun needsSetup(info: AppWidgetProviderInfo): Boolean =
+        info.configure != null && info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL == 0
+
     fun serialOf(context: Context, user: UserHandle): Long =
         context.getSystemService(UserManager::class.java).getSerialNumberForUser(user)
 

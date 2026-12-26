@@ -84,6 +84,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -445,7 +446,7 @@ fun StackDialog(
     val drawerName = stringResource(R.string.widget_drawer_button)
     val missingName = stringResource(R.string.widget_missing)
     fun nameOf(kind: WidgetKind): String = when (kind) {
-        is WidgetKind.System -> Widgets.info(context, kind)?.loadLabel(context.packageManager) ?: missingName
+        is WidgetKind.System -> (Widgets.info(context, kind) ?: Widgets.providerOf(context, kind))?.loadLabel(context.packageManager) ?: missingName
         WidgetKind.Clock -> clockName
         WidgetKind.DrawerButton -> drawerName
     }
@@ -493,6 +494,9 @@ fun stackTarget(items: List<UiDesktopItem>, cell: Cell, moving: WidgetMove): UiD
     } as? UiDesktopItem.Widget
 }
 
+/** Adds a widget whose Android id is gone (restored backup) again, from the widget it was made from. */
+val LocalWidgetRestore = compositionLocalOf<(WidgetKind.System, AppWidgetProviderInfo) -> Unit> { { _, _ -> } }
+
 /** Widgets may lie over each other (a setting under Layout). */
 val LocalWidgetOverlap = compositionLocalOf { false }
 
@@ -536,16 +540,37 @@ private fun SystemWidget(
     val context = LocalContext.current
     val info = remember(kind.widgetId) { Widgets.info(context, kind) }
     if (info == null) {
-        // Gone: the app was removed, or the widget came from a backup of another phone.
+        // Gone: the app was removed, or the widget came from a restored backup. When its app is
+        // still here, a tap adds the same widget again.
+        val source = remember(kind) { Widgets.providerOf(context, kind) }
+        val restore = LocalWidgetRestore.current
+        val tap = if (source != null) Modifier.clickable { restore(kind, source) } else Modifier
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(4.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
-                .pointerInput(Unit) { detectDragGesturesAfterLongPress(onDragStart = { onLongPress() }, onDrag = { c, _ -> c.consume() }) },
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f), RoundedCornerShape(16.dp))
+                .then(tap)
+                .pointerInput(Unit) { detectDragGesturesAfterLongPress(onDragStart = { onLongPress() }, onDrag = { c, _ -> c.consume() }) }
+                .testTag("widget_missing"),
         ) {
-            Text(stringResource(R.string.widget_missing), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(8.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(8.dp)) {
+                if (source != null) {
+                    Text(
+                        source.loadLabel(context.packageManager),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Text(
+                    stringResource(if (source != null) R.string.widget_restore else R.string.widget_missing),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
         return
     }

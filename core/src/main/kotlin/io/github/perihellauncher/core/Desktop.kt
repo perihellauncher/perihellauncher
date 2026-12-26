@@ -270,6 +270,17 @@ data class DesktopLayout(
         return withPageItems(page) { items -> items.map { if (it.id == id) item.copy(cell = cell, width = width, height = height) else it } }
     }
 
+    /** Puts [new] in place of [old] wherever it is, alone or in a stack; a widget that got a new Android id. */
+    fun withWidgetKindReplaced(old: WidgetKind, new: WidgetKind): DesktopLayout = copy(
+        pages = pages.map { page ->
+            page.copy(
+                items = page.items.map { item ->
+                    if (item is DesktopItem.Widget && old in item.kinds) item.withKinds(item.kinds.map { if (it == old) new else it }) else item
+                },
+            )
+        },
+    )
+
     /** The Android widget ids in use, to free the ones that are no longer on any page. */
     fun systemWidgetIds(): Set<Int> = pages.flatMap { it.items }
         .flatMap { (it as? DesktopItem.Widget)?.kinds.orEmpty() }
