@@ -9,6 +9,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -176,18 +177,28 @@ class DragController(
 
     fun isOverRemove(): Boolean = removeBounds?.contains(position) == true
 
+    /** Columns of the dock: two sideways, where its icons go left to right, then down. */
+    var dockColumns by mutableIntStateOf(1)
+
+    /** True when the dock icon in [slot] comes before the finger. */
+    private fun before(slot: Rect?): Boolean {
+        if (slot == null) return false
+        if (dockColumns < 2) return slot.center.y < position.y
+        // A row above the finger, or the same row and left of it.
+        return slot.bottom < position.y || (slot.top <= position.y && slot.center.x < position.x)
+    }
+
     /**
      * Where the icon would land among the dock apps other than itself:
-     * the number of those apps whose middle is above the finger.
+     * the number of those apps that come before the finger.
      */
     fun dockIndex(order: List<AppKey>): Int {
         val dragged = app?.key
-        return order.count { key -> key != dragged && (dockSlots[key]?.center?.y ?: Float.MAX_VALUE) < position.y }
+        return order.count { key -> key != dragged && before(dockSlots[key]) }
     }
 
     /** Same as [dockIndex] but counting the dragged app too, to draw the drop line. */
-    fun dockLineIndex(order: List<AppKey>): Int =
-        order.count { key -> (dockSlots[key]?.center?.y ?: Float.MAX_VALUE) < position.y }
+    fun dockLineIndex(order: List<AppKey>): Int = order.count { key -> before(dockSlots[key]) }
 }
 
 val LocalDragController = staticCompositionLocalOf<DragController?> { null }

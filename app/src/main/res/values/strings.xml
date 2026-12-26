@@ -400,4 +400,14 @@
     <string name="setting_widget_overlap_summary">A widget may lie over another one; the one placed last lies on top. Icons never go under a widget. To stack widgets of the same size, drag one onto the other</string>
     <string name="widget_no_room">No room for this widget on the middle screen</string>
     <string name="widget_to_center">Middle screen</string>
+    <string name="position_portrait">Portrait</string>
+    <string name="position_landscape">Landscape</string>
+    <string name="position_unfolded">Unfolded</string>
+    <string name="grid_align">Alignment</string>
+    <string name="grid_align_summary">Where the grid stands when the screen is wider than it needs</string>
+    <string name="align_start">Left</string>
+    <string name="align_center">Middle</string>
+    <string name="align_end">Right</string>
+    <string name="setting_rotation">Home screen may rotate</string>
+    <string name="setting_rotation_summary">Follows Android\'s auto-rotate. Each position keeps its own layout</string>
 </resources>

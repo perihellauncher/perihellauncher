@@ -10,6 +10,9 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.perihellauncher.core.DrawerConfig
 import io.github.perihellauncher.core.DrawerGrid
+import io.github.perihellauncher.core.ScreenPosition
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -24,6 +27,7 @@ internal val Context.drawerDataStore by preferencesDataStore(name = "drawer")
  * and the drawer options. The launcher and the settings screen share it, so a
  * change in one shows up in the other right away.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class DrawerStore(context: Context) {
     private val store = context.applicationContext.drawerDataStore
     private val configKey = stringPreferencesKey("config")
@@ -79,9 +83,17 @@ class DrawerStore(context: Context) {
     val lastTab: Flow<String?> = store.data.map { it[lastTabKey] }.distinctUntilChanged()
 
     /** Icon columns in the drawer. */
-    val columns: Flow<Int> = store.data.map { DrawerGrid.clamp(it[columnsKey] ?: DrawerGrid.DEFAULT_COLUMNS) }.distinctUntilChanged()
+    /** The drawer columns of the position shown now. */
+    val columns: Flow<Int> = ScreenPositions.current.flatMapLatest { columnsFor(it) }
 
-    suspend fun setColumns(value: Int) = store.edit { it[columnsKey] = DrawerGrid.clamp(value) }
+    /** The drawer columns of [position]; a position never set gets two more than portrait, as it is wider. */
+    fun columnsFor(position: ScreenPosition): Flow<Int> = store.data.map { prefs ->
+        val portrait = prefs[columnsKey] ?: DrawerGrid.DEFAULT_COLUMNS
+        DrawerGrid.clamp(if (position == ScreenPosition.PORTRAIT) portrait else prefs[intPreferencesKey("columns" + position.suffix)] ?: (portrait + 2))
+    }.distinctUntilChanged()
+
+    suspend fun setColumns(position: ScreenPosition, value: Int) =
+        store.edit { it[intPreferencesKey("columns" + position.suffix)] = DrawerGrid.clamp(value) }
     suspend fun setShowUnsorted(value: Boolean) = store.edit { it[showUnsortedKey] = value }
     suspend fun setShowAll(value: Boolean) = store.edit { it[showAllKey] = value }
     suspend fun setOpenOnLastTab(value: Boolean) = store.edit { it[openOnLastKey] = value }

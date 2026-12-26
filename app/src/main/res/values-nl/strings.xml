@@ -400,4 +400,14 @@
     <string name="setting_widget_overlap_summary">Een widget mag over een andere liggen; wat je laatst plaatste ligt bovenop. Iconen komen nooit onder een widget. Widgets van dezelfde grootte stapel je door de ene op de andere te slepen</string>
     <string name="widget_no_room">Geen plaats voor deze widget op het middenscherm</string>
     <string name="widget_to_center">Middenscherm</string>
+    <string name="position_portrait">Staand</string>
+    <string name="position_landscape">Liggend</string>
+    <string name="position_unfolded">Opengeklapt</string>
+    <string name="grid_align">Uitlijning</string>
+    <string name="grid_align_summary">Waar het raster staat als het scherm breder is dan nodig</string>
+    <string name="align_start">Links</string>
+    <string name="align_center">Midden</string>
+    <string name="align_end">Rechts</string>
+    <string name="setting_rotation">Startscherm mag draaien</string>
+    <string name="setting_rotation_summary">Volgt automatisch draaien van Android. Elke stand onthoudt zijn eigen indeling</string>
 </resources>

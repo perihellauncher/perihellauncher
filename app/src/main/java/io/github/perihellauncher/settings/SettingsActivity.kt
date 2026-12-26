@@ -6,6 +6,10 @@ import io.github.perihellauncher.core.DrawerGrid
 import io.github.perihellauncher.core.DockPage
 import io.github.perihellauncher.ui.GridEditorDialog
 import io.github.perihellauncher.ui.GridChoice
+import io.github.perihellauncher.ui.PositionChoices
+import io.github.perihellauncher.data.DockStore
+import io.github.perihellauncher.data.ScreenPositions
+import androidx.compose.ui.platform.LocalConfiguration
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -216,6 +220,11 @@ private fun MainScreen(
     val grid by viewModel.desktopGrid.collectAsStateWithLifecycle()
     val drawerColumns by viewModel.drawerColumns.collectAsStateWithLifecycle()
     val dockSlots by viewModel.dockSlots.collectAsStateWithLifecycle()
+    val desktopGrids by viewModel.desktopGrids.collectAsStateWithLifecycle()
+    val drawerColumnsAll by viewModel.drawerColumnsAll.collectAsStateWithLifecycle()
+    val dockSlotsAll by viewModel.dockSlotsAll.collectAsStateWithLifecycle()
+    // The grid editor opens on the position the phone is held in now.
+    val position = ScreenPositions.of(LocalConfiguration.current)
     val dockEndless by viewModel.dockEndless.collectAsStateWithLifecycle()
     val desktopEndless by viewModel.desktopEndless.collectAsStateWithLifecycle()
     val dockLeft by viewModel.dockLeft.collectAsStateWithLifecycle()
@@ -262,6 +271,7 @@ private fun MainScreen(
     val dockSwipe by viewModel.dockSwipe.collectAsStateWithLifecycle()
     val layoutLocked by viewModel.layoutLocked.collectAsStateWithLifecycle()
     val widgetOverlap by viewModel.widgetOverlap.collectAsStateWithLifecycle()
+    val allowRotation by viewModel.allowRotation.collectAsStateWithLifecycle()
     val allApps by viewModel.apps.collectAsStateWithLifecycle()
     var editingScreenGesture by remember { mutableStateOf<ScreenGesture?>(null) }
     var editingDockSwipe by remember { mutableStateOf(false) }
@@ -306,6 +316,7 @@ private fun MainScreen(
             showSubgrid = true,
             onConfirm = viewModel::setDesktopGrid,
             onDismiss = { editingGrid = null },
+            positions = PositionChoices(position, desktopGrids, viewModel::setDesktopGrid, showAlign = true),
         )
         GridKind.DRAWER -> GridEditorDialog(
             title = stringResource(R.string.grid_drawer),
@@ -313,8 +324,13 @@ private fun MainScreen(
             columnRange = DrawerGrid.MIN_COLUMNS..DrawerGrid.MAX_COLUMNS,
             rowRange = null,
             showSubgrid = false,
-            onConfirm = { viewModel.setDrawerColumns(it.columns) },
+            onConfirm = {},
             onDismiss = { editingGrid = null },
+            positions = PositionChoices(
+                position,
+                drawerColumnsAll.mapValues { (_, c) -> GridChoice(c, DRAWER_PREVIEW_ROWS) },
+                { p, c -> viewModel.setDrawerColumns(p, c.columns) },
+            ),
         )
         GridKind.DOCK -> GridEditorDialog(
             title = stringResource(R.string.grid_dock),
@@ -322,8 +338,14 @@ private fun MainScreen(
             columnRange = null,
             rowRange = DockPage.MIN_SLOTS..DockPage.MAX_APPS,
             showSubgrid = false,
-            onConfirm = { viewModel.setDockSlots(it.rows) },
+            onConfirm = {},
             onDismiss = { editingGrid = null },
+            positions = PositionChoices(
+                position,
+                dockSlotsAll.mapValues { (_, n) -> GridChoice(1, n) },
+                { p, c -> viewModel.setDockSlots(p, c.rows) },
+                rowRange = { p -> DockPage.MIN_SLOTS..DockStore.maxSlots(p) },
+            ),
             rowsLabel = stringResource(R.string.grid_places_label),
         )
         null -> Unit
@@ -544,6 +566,14 @@ private fun MainScreen(
                 summary = stringResource(R.string.setting_widget_overlap_summary),
                 checked = widgetOverlap,
                 onChange = viewModel::setWidgetOverlap,
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.setting_rotation),
+                summary = stringResource(R.string.setting_rotation_summary),
+                checked = allowRotation,
+                onChange = viewModel::setAllowRotation,
             )
         }
         item { SectionHeader(stringResource(R.string.settings_drawer)) }

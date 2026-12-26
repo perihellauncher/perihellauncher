@@ -56,6 +56,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
+import androidx.compose.runtime.compositionLocalOf
+import io.github.perihellauncher.core.GridAlign
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -225,6 +231,7 @@ fun DesktopScreen(
             Modifier
                 .fillMaxSize()
                 .gridPadding()
+                .alignedGrid(desktop.columns, desktop.rows, LocalGridAlign.current)
                 .onGloballyPositioned { gridBounds = it.boundsInRoot() },
         )
         PageDots(
@@ -236,6 +243,32 @@ fun DesktopScreen(
         )
     }
 }
+
+/** Where the grids stand in the position shown now, when the screen is wider than they need. */
+val LocalGridAlign = compositionLocalOf { GridAlign.CENTER }
+
+/**
+ * Keeps grid cells from growing much wider than tall (sideways a grid would stretch across the
+ * whole screen): the grid gets at most that width and stands at [align] in the room it has.
+ */
+fun Modifier.alignedGrid(columns: Int, rows: Int, align: GridAlign): Modifier = layout { measurable, constraints ->
+    val width = constraints.maxWidth
+    val capped = if (constraints.hasBoundedWidth && constraints.hasBoundedHeight && rows > 0) {
+        minOf(width, (constraints.maxHeight.toFloat() / rows * MAX_CELL_RATIO * columns).toInt()).coerceAtLeast(0)
+    } else {
+        width
+    }
+    val placeable = measurable.measure(constraints.copy(minWidth = capped, maxWidth = capped))
+    val x = when (align) {
+        GridAlign.START -> 0
+        GridAlign.CENTER -> (width - capped) / 2
+        GridAlign.END -> width - capped
+    }
+    layout(width, placeable.height) { placeable.placeRelative(x, 0) }
+}
+
+/** A cell may be this much wider than tall. */
+private const val MAX_CELL_RATIO = 1.4f
 
 @Composable
 internal fun DesktopPageGrid(
@@ -439,10 +472,12 @@ private fun UiDesktopItem.height(): Int = (this as? UiDesktopItem.Widget)?.heigh
 /** The room around the grid: status bar on top, page dots below. */
 @Composable
 private fun Modifier.gridPadding(): Modifier {
-    val bars = WindowInsets.systemBars.asPaddingValues()
+    val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
+    val direction = LocalLayoutDirection.current
+    // Sideways the navigation bar and the camera cutout sit at a side.
     return padding(
-        start = 8.dp,
-        end = 8.dp,
+        start = bars.calculateStartPadding(direction) + 8.dp,
+        end = bars.calculateEndPadding(direction) + 8.dp,
         top = bars.calculateTopPadding() + 16.dp,
         bottom = bars.calculateBottomPadding() + 40.dp,
     )

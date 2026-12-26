@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -76,13 +78,16 @@ fun LeftScreen(
     mostUsedActions: (LoadedApp) -> List<IconAction>,
     modifier: Modifier = Modifier,
 ) {
+    // Sideways the parts stand in two columns: the first part left, the others right.
+    val config = LocalConfiguration.current
+    val wide = config.screenWidthDp > config.screenHeightDp && setup.shown.size > 1
+    val columns = if (wide) listOf(setup.shown.take(1), setup.shown.drop(1)) else listOf(setup.shown)
     Box(modifier.fillMaxSize().testTag("left_screen").systemBarsPadding()) {
-        Column(
+        Row(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxSize()
                 .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.Bottom,
         ) {
             val contactsSection: @Composable ColumnScope.(Int) -> Unit = { rows ->
                 SectionHeader(R.drawable.ic_person, stringResource(R.string.favourite_contacts), Modifier.testTag("contacts_header"))
@@ -126,12 +131,22 @@ fun LeftScreen(
                     AppRows(mostUsed, rows, onLaunch, mostUsedActions, null, "most_used")
                 }
             }
-            setup.shown.forEachIndexed { index, part ->
-                if (index > 0) Spacer(Modifier.height(12.dp))
-                when (part.part) {
-                    LeftPart.CONTACTS -> contactsSection(part.rows)
-                    LeftPart.PINNED -> pinnedSection(part.rows)
-                    LeftPart.MOST_USED -> usedSection(part.rows)
+            columns.forEachIndexed { column, parts ->
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .testTag("left_column_$column"),
+                    verticalArrangement = Arrangement.Bottom,
+                ) {
+                    parts.forEachIndexed { index, part ->
+                        if (index > 0) Spacer(Modifier.height(12.dp))
+                        when (part.part) {
+                            LeftPart.CONTACTS -> contactsSection(part.rows)
+                            LeftPart.PINNED -> pinnedSection(part.rows)
+                            LeftPart.MOST_USED -> usedSection(part.rows)
+                        }
+                    }
                 }
             }
         }

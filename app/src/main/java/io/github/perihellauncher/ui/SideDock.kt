@@ -58,6 +58,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
 import androidx.compose.ui.semantics.role
 import io.github.perihellauncher.core.IconGestures
 import io.github.perihellauncher.ui.theme.LocalLook
@@ -89,8 +91,11 @@ fun SideDock(
     endless: Boolean = false,
     onLeft: Boolean = false,
     hoverMargin: Dp = HOVER_MARGIN,
+    /** Two sideways: icons left to right, then down, with the drawer button in the last place. */
+    columns: Int = 1,
 ) {
     val drag = LocalDragController.current
+    SideEffect { drag?.dockColumns = columns }
     val dragging = drag?.isDragging == true
     DisposableEffect(drag) { onDispose { drag?.dockBounds = null } }
     // An empty dock stays out of sight, except as a drop target while dragging.
@@ -181,24 +186,41 @@ fun SideDock(
                 Layout(
                     content = {
                         shownPages.forEachIndexed { index, pageApps ->
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                pageApps.forEachIndexed { i, app ->
-                                    if (index == page && i == lineIndex) DropLine()
-                                    AppIcon(
-                                        app = app,
-                                        onClick = { onLaunch(app) },
-                                        actions = { actionsFor(app) },
-                                        dragSource = DragSource.DOCK,
-                                        place = IconPlace.DOCK,
-                                        gestureTarget = IconGestures.dockTarget(app.key),
-                                        modifier = Modifier.onGloballyPositioned {
-                                            if (index == currentPage) drag?.dockSlots?.put(app.key, it.boundsInRoot())
-                                        },
-                                    )
+                            val icon = @Composable { app: LoadedApp ->
+                                AppIcon(
+                                    app = app,
+                                    onClick = { onLaunch(app) },
+                                    actions = { actionsFor(app) },
+                                    dragSource = DragSource.DOCK,
+                                    place = IconPlace.DOCK,
+                                    gestureTarget = IconGestures.dockTarget(app.key),
+                                    modifier = Modifier.onGloballyPositioned {
+                                        if (index == currentPage) drag?.dockSlots?.put(app.key, it.boundsInRoot())
+                                    },
+                                )
+                            }
+                            if (columns > 1) {
+                                DockGrid(columns) {
+                                    pageApps.forEachIndexed { i, app ->
+                                        if (index == page && i == lineIndex) key("drop") { DropSpot() }
+                                        key(app.key) { icon(app) }
+                                    }
+                                    if (index == page && lineIndex == pageApps.size) key("drop") { DropSpot() }
+                                    if (pageApps.isEmpty() && (!showDrawerButton || index > 0)) key("room") { Box(Modifier.size(52.dp)) }
+                                    if (showDrawerButton && index == page) {
+                                        key("drawer") { DrawerButton(onOpenDrawer, onDrawerButtonMove, onDrawerButtonDrop, onDrawerButtonCancel) }
+                                    }
                                 }
-                                if (index == page && lineIndex == pageApps.size) DropLine()
-                                // Room to drop the first icon on.
-                                if (pageApps.isEmpty() && (!showDrawerButton || index > 0)) Box(Modifier.size(52.dp))
+                            } else {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    pageApps.forEachIndexed { i, app ->
+                                        if (index == page && i == lineIndex) DropLine()
+                                        icon(app)
+                                    }
+                                    if (index == page && lineIndex == pageApps.size) DropLine()
+                                    // Room to drop the first icon on.
+                                    if (pageApps.isEmpty() && (!showDrawerButton || index > 0)) Box(Modifier.size(52.dp))
+                                }
                             }
                         }
                     },
@@ -215,7 +237,7 @@ fun SideDock(
                         }
                     }
                 }
-                if (showDrawerButton) {
+                if (showDrawerButton && columns < 2) {
                     DrawerButton(onOpenDrawer, onDrawerButtonMove, onDrawerButtonDrop, onDrawerButtonCancel)
                 }
             }
@@ -312,6 +334,39 @@ private fun DrawerButton(
             modifier = Modifier.size(32.dp),
         )
     }
+}
+
+/**
+ * The places of one dock page in [columns] columns, left to right and then down. Every place is
+ * a child of this one layout, so an icon keeps its state (and a drag) when the others shift.
+ */
+@Composable
+private fun DockGrid(columns: Int, content: @Composable () -> Unit) {
+    Layout(content = content, modifier = Modifier.testTag("dock_grid")) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        val cellW = placeables.maxOfOrNull { it.width } ?: 0
+        val rows = placeables.chunked(columns)
+        val heights = rows.map { row -> row.maxOf { it.height } }
+        layout(cellW * columns, heights.sum()) {
+            var y = 0
+            rows.forEachIndexed { r, row ->
+                row.forEachIndexed { c, p -> p.place(c * cellW + (cellW - p.width) / 2, y + (heights[r] - p.height) / 2) }
+                y += heights[r]
+            }
+        }
+    }
+}
+
+/** Where a dragged icon will land in a dock of two columns. */
+@Composable
+private fun DropSpot() {
+    Box(
+        Modifier
+            .padding(6.dp)
+            .size(52.dp)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
+            .testTag("dock_drop_line"),
+    )
 }
 
 /** Shows where a dragged icon will land. */

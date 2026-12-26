@@ -14,9 +14,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +28,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,9 +43,23 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.R
+import io.github.perihellauncher.core.GridAlign
+import io.github.perihellauncher.core.ScreenPosition
 
 /** What a [GridEditorDialog] changes. A null range leaves that size out of the dialog. */
-data class GridChoice(val columns: Int, val rows: Int, val subgrid: Boolean = false)
+data class GridChoice(val columns: Int, val rows: Int, val subgrid: Boolean = false, val align: GridAlign = GridAlign.CENTER)
+
+/**
+ * A grid per screen position: the dialog shows Portrait, Landscape and Unfolded at the top,
+ * starting at [initial], and saves every position that was changed.
+ */
+class PositionChoices(
+    val initial: ScreenPosition,
+    val choices: Map<ScreenPosition, GridChoice>,
+    val onConfirm: (ScreenPosition, GridChoice) -> Unit,
+    val rowRange: (ScreenPosition) -> IntRange? = { null },
+    val showAlign: Boolean = false,
+)
 
 /**
  * A grid size picker with a live preview: + and − for the columns below the preview and
@@ -60,22 +78,54 @@ fun GridEditorDialog(
     onConfirm: (GridChoice) -> Unit,
     onDismiss: () -> Unit,
     rowsLabel: String = stringResource(R.string.settings_rows),
+    positions: PositionChoices? = null,
 ) {
-    var columns by remember { mutableIntStateOf(initial.columns) }
-    var rows by remember { mutableIntStateOf(initial.rows) }
-    var subgrid by remember { mutableStateOf(initial.subgrid) }
+    var position by remember { mutableStateOf(positions?.initial ?: ScreenPosition.PORTRAIT) }
+    val edited = remember { mutableStateMapOf<ScreenPosition, GridChoice>() }
+    fun choiceOf(p: ScreenPosition): GridChoice = edited[p] ?: positions?.choices?.get(p) ?: initial
+    var columns by remember { mutableIntStateOf(choiceOf(position).columns) }
+    var rows by remember { mutableIntStateOf(choiceOf(position).rows) }
+    var subgrid by remember { mutableStateOf(choiceOf(position).subgrid) }
+    var align by remember { mutableStateOf(choiceOf(position).align) }
+    // Every change is kept per position, so switching back and forth loses nothing.
+    fun keep() {
+        if (positions != null) edited[position] = GridChoice(columns, rows, subgrid, align)
+    }
+    val shownRowRange = if (positions != null) positions.rowRange(position) ?: rowRange else rowRange
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
         text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                if (positions != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("grid_positions")) {
+                        ScreenPosition.entries.forEach { p ->
+                            FilterChip(
+                                selected = p == position,
+                                onClick = {
+                                    keep()
+                                    position = p
+                                    val c = choiceOf(p)
+                                    columns = c.columns
+                                    rows = c.rows
+                                    subgrid = c.subgrid
+                                    align = c.align
+                                },
+                                label = { Text(stringResource(positionLabel(p))) },
+                                modifier = Modifier.testTag("grid_position_${p.name.lowercase()}"),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+                val previewHeight = if (position == ScreenPosition.LANDSCAPE) PREVIEW_HEIGHT / 2 else PREVIEW_HEIGHT
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    GridPreview(columns, rows, subgrid, Modifier.weight(1f).height(PREVIEW_HEIGHT))
-                    if (rowRange != null) {
+                    GridPreview(columns, rows, subgrid, Modifier.weight(1f).height(previewHeight))
+                    if (shownRowRange != null) {
                         Spacer(Modifier.width(8.dp))
                         Stepper(
-                            value = rows,
-                            range = rowRange,
+                            value = rows.coerceIn(shownRowRange),
+                            range = shownRowRange,
                             label = rowsLabel,
                             vertical = true,
                             onChange = { rows = it },
@@ -93,6 +143,26 @@ fun GridEditorDialog(
                         onChange = { columns = it },
                         tag = "grid_columns",
                     )
+                }
+                if (positions?.showAlign == true) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.grid_align), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth())
+                    Text(
+                        stringResource(R.string.grid_align_summary),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("grid_align")) {
+                        GridAlign.entries.forEach { a ->
+                            FilterChip(
+                                selected = a == align,
+                                onClick = { align = a },
+                                label = { Text(stringResource(alignLabel(a))) },
+                                modifier = Modifier.testTag("grid_align_${a.name.lowercase()}"),
+                            )
+                        }
+                    }
                 }
                 if (showSubgrid) {
                     Spacer(Modifier.height(8.dp))
@@ -119,7 +189,12 @@ fun GridEditorDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    onConfirm(GridChoice(columns, rows, subgrid))
+                    if (positions != null) {
+                        keep()
+                        edited.forEach { (p, c) -> positions.onConfirm(p, c) }
+                    } else {
+                        onConfirm(GridChoice(columns, rows, subgrid))
+                    }
                     onDismiss()
                 },
                 modifier = Modifier.testTag("grid_ok"),
@@ -127,6 +202,18 @@ fun GridEditorDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+fun positionLabel(position: ScreenPosition): Int = when (position) {
+    ScreenPosition.PORTRAIT -> R.string.position_portrait
+    ScreenPosition.LANDSCAPE -> R.string.position_landscape
+    ScreenPosition.UNFOLDED -> R.string.position_unfolded
+}
+
+private fun alignLabel(align: GridAlign): Int = when (align) {
+    GridAlign.START -> R.string.align_start
+    GridAlign.CENTER -> R.string.align_center
+    GridAlign.END -> R.string.align_end
 }
 
 /** Rounded squares in the chosen grid, as large as the room allows. */
