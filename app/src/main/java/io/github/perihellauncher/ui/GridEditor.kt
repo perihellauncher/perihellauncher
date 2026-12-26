@@ -175,14 +175,19 @@ fun GridEditorDialog(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState()).testTag("grid_align")) {
-                            GridAlign.entries.forEach { a ->
-                                FilterChip(
-                                    selected = a == align,
-                                    onClick = { align = a },
-                                    label = { Text(stringResource(alignLabel(a)), maxLines = 1, softWrap = false) },
-                                    modifier = Modifier.testTag("grid_align_${a.name.lowercase()}"),
-                                )
+                        // Two rows of two, so every choice fits, also in the narrow side column.
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.testTag("grid_align")) {
+                            GridAlign.entries.chunked(2).forEach { pair ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    pair.forEach { a ->
+                                        FilterChip(
+                                            selected = a == align,
+                                            onClick = { align = a },
+                                            label = { Text(stringResource(alignLabel(a)), maxLines = 1, softWrap = false) },
+                                            modifier = Modifier.testTag("grid_align_${a.name.lowercase()}"),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
