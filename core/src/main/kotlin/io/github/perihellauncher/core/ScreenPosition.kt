@@ -23,5 +23,8 @@ enum class ScreenPosition(val suffix: String) {
     }
 }
 
-/** Where the grid stands when the screen is wider than it needs. */
-enum class GridAlign { START, CENTER, END }
+/**
+ * How a grid uses a screen wider than tall: [FILL] stretches its cells over the whole width;
+ * the others keep the cells about square and put the grid left, in the middle or right.
+ */
+enum class GridAlign { FILL, START, CENTER, END }

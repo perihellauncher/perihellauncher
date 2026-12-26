@@ -51,7 +51,7 @@ import io.github.perihellauncher.core.GridAlign
 import io.github.perihellauncher.core.ScreenPosition
 
 /** What a [GridEditorDialog] changes. A null range leaves that size out of the dialog. */
-data class GridChoice(val columns: Int, val rows: Int, val subgrid: Boolean = false, val align: GridAlign = GridAlign.CENTER)
+data class GridChoice(val columns: Int, val rows: Int, val subgrid: Boolean = false, val align: GridAlign = GridAlign.FILL)
 
 /**
  * A grid per screen position: the dialog shows Portrait, Landscape and Unfolded at the top,
@@ -252,6 +252,7 @@ fun positionLabel(position: ScreenPosition): Int = when (position) {
 }
 
 private fun alignLabel(align: GridAlign): Int = when (align) {
+    GridAlign.FILL -> R.string.align_fill
     GridAlign.START -> R.string.align_start
     GridAlign.CENTER -> R.string.align_center
     GridAlign.END -> R.string.align_end

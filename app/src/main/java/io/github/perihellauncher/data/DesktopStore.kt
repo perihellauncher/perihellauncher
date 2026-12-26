@@ -84,7 +84,7 @@ class DesktopStore(context: Context) {
 
     /** Where the grids stand in [position] when the screen is wider than they need. */
     fun alignFor(position: ScreenPosition): Flow<GridAlign> =
-        store.data.map { prefs -> prefs[alignKey(position)]?.let { v -> GridAlign.entries.firstOrNull { it.name == v } } ?: GridAlign.CENTER }
+        store.data.map { prefs -> prefs[alignKey(position)]?.let { v -> GridAlign.entries.firstOrNull { it.name == v } } ?: GridAlign.FILL }
             .distinctUntilChanged()
 
     val align: Flow<GridAlign> = ScreenPositions.current.flatMapLatest { alignFor(it) }

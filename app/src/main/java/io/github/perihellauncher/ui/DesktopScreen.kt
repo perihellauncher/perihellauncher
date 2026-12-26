@@ -248,7 +248,7 @@ fun DesktopScreen(
 }
 
 /** Where the grids stand in the position shown now, when the screen is wider than they need. */
-val LocalGridAlign = compositionLocalOf { GridAlign.CENTER }
+val LocalGridAlign = compositionLocalOf { GridAlign.FILL }
 
 /**
  * Keeps grid cells from growing much wider than tall (sideways a grid would stretch across the
@@ -256,14 +256,14 @@ val LocalGridAlign = compositionLocalOf { GridAlign.CENTER }
  */
 fun Modifier.alignedGrid(columns: Int, rows: Int, align: GridAlign): Modifier = layout { measurable, constraints ->
     val width = constraints.maxWidth
-    val capped = if (constraints.hasBoundedWidth && constraints.hasBoundedHeight && rows > 0) {
+    val capped = if (align != GridAlign.FILL && constraints.hasBoundedWidth && constraints.hasBoundedHeight && rows > 0) {
         minOf(width, (constraints.maxHeight.toFloat() / rows * MAX_CELL_RATIO * columns).toInt()).coerceAtLeast(0)
     } else {
         width
     }
     val placeable = measurable.measure(constraints.copy(minWidth = capped, maxWidth = capped))
     val x = when (align) {
-        GridAlign.START -> 0
+        GridAlign.FILL, GridAlign.START -> 0
         GridAlign.CENTER -> (width - capped) / 2
         GridAlign.END -> width - capped
     }

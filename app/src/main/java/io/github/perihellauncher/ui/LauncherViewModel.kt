@@ -243,7 +243,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Where the grids stand in the position shown now, when the screen is wider than they need. */
-    val gridAlign: StateFlow<GridAlign> = desktopStore.align.stateIn(viewModelScope, SharingStarted.Eagerly, GridAlign.CENTER)
+    val gridAlign: StateFlow<GridAlign> = desktopStore.align.stateIn(viewModelScope, SharingStarted.Eagerly, GridAlign.FILL)
 
     val drawerColumns: StateFlow<Int> = drawerStore.columns
         .stateIn(viewModelScope, SharingStarted.Eagerly, DrawerGrid.DEFAULT_COLUMNS)
