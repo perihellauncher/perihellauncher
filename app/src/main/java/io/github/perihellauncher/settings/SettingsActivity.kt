@@ -345,6 +345,8 @@ private fun MainScreen(
                 dockSlotsAll.mapValues { (_, n) -> GridChoice(1, n) },
                 { p, c -> viewModel.setDockSlots(p, c.rows) },
                 rowRange = { p -> DockPage.MIN_SLOTS..DockStore.maxSlots(p) },
+                // Sideways: two columns, with the drawer button in the last place.
+                preview = { p, c -> if (DockStore.twoColumns(p)) GridChoice(2, (c.rows + 2) / 2) else c },
             ),
             rowsLabel = stringResource(R.string.grid_places_label),
         )

@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -59,6 +61,8 @@ class PositionChoices(
     val onConfirm: (ScreenPosition, GridChoice) -> Unit,
     val rowRange: (ScreenPosition) -> IntRange? = { null },
     val showAlign: Boolean = false,
+    /** What the preview shows for a choice, when that differs from the choice itself (the dock sideways). */
+    val preview: (ScreenPosition, GridChoice) -> GridChoice = { _, c -> c },
 )
 
 /**
@@ -98,7 +102,7 @@ fun GridEditorDialog(
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 if (positions != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("grid_positions")) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState()).testTag("grid_positions")) {
                         ScreenPosition.entries.forEach { p ->
                             FilterChip(
                                 selected = p == position,
@@ -111,16 +115,19 @@ fun GridEditorDialog(
                                     subgrid = c.subgrid
                                     align = c.align
                                 },
-                                label = { Text(stringResource(positionLabel(p))) },
+                                label = { Text(stringResource(positionLabel(p)), maxLines = 1, softWrap = false) },
                                 modifier = Modifier.testTag("grid_position_${p.name.lowercase()}"),
                             )
                         }
                     }
                     Spacer(Modifier.height(8.dp))
                 }
-                val previewHeight = if (position == ScreenPosition.LANDSCAPE) PREVIEW_HEIGHT / 2 else PREVIEW_HEIGHT
+                // Held sideways, the dialog has little height: a smaller preview keeps the rest in view.
+                val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+                val previewHeight = minOf(if (position == ScreenPosition.LANDSCAPE) PREVIEW_HEIGHT / 2 else PREVIEW_HEIGHT, screenHeight * 0.3f)
+                val shown = positions?.preview?.invoke(position, GridChoice(columns, rows, subgrid)) ?: GridChoice(columns, rows, subgrid)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    GridPreview(columns, rows, subgrid, Modifier.weight(1f).height(previewHeight))
+                    GridPreview(shown.columns, shown.rows, subgrid, Modifier.weight(1f).height(previewHeight))
                     if (shownRowRange != null) {
                         Spacer(Modifier.width(8.dp))
                         Stepper(
@@ -153,12 +160,12 @@ fun GridEditorDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("grid_align")) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState()).testTag("grid_align")) {
                         GridAlign.entries.forEach { a ->
                             FilterChip(
                                 selected = a == align,
                                 onClick = { align = a },
-                                label = { Text(stringResource(alignLabel(a))) },
+                                label = { Text(stringResource(alignLabel(a)), maxLines = 1, softWrap = false) },
                                 modifier = Modifier.testTag("grid_align_${a.name.lowercase()}"),
                             )
                         }

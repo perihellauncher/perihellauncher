@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -225,8 +226,9 @@ fun CenterScreen(
             modifier = if (wideDock) {
                 Modifier
                     .align(if (dockLeft) Alignment.BottomEnd else Alignment.BottomStart)
-                    .fillMaxWidth()
                     .padding(start = if (dockLeft) dockRoom else 16.dp, end = if (dockLeft) 16.dp else dockRoom, top = 16.dp, bottom = 16.dp)
+                    .widthIn(max = SEARCH_MAX_WIDE)
+                    .fillMaxWidth()
             } else {
                 Modifier
                     .align(Alignment.BottomCenter)
@@ -374,6 +376,7 @@ private val SWIPE_THRESHOLD = 48.dp
 /** Room kept free for the dock beside the middle screen's widgets, and for the search bar below them. */
 private val DOCK_ROOM = 84.dp
 private val DOCK_ROOM_WIDE = 148.dp
+private val SEARCH_MAX_WIDE = 420.dp
 private val SEARCH_ROOM = 88.dp
 private const val MINUTE_MS = 60_000L
 

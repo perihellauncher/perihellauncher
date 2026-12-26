@@ -58,6 +58,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -308,7 +309,7 @@ internal fun DesktopPageGrid(
     var menuAt by remember { mutableStateOf<Offset?>(null) }
     var menuCell by remember { mutableStateOf(Cell(0, 0)) }
 
-    BoxWithConstraints(Modifier.fillMaxSize().then(if (padded) Modifier.gridPadding() else Modifier)) {
+    BoxWithConstraints(Modifier.fillMaxSize().then(if (padded) Modifier.gridPadding() else Modifier).alignedGrid(columns, rows, LocalGridAlign.current)) {
         val cellW = maxWidth / columns
         val cellH = maxHeight / rows
         // With subgrid positioning, positions count half cells.
@@ -476,12 +477,13 @@ private fun UiDesktopItem.height(): Int = (this as? UiDesktopItem.Widget)?.heigh
 private fun Modifier.gridPadding(): Modifier {
     val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
     val direction = LocalLayoutDirection.current
-    // Sideways the navigation bar and the camera cutout sit at a side.
+    // Sideways the navigation bar and the camera cutout sit at a side, and height is scarce.
+    val sideways = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
     return padding(
         start = bars.calculateStartPadding(direction) + 8.dp,
         end = bars.calculateEndPadding(direction) + 8.dp,
-        top = bars.calculateTopPadding() + 16.dp,
-        bottom = bars.calculateBottomPadding() + 40.dp,
+        top = bars.calculateTopPadding() + if (sideways) 4.dp else 16.dp,
+        bottom = bars.calculateBottomPadding() + if (sideways) 26.dp else 40.dp,
     )
 }
 
