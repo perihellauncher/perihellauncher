@@ -60,6 +60,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.runtime.compositionLocalOf
 import io.github.perihellauncher.core.GridAlign
 import androidx.compose.ui.layout.onGloballyPositioned
