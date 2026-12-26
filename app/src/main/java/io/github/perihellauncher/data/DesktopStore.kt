@@ -36,6 +36,11 @@ class DesktopStore(context: Context) {
         store.edit { prefs -> prefs[layoutKey] = change(DesktopLayout.parse(prefs[layoutKey])).serialize() }
     }
 
+    /** Widgets may lie over each other, on the desktops and the middle screen. */
+    val widgetOverlap: Flow<Boolean> = layout.map { it.overlap }.distinctUntilChanged()
+
+    suspend fun setWidgetOverlap(on: Boolean) = update { it.withOverlap(on) }
+
     private val centerKey = stringPreferencesKey("center")
 
     /**
@@ -44,15 +49,29 @@ class DesktopStore(context: Context) {
      */
     val center: Flow<DesktopLayout> = store.data.map { prefs -> centerOf(prefs[centerKey], prefs[layoutKey]) }.distinctUntilChanged()
 
-    suspend fun updateCenter(change: (DesktopLayout) -> DesktopLayout) {
-        store.edit { prefs -> prefs[centerKey] = change(centerOf(prefs[centerKey], prefs[layoutKey])).serialize() }
+    /**
+     * Changes the middle screen. It has one page only: a change that needs a second one
+     * (a widget for which there is no room) is not saved, and this returns false.
+     */
+    suspend fun updateCenter(change: (DesktopLayout) -> DesktopLayout): Boolean {
+        var saved = true
+        store.edit { prefs ->
+            val after = change(centerOf(prefs[centerKey], prefs[layoutKey]))
+            if (after.pages.drop(1).any { it.items.isNotEmpty() }) {
+                saved = false
+            } else {
+                prefs[centerKey] = after.serialize()
+            }
+        }
+        return saved
     }
 
     private fun centerOf(text: String?, desktop: String?): DesktopLayout {
         val grid = DesktopLayout.parse(desktop)
         val saved = if (text != null) DesktopLayout.parse(text) else defaultCenter(grid)
         // Always one page, on the desktop grid (without half cells, widgets don't use them).
-        val one = saved.copy(pages = listOf(saved.pages.first()))
+        // Widgets overlap on the middle screen when they may on the desktops: one switch for both.
+        val one = saved.copy(pages = listOf(saved.pages.first()), overlap = grid.overlap)
         return if (one.columns == grid.columns && one.rows == grid.rows && !one.subgrid) one else one.withSubgrid(false).withGrid(grid.columns, grid.rows)
     }
 

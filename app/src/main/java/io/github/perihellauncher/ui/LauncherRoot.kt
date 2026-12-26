@@ -8,6 +8,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberInfiniteTransition
 import android.Manifest
+import android.appwidget.AppWidgetProviderInfo
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -166,6 +167,7 @@ fun LauncherRoot(
     val screenGestures by viewModel.screenGestures.collectAsStateWithLifecycle()
     val dockSwipe by viewModel.dockSwipe.collectAsStateWithLifecycle()
     val layoutLocked by viewModel.layoutLocked.collectAsStateWithLifecycle()
+    val widgetOverlap by viewModel.widgetOverlap.collectAsStateWithLifecycle()
     val lockedNow by rememberUpdatedState(layoutLocked)
     val layoutLockedText = stringResource(R.string.layout_locked_notice)
     val badges = remember(badgeOptions, badgeCounts) { BadgeState(badgeOptions, badgeCounts) }
@@ -442,6 +444,37 @@ fun LauncherRoot(
             desktopProgress.animateTo(1f)
         }
     }
+    // While a widget is dragged, a button across from the dock takes it to the other screen:
+    // from the middle screen to the desktops, and back. Held there a moment, the screen changes;
+    // the finger has to leave the button before it works again.
+    var widgetSwitchBounds by remember { mutableStateOf<Rect?>(null) }
+    var widgetSwitchUsed by remember { mutableStateOf(false) }
+    val overWidgetSwitch = widgetDrag.isDragging && widgetSwitchBounds?.contains(widgetDrag.position) == true
+    if (!overWidgetSwitch && widgetSwitchUsed) widgetSwitchUsed = false
+    LaunchedEffect(overWidgetSwitch && !widgetSwitchUsed) {
+        if (overWidgetSwitch && !widgetSwitchUsed) {
+            delay(TO_DOCK_DELAY_MS)
+            val moving = widgetDrag.moving
+            if (desktopProgress.value > 0f || desktopProgress.isRunning) {
+                // The desktop and the widget held there go away when it closes, so a widget from
+                // a desktop moves to the middle screen right away (to a free spot), and the drag
+                // ends there. A new one from the list stays under the finger.
+                val from = moving?.from
+                val id = moving?.id
+                if (moving != null && from is WidgetPlace.Desktop && id != null) {
+                    widgetDrag.moving = null
+                    viewModel.moveWidget(from, id, WidgetPlace.Center, Cell(0, 0))
+                }
+                closeDesktop()
+            } else {
+                scope.launch { pager.animateScrollToPage(Page.CENTER) }
+                openDesktop()
+            }
+            // Set last: it is part of this effect's key and would cancel it.
+            widgetSwitchUsed = true
+        }
+    }
+    LaunchedEffect(widgetDrag.isDragging) { if (!widgetDrag.isDragging) widgetSwitchBounds = null }
     LaunchedEffect(drag.isDragging) { draggingForPages.value = drag.isDragging }
     // A page added from the menu is shown right away.
     LaunchedEffect(desktop.pages.size) {
@@ -638,17 +671,61 @@ fun LauncherRoot(
     val resizeLabel = stringResource(R.string.widget_resize)
     val reconfigureLabel = stringResource(R.string.widget_reconfigure)
     val removeLabel = stringResource(R.string.remove)
+    val manageStackLabel = stringResource(R.string.widget_stack_manage)
+    val bareOnLabel = stringResource(R.string.widget_bare_on)
+    val bareOffLabel = stringResource(R.string.widget_bare_off)
+    var managingStack by remember { mutableStateOf<Pair<WidgetPlace, String>?>(null) }
     val widgetActions: (WidgetPlace, UiDesktopItem.Widget) -> List<IconAction> = { place, item ->
-        val kind = item.kind
+        // In a stack, the menu is about the widget on screen.
+        val kind = item.shownKind
         val reconfigurable = kind is WidgetKind.System && Widgets.info(context, kind)?.configure != null
         buildList {
             if (!layoutLocked) add(IconAction(resizeLabel, R.drawable.ic_resize) { widgetDrag.resizing = item.id })
             if (reconfigurable && widgetBinder != null) {
                 add(IconAction(reconfigureLabel, R.drawable.ic_settings) { scope.launch { widgetBinder.configure((kind as WidgetKind.System).widgetId) } })
             }
-            if (!layoutLocked) add(IconAction(removeLabel, R.drawable.ic_delete) { viewModel.removeWidget(place, item.id) })
+            if (!layoutLocked && item.isStack) add(IconAction(manageStackLabel, R.drawable.ic_layers) { managingStack = place to item.id })
+            if (!layoutLocked && kind != WidgetKind.DrawerButton) {
+                add(
+                    IconAction(if (item.bare) bareOffLabel else bareOnLabel, R.drawable.ic_fullscreen) {
+                        viewModel.setWidgetBare(place, item.id, !item.bare)
+                    },
+                )
+            }
+            if (!layoutLocked) {
+                add(
+                    IconAction(removeLabel, R.drawable.ic_delete) {
+                        if (item.isStack) viewModel.removeFromStack(place, item.id, item.shown) else viewModel.removeWidget(place, item.id)
+                    },
+                )
+            }
             if (layoutLocked) add(IconAction(unlockLayout, R.drawable.ic_lock_open) { viewModel.setLayoutLocked(false) })
         }
+    }
+    managingStack?.let { (place, id) ->
+        val items = if (place == WidgetPlace.Center) center.pages.firstOrNull() else desktop.pages.getOrNull((place as WidgetPlace.Desktop).page)
+        val stack = items?.firstOrNull { it.id == id } as? UiDesktopItem.Widget
+        if (stack == null || !stack.isStack) {
+            // Taken apart or gone: the window closes.
+            LaunchedEffect(Unit) { managingStack = null }
+        } else {
+            StackDialog(
+                stack = stack,
+                onMove = { from, to -> viewModel.reorderStack(place, id, from, to) },
+                onTakeOut = { index -> viewModel.takeFromStack(place, id, index) },
+                onDissolve = {
+                    managingStack = null
+                    viewModel.dissolveStack(place, id)
+                },
+                onVertical = { viewModel.setStackVertical(place, id, it) },
+                onDismiss = { managingStack = null },
+            )
+        }
+    }
+    // The widget of the same size that a widget let go at [cell] of [place] stacks onto, if any.
+    fun stackTargetAt(place: WidgetPlace, cell: Cell, moving: WidgetMove): UiDesktopItem.Widget? {
+        val items = if (place == WidgetPlace.Center) center.pages.firstOrNull() else desktop.pages.getOrNull((place as WidgetPlace.Desktop).page)
+        return stackTarget(items.orEmpty(), cell, moving)
     }
     val ownWidgets = listOf(
         WidgetChoice(stringResource(R.string.widget_clock), stringResource(R.string.app_name), center.columns, 2, own = WidgetKind.Clock),
@@ -665,6 +742,28 @@ fun LauncherRoot(
                 val id = widgetBinder.create(info) ?: return@launch
                 val kind = WidgetKind.System(id, Widgets.flatten(info.provider), Widgets.serialOf(context, info.profile))
                 viewModel.placeWidget(place, cell, choice.width, choice.height, kind)
+            }
+        }
+    }
+    // Puts a chosen widget on top of the stack [targetId]; an app's widget first gets its id.
+    fun stackChoice(choice: WidgetChoice, place: WidgetPlace, targetId: String) {
+        val own = choice.own
+        val info = choice.info
+        if (own != null) {
+            viewModel.stackWidget(place, targetId, own)
+        } else if (info != null && widgetBinder != null) {
+            scope.launch {
+                val id = widgetBinder.create(info) ?: return@launch
+                viewModel.stackWidget(place, targetId, WidgetKind.System(id, Widgets.flatten(info.provider), Widgets.serialOf(context, info.profile)))
+            }
+        }
+    }
+    // A widget whose id is gone gets a new id for the same widget, with its setup if it has one.
+    val restoreWidget: (WidgetKind.System, AppWidgetProviderInfo) -> Unit = { old, info ->
+        if (widgetBinder != null) {
+            scope.launch {
+                val id = widgetBinder.create(info) ?: return@launch
+                viewModel.replaceWidgetKind(old, WidgetKind.System(id, old.provider, old.userSerial))
             }
         }
     }
@@ -702,7 +801,13 @@ fun LauncherRoot(
         if (target == null) return@drop
         val from = moving.from
         val id = moving.id
+        val stackOnto = stackTargetAt(target.first, target.second, moving)
         when {
+            stackOnto != null && choice != null -> {
+                stackChoice(choice, target.first, stackOnto.id)
+                if (moving.fromDock) viewModel.setDrawerButton(false)
+            }
+            stackOnto != null && from != null && id != null -> viewModel.moveWidgetOntoStack(from, id, target.first, stackOnto.id)
             choice != null -> {
                 placeChoice(choice, target.first, target.second)
                 // Out of the dock and onto a screen: the dock's own spot is free again.
@@ -713,11 +818,13 @@ fun LauncherRoot(
     }
 
     CompositionLocalProvider(
+        LocalWidgetRestore provides restoreWidget,
         LocalWidgetDrag provides widgetDrag,
         LocalDragController provides drag,
         LocalBadges provides badges,
         LocalIconSwipes provides iconSwipes,
         LocalLayoutLocked provides layoutLocked,
+        LocalWidgetOverlap provides widgetOverlap,
         LocalMirrored provides mirrored,
         LocalIconLook provides iconLook,
         LocalAppIconSizes provides appIconSizes,
@@ -933,6 +1040,24 @@ fun LauncherRoot(
                 )
             }
 
+            val widgetOnScreen = widgetDrag.isDragging && !layoutLocked &&
+                (desktopVisible || pager.currentPage == Page.CENTER) && widgetDrag.moving?.fromDock != true
+            if (widgetOnScreen) {
+                Box(
+                    Modifier
+                        .align(if (dockLeft) Alignment.CenterEnd else Alignment.CenterStart)
+                        .width(IntrinsicSize.Max),
+                ) {
+                    EdgeButton(
+                        label = stringResource(if (desktopVisible) R.string.widget_to_center else R.string.desktop),
+                        icon = if (desktopVisible) R.drawable.ic_home else R.drawable.ic_desktop,
+                        hovered = overWidgetSwitch,
+                        onBounds = { widgetSwitchBounds = it },
+                        onRight = dockLeft,
+                        modifier = Modifier.testTag("widget_switch_screen"),
+                    )
+                }
+            }
             val fromDrawer = drag.source == DragSource.DRAWER || drag.source == DragSource.FOLDER
             val showToDock = drag.isDragging && fromDrawer && pager.currentPage == Page.DRAWER && !layoutLocked
             val showToDesktop = drag.isDragging && !layoutLocked &&

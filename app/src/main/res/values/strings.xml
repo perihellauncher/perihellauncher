@@ -294,6 +294,7 @@
     <string name="widgets_none_found">No widget found</string>
     <string name="widget_size">%1$d × %2$d</string>
     <string name="widget_missing">This widget is no longer available. Long press to remove it.</string>
+    <string name="widget_restore">Tap to add it again</string>
     <string name="widget_resize">Size</string>
     <string name="widget_reconfigure">Set up again</string>
     <string name="remove">Remove</string>
@@ -386,4 +387,17 @@
     <string name="fonts_catalogue_use">Use</string>
     <string name="fonts_where">Where do I find fonts?</string>
     <string name="fonts_guide_url">https://github.com/perihellauncher/perihellauncher/blob/main/docs/fonts.md</string>
+    <string name="widget_stack_manage">Manage stack</string>
+    <string name="widget_stack_take_out">Take out of the stack</string>
+    <string name="widget_stack_direction">Swipe through the stack</string>
+    <string name="widget_stack_vertical">Up and down</string>
+    <string name="widget_stack_horizontal">Left and right</string>
+    <string name="widget_stack_dissolve">Take apart</string>
+    <string name="widget_stack_done">Done</string>
+    <string name="widget_bare_on">Without margin</string>
+    <string name="widget_bare_off">With margin</string>
+    <string name="setting_widget_overlap">Widgets may overlap</string>
+    <string name="setting_widget_overlap_summary">A widget may lie over another one; the one placed last lies on top. Icons never go under a widget. To stack widgets of the same size, drag one onto the other</string>
+    <string name="widget_no_room">No room for this widget on the middle screen</string>
+    <string name="widget_to_center">Middle screen</string>
 </resources>

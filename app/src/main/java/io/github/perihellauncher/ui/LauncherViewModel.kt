@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import android.widget.Toast
 import io.github.perihellauncher.core.AppIconSizes
 import io.github.perihellauncher.core.IconLook
 import android.app.Application
@@ -8,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.perihellauncher.R
 import io.github.perihellauncher.core.WidgetKind
+import io.github.perihellauncher.core.stackable
 import io.github.perihellauncher.core.LeftPageSetup
 import io.github.perihellauncher.core.LeftPart
 import io.github.perihellauncher.core.AppKey
@@ -99,7 +101,17 @@ sealed interface UiDesktopItem {
         val width: Int,
         val height: Int,
         val kind: WidgetKind,
-    ) : UiDesktopItem
+        /** The other widgets of a stack, after [kind]. */
+        val more: List<WidgetKind> = emptyList(),
+        val vertical: Boolean = true,
+        val bare: Boolean = false,
+        /** Which widget of the stack is on screen, for the menu. */
+        val shown: Int = 0,
+    ) : UiDesktopItem {
+        val kinds: List<WidgetKind> get() = listOf(kind) + more
+        val isStack: Boolean get() = more.isNotEmpty()
+        val shownKind: WidgetKind get() = kinds.getOrElse(shown) { kind }
+    }
 }
 
 /** Where a widget goes: the middle screen, or a desktop page. */
@@ -286,7 +298,59 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, UiDesktop(DesktopLayout.DEFAULT_COLUMNS, DesktopLayout.DEFAULT_ROWS, listOf(emptyList())))
 
-    private fun DesktopItem.Widget.toUi() = UiDesktopItem.Widget(id, cell, width, height, kind)
+    private fun DesktopItem.Widget.toUi() = UiDesktopItem.Widget(id, cell, width, height, kind, more, vertical, bare)
+
+    val widgetOverlap: StateFlow<Boolean> = desktopStore.widgetOverlap
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Puts [kind] on top of the stack [targetId] (a single widget becomes a stack). */
+    fun stackWidget(place: WidgetPlace, targetId: String, kind: WidgetKind) =
+        updateWidgets(place) { it.withStacked(targetId, listOf(kind)) }
+
+    /** Moves widget (or stack) [id] onto the stack [targetId], also from the other screen. */
+    fun moveWidgetOntoStack(place: WidgetPlace, id: String, to: WidgetPlace, targetId: String) {
+        if (place == to) {
+            updateWidgets(place) { it.withMovedOntoStack(id, targetId) }
+            return
+        }
+        viewModelScope.launch {
+            val from = if (place == WidgetPlace.Center) desktopStore.center.first() else desktopStore.layout.first()
+            val widget = from.item(id)?.second as? DesktopItem.Widget ?: return@launch
+            if (widget.kinds.any { !it.stackable() }) return@launch
+            update(place) { it.withRemoved(id) }
+            update(to) { it.withStacked(targetId, widget.kinds) }
+        }
+    }
+
+    fun takeFromStack(place: WidgetPlace, id: String, index: Int) = updateWidgets(place) { it.withTakenFromStack(id, index, newId()) }
+
+    fun dissolveStack(place: WidgetPlace, id: String) = updateWidgets(place) { layout -> layout.withStackDissolved(id) { newId() } }
+
+    fun reorderStack(place: WidgetPlace, id: String, from: Int, to: Int) = updateWidgets(place) { it.withStackReordered(id, from, to) }
+
+    fun setStackVertical(place: WidgetPlace, id: String, vertical: Boolean) = updateWidgets(place) { it.withStackVertical(id, vertical) }
+
+    fun setWidgetBare(place: WidgetPlace, id: String, bare: Boolean) = updateWidgets(place) { it.withWidgetBare(id, bare) }
+
+    fun setWidgetOverlap(on: Boolean) {
+        viewModelScope.launch { desktopStore.setWidgetOverlap(on) }
+    }
+
+    /** Removes widget [index] of stack [id] for good, and frees its Android widget id. */
+    fun removeFromStack(place: WidgetPlace, id: String, index: Int) {
+        viewModelScope.launch {
+            val layout = if (place == WidgetPlace.Center) desktopStore.center.first() else desktopStore.layout.first()
+            val stack = layout.item(id)?.second as? DesktopItem.Widget ?: return@launch
+            val kind = stack.kinds.getOrNull(index) ?: return@launch
+            if (!stack.isStack) {
+                removeWidget(place, id)
+                return@launch
+            }
+            val newId = newId()
+            update(place) { it.withTakenFromStack(id, index, newId).withRemoved(newId) }
+            if (kind is WidgetKind.System) runCatching { Widgets.host(getApplication()).deleteAppWidgetId(kind.widgetId) }
+        }
+    }
 
     // Widgets
 
@@ -305,8 +369,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val from = if (place == WidgetPlace.Center) desktopStore.center.first() else desktopStore.layout.first()
             val widget = from.item(id)?.second as? DesktopItem.Widget ?: return@launch
-            update(place) { it.withRemoved(id) }
-            update(to) { it.withWidget((to as? WidgetPlace.Desktop)?.page ?: 0, widget.copy(cell = cell)) }
+            // First onto the other screen: when there is no room there, it stays where it was.
+            if (update(to) { it.withWidget((to as? WidgetPlace.Desktop)?.page ?: 0, widget.copy(cell = cell)) }) {
+                update(place) { it.withRemoved(id) }
+            }
         }
     }
 
@@ -317,9 +383,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun removeWidget(place: WidgetPlace, id: String) {
         viewModelScope.launch {
             val layout = if (place == WidgetPlace.Center) desktopStore.center.first() else desktopStore.layout.first()
-            val kind = (layout.item(id)?.second as? DesktopItem.Widget)?.kind
+            val kinds = (layout.item(id)?.second as? DesktopItem.Widget)?.kinds.orEmpty()
             update(place) { it.withRemoved(id) }
-            if (kind is WidgetKind.System) runCatching { Widgets.host(getApplication()).deleteAppWidgetId(kind.widgetId) }
+            kinds.filterIsInstance<WidgetKind.System>().forEach { kind ->
+                runCatching { Widgets.host(getApplication()).deleteAppWidgetId(kind.widgetId) }
+            }
         }
     }
 
@@ -327,8 +395,60 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { update(place, change) }
     }
 
-    private suspend fun update(place: WidgetPlace, change: (DesktopLayout) -> DesktopLayout) {
-        if (place == WidgetPlace.Center) desktopStore.updateCenter(change) else desktopStore.update(change)
+    /** Saves a change of widgets; false when the middle screen has no room for it. */
+    private suspend fun update(place: WidgetPlace, change: (DesktopLayout) -> DesktopLayout): Boolean {
+        if (place != WidgetPlace.Center) {
+            desktopStore.update(change)
+            return true
+        }
+        val saved = desktopStore.updateCenter(change)
+        if (!saved) {
+            Toast.makeText(getApplication(), R.string.widget_no_room, Toast.LENGTH_SHORT).show()
+            // A new widget that found no room gives its Android widget id back.
+            releaseUnusedWidgets()
+        }
+        return saved
+    }
+
+    /** Puts the widget with a new Android id in place of [old] on every screen. */
+    fun replaceWidgetKind(old: WidgetKind.System, new: WidgetKind.System) {
+        viewModelScope.launch {
+            desktopStore.update { it.withWidgetKindReplaced(old, new) }
+            desktopStore.updateCenter { it.withWidgetKindReplaced(old, new) }
+        }
+    }
+
+    /**
+     * A restored backup, or one from another phone, holds widget ids that Android no longer
+     * knows. Each such widget gets a new id for the same widget when Android allows that without
+     * asking and the widget needs no setup; the others show a tile to add them again with a tap.
+     */
+    private suspend fun repairWidgets() {
+        val tried = mutableSetOf<WidgetKind.System>()
+        combine(desktopStore.layout, desktopStore.center) { desktops, center ->
+            (desktops.pages + center.pages).flatMap { it.items }
+                .flatMap { (it as? DesktopItem.Widget)?.kinds.orEmpty() }
+                .filterIsInstance<WidgetKind.System>()
+                .toSet()
+        }.distinctUntilChanged().collect { kinds ->
+            val app = getApplication<Application>()
+            kinds.filter { it !in tried && Widgets.info(app, it) == null }.forEach { kind ->
+                tried += kind
+                val info = Widgets.providerOf(app, kind) ?: return@forEach
+                if (Widgets.needsSetup(info)) return@forEach
+                val host = Widgets.host(app)
+                val id = host.allocateAppWidgetId()
+                val bound = runCatching { Widgets.manager(app).bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null) }.getOrDefault(false)
+                if (!bound) {
+                    host.deleteAppWidgetId(id)
+                    return@forEach
+                }
+                val new = WidgetKind.System(id, kind.provider, kind.userSerial)
+                tried += new
+                desktopStore.update { it.withWidgetKindReplaced(kind, new) }
+                desktopStore.updateCenter { it.withWidgetKindReplaced(kind, new) }
+            }
+        }
     }
 
     /** Frees widget ids that no screen uses (an add that was cancelled, a widget of a removed app). */
@@ -502,7 +622,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             cleanGestures()
         }
         viewModelScope.launch { sortNewApps() }
-        viewModelScope.launch { releaseUnusedWidgets() }
+        viewModelScope.launch {
+            releaseUnusedWidgets()
+            repairWidgets()
+        }
     }
 
     /**

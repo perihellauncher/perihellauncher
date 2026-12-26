@@ -5,20 +5,34 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.os.Build
 import android.util.SizeF
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
@@ -26,15 +40,22 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -46,6 +67,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -62,6 +84,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -69,10 +92,12 @@ import androidx.core.graphics.drawable.toBitmap
 import io.github.perihellauncher.R
 import io.github.perihellauncher.core.Cell
 import io.github.perihellauncher.core.WidgetKind
+import io.github.perihellauncher.core.stackable
 import io.github.perihellauncher.widget.PerihelWidgetView
 import io.github.perihellauncher.widget.Widgets
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** A widget the user can add: one of Perihel's own, or one an app offers. */
@@ -161,8 +186,9 @@ private fun cellsFor(target: Int, minDp: Float): Int =
     if (target > 0) target.coerceIn(1, 8) else ((minDp + 30) / 70).toInt().coerceIn(1, 8)
 
 /**
- * A widget on a grid. Long press opens [menu] (its actions come from [actions]); moving after
- * the long press drags it to another spot. [cellW] and [cellH] are one grid cell.
+ * A widget, or a stack of widgets, on a grid. Long press opens a menu (its actions come from
+ * [actions]); moving after the long press drags it to another spot. A stack is swiped through
+ * along its axis, with dots that show where you are for a moment.
  */
 @Composable
 fun WidgetTile(
@@ -185,15 +211,21 @@ fun WidgetTile(
     val context = LocalContext.current
     val clockName = stringResource(R.string.widget_clock)
     val drawerName = stringResource(R.string.widget_drawer_button)
+    val kinds = item.kinds
+    var shown by rememberSaveable(item.id) { mutableIntStateOf(0) }
+    val current = shown.coerceIn(0, kinds.lastIndex)
+    // Which way the last swipe went, for the slide.
+    var forward by remember { mutableStateOf(true) }
     val name = {
-        when (val kind = item.kind) {
+        when (val kind = kinds[current]) {
             is WidgetKind.System -> Widgets.info(context, kind)?.loadLabel(context.packageManager)
             WidgetKind.Clock -> clockName
             WidgetKind.DrawerButton -> drawerName
         }
     }
+    val menuItem = item.copy(shown = current)
     // A locked layout leaves some widgets without menu entries: then there is no menu.
-    val openMenu = { if (actions(item).isNotEmpty()) menuOpen = true }
+    val openMenu = { if (actions(menuItem).isNotEmpty()) menuOpen = true }
     // Taps on Perihel's own widgets, but not the lift after a long press.
     val guard: (() -> Unit) -> () -> Unit = { action -> { if (!menuOpen && drag?.moving == null) action() } }
     // Moving the finger after the long press: the first move picks the widget up.
@@ -201,34 +233,113 @@ fun WidgetTile(
         if (drag != null && !locked) {
             if (drag.moving == null) {
                 menuOpen = false
-                drag.moving = WidgetMove(item.width, item.height, from = place, id = item.id, label = name(), kind = item.kind)
+                drag.moving = WidgetMove(item.width, item.height, from = place, id = item.id, label = name(), kind = kinds[current])
             }
             drag.position = root
         }
     }
+    // The next or previous widget of a stack; past the last comes the first again.
+    val go: (Boolean) -> Unit = { ahead ->
+        if (kinds.size > 1) {
+            forward = ahead
+            shown = (current + if (ahead) 1 else -1).mod(kinds.size)
+        }
+    }
+    // A bare widget reaches over the margin that widgets keep around themselves.
+    val extra = if (item.bare) BARE_EXTRA else 0.dp
     Box(
         modifier
             .size(width, height)
             .alpha(if (beingMoved) 0.3f else 1f)
             .onGloballyPositioned { coords = it }
-            .testTag("widget"),
+            .testTag(if (item.isStack) "widget_stack" else "widget"),
     ) {
-        when (val kind = item.kind) {
-            is WidgetKind.System -> SystemWidget(
-                kind = kind,
-                width = width,
-                height = height,
-                onLongPress = openMenu,
-                onDragMove = { x, y ->
-                    // Raw screen spots; the launcher fills the screen, so they are root spots too.
-                    dragTo(Offset(x, y))
+        // Keyed by the widget itself, so a new order or a removed widget shows the right one.
+        AnimatedContent(
+            targetState = kinds[current],
+            transitionSpec = {
+                val sign = if (forward) 1 else -1
+                if (item.vertical) {
+                    slideInVertically { it * sign } togetherWith slideOutVertically { -it * sign }
+                } else {
+                    slideInHorizontally { it * sign } togetherWith slideOutHorizontally { -it * sign }
+                }
+            },
+            label = "stack",
+            modifier = Modifier.align(Alignment.Center).requiredSize(width + extra * 2, height + extra * 2),
+        ) { shownKind ->
+            key(shownKind) {
+            WidgetContent(
+                kind = shownKind,
+                width = width + extra * 2,
+                height = height + extra * 2,
+                swipeVertical = if (item.isStack) item.vertical else null,
+                onSwipe = go,
+                locked = locked,
+                onLongPress = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    openMenu()
                 },
+                onSystemLongPress = openMenu,
+                dragTo = dragTo,
+                toRoot = { local -> coords?.takeIf { it.isAttached }?.localToRoot(local) },
                 onDragEnd = { dropped -> if (!dropped) drag?.moving = null else drag?.dropNow?.invoke() },
+                onDragCancel = { drag?.moving = null },
+                onOpenDrawer = guard(onOpenDrawer),
+                onClockClick = guard(onClockClick),
+                onDateClick = guard(onDateClick),
             )
-            else -> Box(
+            }
+        }
+        if (item.isStack) {
+            StackDots(
+                count = kinds.size,
+                current = current,
+                vertical = item.vertical,
+                modifier = Modifier.align(if (item.vertical) Alignment.CenterEnd else Alignment.BottomCenter),
+            )
+        }
+        if (menuOpen) ButtonPopup(actions = actions(menuItem), onDismiss = { menuOpen = false })
+    }
+}
+
+/** One widget of a tile: an app's widget, or one of Perihel's own. */
+@Composable
+private fun WidgetContent(
+    kind: WidgetKind,
+    width: Dp,
+    height: Dp,
+    swipeVertical: Boolean?,
+    onSwipe: (Boolean) -> Unit,
+    locked: Boolean,
+    onLongPress: () -> Unit,
+    onSystemLongPress: () -> Unit,
+    dragTo: (Offset) -> Unit,
+    toRoot: (Offset) -> Offset?,
+    onDragEnd: (Boolean) -> Unit,
+    onDragCancel: () -> Unit,
+    onOpenDrawer: () -> Unit,
+    onClockClick: () -> Unit,
+    onDateClick: () -> Unit,
+) {
+    when (kind) {
+        is WidgetKind.System -> SystemWidget(
+            kind = kind,
+            width = width,
+            height = height,
+            swipeVertical = swipeVertical,
+            onSwipe = onSwipe,
+            onLongPress = onSystemLongPress,
+            // Raw screen spots; the launcher fills the screen, so they are root spots too.
+            onDragMove = { x, y -> dragTo(Offset(x, y)) },
+            onDragEnd = onDragEnd,
+        )
+        else -> {
+            val swipe by rememberUpdatedState(onSwipe)
+            Box(
                 Modifier
                     .fillMaxSize()
-                    .pointerInput(item, locked) {
+                    .pointerInput(kind, locked) {
                         // A finger held still still trembles a little: only a real move picks the
                         // widget up and closes the menu.
                         val pickUp = viewConfiguration.touchSlop * 2
@@ -238,33 +349,159 @@ fun WidgetTile(
                             onDragStart = { at ->
                                 start = at
                                 picked = false
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                openMenu()
+                                onLongPress()
                             },
                             onDrag = { change, _ ->
                                 change.consume()
                                 if (!picked && (change.position - start).getDistance() > pickUp) picked = true
-                                if (picked) coords?.takeIf { it.isAttached }?.let { dragTo(it.localToRoot(change.position)) }
+                                if (picked) toRoot(change.position)?.let(dragTo)
                             },
-                            onDragEnd = { drag?.dropNow?.invoke() },
-                            onDragCancel = { drag?.moving = null },
+                            onDragEnd = { onDragEnd(true) },
+                            onDragCancel = onDragCancel,
                         )
-                    },
+                    }
+                    .then(
+                        if (swipeVertical == null) {
+                            Modifier
+                        } else {
+                            Modifier.pointerInput(swipeVertical) {
+                                var total = 0f
+                                val end = { if (kotlin.math.abs(total) > viewConfiguration.touchSlop * 2) swipe(total < 0) }
+                                if (swipeVertical) {
+                                    detectVerticalDragGestures(
+                                        onDragStart = { total = 0f },
+                                        onDragEnd = end,
+                                    ) { change, amount ->
+                                        change.consume()
+                                        total += amount
+                                    }
+                                } else {
+                                    detectHorizontalDragGestures(
+                                        onDragStart = { total = 0f },
+                                        onDragEnd = end,
+                                    ) { change, amount ->
+                                        change.consume()
+                                        total += amount
+                                    }
+                                }
+                            }
+                        },
+                    ),
             ) {
                 when (kind) {
                     WidgetKind.Clock -> ClockAndDate(
-                        onClockClick = guard(onClockClick),
-                        onDateClick = guard(onDateClick),
+                        onClockClick = onClockClick,
+                        onDateClick = onDateClick,
                         modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 8.dp),
                     )
-                    WidgetKind.DrawerButton -> DrawerButtonWidget(guard(onOpenDrawer), Modifier.align(Alignment.Center))
+                    WidgetKind.DrawerButton -> DrawerButtonWidget(onOpenDrawer, Modifier.align(Alignment.Center))
                     is WidgetKind.System -> Unit
                 }
             }
         }
-        if (menuOpen) ButtonPopup(actions = actions(item), onDismiss = { menuOpen = false })
     }
 }
+
+/** Where in a stack you are: a dot per widget, shown for a moment after each swipe. */
+@Composable
+private fun StackDots(count: Int, current: Int, vertical: Boolean, modifier: Modifier = Modifier) {
+    var visible by remember { mutableStateOf(true) }
+    LaunchedEffect(current) {
+        visible = true
+        delay(STACK_DOTS_MS)
+        visible = false
+    }
+    AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut(), modifier = modifier.padding(4.dp)) {
+        val dots: @Composable () -> Unit = {
+            repeat(count) { i ->
+                Box(
+                    Modifier
+                        .padding(2.dp)
+                        .size(if (i == current) 8.dp else 6.dp)
+                        .background(Color.White.copy(alpha = if (i == current) 1f else 0.55f), CircleShape),
+                )
+            }
+        }
+        // On a dark pill, so they show on any widget and any wallpaper.
+        val pill = Modifier.background(Color.Black.copy(alpha = 0.45f), CircleShape).padding(3.dp).testTag("stack_dots")
+        if (vertical) Column(pill) { dots() } else Row(pill) { dots() }
+    }
+}
+
+/**
+ * The stack's own window: its widgets in order, each with up and down to change the order and
+ * a button to take it out of the stack; the swipe direction; and taking the stack apart.
+ */
+@Composable
+fun StackDialog(
+    stack: UiDesktopItem.Widget,
+    onMove: (Int, Int) -> Unit,
+    onTakeOut: (Int) -> Unit,
+    onDissolve: () -> Unit,
+    onVertical: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val clockName = stringResource(R.string.widget_clock)
+    val drawerName = stringResource(R.string.widget_drawer_button)
+    val missingName = stringResource(R.string.widget_missing)
+    fun nameOf(kind: WidgetKind): String = when (kind) {
+        is WidgetKind.System -> (Widgets.info(context, kind) ?: Widgets.providerOf(context, kind))?.loadLabel(context.packageManager) ?: missingName
+        WidgetKind.Clock -> clockName
+        WidgetKind.DrawerButton -> drawerName
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.widget_stack_manage)) },
+        text = {
+            Column(Modifier.testTag("stack_dialog")) {
+                stack.kinds.forEachIndexed { index, kind ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(nameOf(kind), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { onMove(index, index - 1) }, enabled = index > 0) {
+                            Icon(painterResource(R.drawable.ic_arrow_up), contentDescription = stringResource(R.string.move_up))
+                        }
+                        IconButton(onClick = { onMove(index, index + 1) }, enabled = index < stack.kinds.lastIndex) {
+                            Icon(painterResource(R.drawable.ic_arrow_down), contentDescription = stringResource(R.string.move_down))
+                        }
+                        IconButton(onClick = { onTakeOut(index) }) {
+                            Icon(painterResource(R.drawable.ic_eject), contentDescription = stringResource(R.string.widget_stack_take_out))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.widget_stack_direction), style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = stack.vertical, onClick = { onVertical(true) }, label = { Text(stringResource(R.string.widget_stack_vertical)) })
+                    FilterChip(selected = !stack.vertical, onClick = { onVertical(false) }, label = { Text(stringResource(R.string.widget_stack_horizontal)) })
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.widget_stack_done)) } },
+        dismissButton = { TextButton(onClick = onDissolve) { Text(stringResource(R.string.widget_stack_dissolve)) } },
+    )
+}
+
+/** True when the dragged widget may join a stack; the drawer button never does. */
+val WidgetMove.stackable: Boolean get() = choice?.own != WidgetKind.DrawerButton && kind != WidgetKind.DrawerButton
+
+/** The widget in [items] that [moving], let go at [cell], stacks onto: one of exactly that spot and size. */
+fun stackTarget(items: List<UiDesktopItem>, cell: Cell, moving: WidgetMove): UiDesktopItem.Widget? {
+    if (!moving.stackable) return null
+    return items.lastOrNull {
+        it is UiDesktopItem.Widget && it.id != moving.id && it.cell == cell && it.width == moving.width && it.height == moving.height &&
+            it.kinds.all { k -> k.stackable() }
+    } as? UiDesktopItem.Widget
+}
+
+/** Adds a widget whose Android id is gone (restored backup) again, from the widget it was made from. */
+val LocalWidgetRestore = compositionLocalOf<(WidgetKind.System, AppWidgetProviderInfo) -> Unit> { { _, _ -> } }
+
+/** Widgets may lie over each other (a setting under Layout). */
+val LocalWidgetOverlap = compositionLocalOf { false }
+
+private val BARE_EXTRA = 8.dp
+private const val STACK_DOTS_MS = 2000L
 
 /** The drawer button as a widget: the same round button as in the dock. */
 @Composable
@@ -294,6 +531,8 @@ private fun SystemWidget(
     kind: WidgetKind.System,
     width: Dp,
     height: Dp,
+    swipeVertical: Boolean?,
+    onSwipe: (Boolean) -> Unit,
     onLongPress: () -> Unit,
     onDragMove: (Float, Float) -> Unit,
     onDragEnd: (Boolean) -> Unit,
@@ -301,22 +540,44 @@ private fun SystemWidget(
     val context = LocalContext.current
     val info = remember(kind.widgetId) { Widgets.info(context, kind) }
     if (info == null) {
-        // Gone: the app was removed, or the widget came from a backup of another phone.
+        // Gone: the app was removed, or the widget came from a restored backup. When its app is
+        // still here, a tap adds the same widget again.
+        val source = remember(kind) { Widgets.providerOf(context, kind) }
+        val restore = LocalWidgetRestore.current
+        val tap = if (source != null) Modifier.clickable { restore(kind, source) } else Modifier
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(4.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
-                .pointerInput(Unit) { detectDragGesturesAfterLongPress(onDragStart = { onLongPress() }, onDrag = { c, _ -> c.consume() }) },
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f), RoundedCornerShape(16.dp))
+                .then(tap)
+                .pointerInput(Unit) { detectDragGesturesAfterLongPress(onDragStart = { onLongPress() }, onDrag = { c, _ -> c.consume() }) }
+                .testTag("widget_missing"),
         ) {
-            Text(stringResource(R.string.widget_missing), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(8.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(8.dp)) {
+                if (source != null) {
+                    Text(
+                        source.loadLabel(context.packageManager),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Text(
+                    stringResource(if (source != null) R.string.widget_restore else R.string.widget_missing),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
         return
     }
     val longPress by rememberUpdatedState(onLongPress)
     val move by rememberUpdatedState(onDragMove)
     val end by rememberUpdatedState(onDragEnd)
+    val swipe by rememberUpdatedState(onSwipe)
     AndroidView(
         factory = { ctx ->
             (Widgets.host(ctx).createView(ctx, kind.widgetId, info) as PerihelWidgetView).apply {
@@ -327,6 +588,8 @@ private fun SystemWidget(
             view.onLongPress = { longPress() }
             view.onDragMove = { x, y -> move(x, y) }
             view.onDragEnd = { end(it) }
+            view.swipeVertical = swipeVertical
+            view.onSwipe = { swipe(it) }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 view.updateAppWidgetSize(android.os.Bundle(), listOf(SizeF(width.value, height.value)))
             }
@@ -337,9 +600,14 @@ private fun SystemWidget(
 
 /** The outline where a dragged widget will land. */
 @Composable
-fun WidgetSpot(cell: Cell, width: Dp, height: Dp, stepW: Dp, stepH: Dp, free: Boolean = true) {
+fun WidgetSpot(cell: Cell, width: Dp, height: Dp, stepW: Dp, stepH: Dp, free: Boolean = true, stacks: Boolean = false) {
     // Red where the widget would cover an icon or another widget: letting go there does nothing.
-    val color = if (free) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    // Over a widget of the same size it joins that stack, in another colour.
+    val color = when {
+        stacks -> MaterialTheme.colorScheme.tertiary
+        free -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.error
+    }
     Box(
         Modifier
             .offset(stepW * cell.column, stepH * cell.row)

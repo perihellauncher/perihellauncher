@@ -165,6 +165,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setDesktopEndless(value: Boolean) = launch { desktopStore.setEndless(value) }
 
+    val widgetOverlap: StateFlow<Boolean> = desktopStore.widgetOverlap.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setWidgetOverlap(value: Boolean) = launch { desktopStore.setWidgetOverlap(value) }
+
     val dockLeft: StateFlow<Boolean> = dockStore.onLeft.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun setDockLeft(value: Boolean) = launch { dockStore.setOnLeft(value) }

@@ -267,6 +267,7 @@ internal fun DesktopPageGrid(
     val drag = LocalDragController.current
     val widgetDrag = LocalWidgetDrag.current
     val locked = LocalLayoutLocked.current
+    val overlap = LocalWidgetOverlap.current
     val haptics = LocalHapticFeedback.current
     val currentItems by rememberUpdatedState(items)
     var menuAt by remember { mutableStateOf<Offset?>(null) }
@@ -325,9 +326,13 @@ internal fun DesktopPageGrid(
             // Where the dragged icon will land: an outlined spot with a faint copy of the icon.
             // Over another icon the drop lands on that icon (a folder), which lights up instead.
             if (widgetCell != null && moving != null) {
-                // A new widget finds a free spot by itself; a moved one stays put when this one is taken.
-                val free = moving.id == null || items.none { it.id != moving.id && it.overlaps(widgetCell, moving.width, moving.height, span) }
-                WidgetSpot(widgetCell, cellW * moving.width, cellH * moving.height, stepW, stepH, free)
+                // On a widget of the same size it joins that stack. Otherwise a new widget finds a free
+                // spot by itself, and a moved one stays put when this one is taken.
+                val stacks = stackTarget(items, widgetCell, moving) != null
+                val free = stacks || moving.id == null || items.none {
+                    it.id != moving.id && !(overlap && it is UiDesktopItem.Widget) && it.overlaps(widgetCell, moving.width, moving.height, span)
+                }
+                WidgetSpot(widgetCell, cellW * moving.width, cellH * moving.height, stepW, stepH, free, stacks)
             }
             val landsOnIcon = hoverCell != null && items.any { covers(hoverCell, it.cell) && it.id != drag?.itemId }
             if (hoverCell != null && !landsOnIcon) {
@@ -414,7 +419,9 @@ internal fun DesktopPageGrid(
                     columns = columns,
                     rows = rows,
                     span = span,
-                    isFree = { cell, w, h -> items.none { it.id != item.id && it.overlaps(cell, w, h, span) } },
+                    isFree = { cell, w, h ->
+                        items.none { it.id != item.id && !(overlap && it is UiDesktopItem.Widget) && it.overlaps(cell, w, h, span) }
+                    },
                 ) { cell, w, h -> onResizeWidget(item.id, cell, w, h) }
             }
             menuAt?.let { at ->
