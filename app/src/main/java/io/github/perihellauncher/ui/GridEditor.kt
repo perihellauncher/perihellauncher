@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -95,9 +97,14 @@ fun GridEditorDialog(
     fun keep() {
         if (positions != null) edited[position] = GridChoice(columns, rows, subgrid, align)
     }
+    val config = LocalConfiguration.current
+    val sideways = config.screenWidthDp > config.screenHeightDp
+    val screenHeight = config.screenHeightDp.dp
     val shownRowRange = if (positions != null) positions.rowRange(position) ?: rowRange else rowRange
     AlertDialog(
         onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = !sideways),
+        modifier = if (sideways) Modifier.widthIn(max = 760.dp).padding(horizontal = 24.dp) else Modifier,
         title = { Text(title, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
@@ -122,74 +129,87 @@ fun GridEditorDialog(
                     }
                     Spacer(Modifier.height(8.dp))
                 }
-                // Held sideways, the dialog has little height: a smaller preview keeps the rest in view.
-                val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-                val previewHeight = minOf(if (position == ScreenPosition.LANDSCAPE) PREVIEW_HEIGHT / 2 else PREVIEW_HEIGHT, screenHeight * 0.3f)
-                val shown = positions?.preview?.invoke(position, GridChoice(columns, rows, subgrid)) ?: GridChoice(columns, rows, subgrid)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    GridPreview(shown.columns, shown.rows, subgrid, Modifier.weight(1f).height(previewHeight))
-                    if (shownRowRange != null) {
-                        Spacer(Modifier.width(8.dp))
+                // Held sideways the dialog has little height: preview and settings stand side by side.
+                val previewPart = @Composable {
+                    val previewHeight = if (sideways) minOf(PREVIEW_HEIGHT, screenHeight * 0.42f) else PREVIEW_HEIGHT
+                    val shown = positions?.preview?.invoke(position, GridChoice(columns, rows, subgrid)) ?: GridChoice(columns, rows, subgrid)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        GridPreview(shown.columns, shown.rows, subgrid, Modifier.weight(1f).height(previewHeight))
+                        if (shownRowRange != null) {
+                            Spacer(Modifier.width(8.dp))
+                            Stepper(
+                                value = rows.coerceIn(shownRowRange),
+                                range = shownRowRange,
+                                label = rowsLabel,
+                                vertical = true,
+                                onChange = { rows = it },
+                                tag = "grid_rows",
+                            )
+                        }
+                    }
+                }
+                val controlsPart = @Composable {
+                    if (columnRange != null) {
+                        Spacer(Modifier.height(8.dp))
                         Stepper(
-                            value = rows.coerceIn(shownRowRange),
-                            range = shownRowRange,
-                            label = rowsLabel,
-                            vertical = true,
-                            onChange = { rows = it },
-                            tag = "grid_rows",
+                            value = columns,
+                            range = columnRange,
+                            label = stringResource(R.string.settings_columns),
+                            vertical = false,
+                            onChange = { columns = it },
+                            tag = "grid_columns",
                         )
                     }
-                }
-                if (columnRange != null) {
-                    Spacer(Modifier.height(8.dp))
-                    Stepper(
-                        value = columns,
-                        range = columnRange,
-                        label = stringResource(R.string.settings_columns),
-                        vertical = false,
-                        onChange = { columns = it },
-                        tag = "grid_columns",
-                    )
-                }
-                if (positions?.showAlign == true) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.grid_align), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth())
-                    Text(
-                        stringResource(R.string.grid_align_summary),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState()).testTag("grid_align")) {
-                        GridAlign.entries.forEach { a ->
-                            FilterChip(
-                                selected = a == align,
-                                onClick = { align = a },
-                                label = { Text(stringResource(alignLabel(a)), maxLines = 1, softWrap = false) },
-                                modifier = Modifier.testTag("grid_align_${a.name.lowercase()}"),
-                            )
+                    if (positions?.showAlign == true) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(stringResource(R.string.grid_align), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth())
+                        Text(
+                            stringResource(R.string.grid_align_summary),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState()).testTag("grid_align")) {
+                            GridAlign.entries.forEach { a ->
+                                FilterChip(
+                                    selected = a == align,
+                                    onClick = { align = a },
+                                    label = { Text(stringResource(alignLabel(a)), maxLines = 1, softWrap = false) },
+                                    modifier = Modifier.testTag("grid_align_${a.name.lowercase()}"),
+                                )
+                            }
+                        }
+                    }
+                    if (showSubgrid) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { subgrid = !subgrid }
+                                .testTag("grid_subgrid"),
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.grid_subgrid), style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    stringResource(R.string.grid_subgrid_summary),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Checkbox(checked = subgrid, onCheckedChange = null, modifier = Modifier.padding(12.dp))
                         }
                     }
                 }
-                if (showSubgrid) {
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { subgrid = !subgrid }
-                            .testTag("grid_subgrid"),
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.grid_subgrid), style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                stringResource(R.string.grid_subgrid_summary),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Checkbox(checked = subgrid, onCheckedChange = null, modifier = Modifier.padding(12.dp))
+                if (sideways) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) { previewPart() }
+                        Spacer(Modifier.width(16.dp))
+                        Column(Modifier.weight(1f)) { controlsPart() }
                     }
+                } else {
+                    previewPart()
+                    controlsPart()
                 }
             }
         },
