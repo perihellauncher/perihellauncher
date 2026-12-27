@@ -99,8 +99,13 @@ import io.github.perihellauncher.core.ScreenGesture
 import io.github.perihellauncher.core.DrawerTab
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import java.time.LocalDate
+import io.github.perihellauncher.data.AutoBackup
+import io.github.perihellauncher.data.AutoBackupConfig
 import io.github.perihellauncher.data.Backup
+import io.github.perihellauncher.data.BackupFile
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import io.github.perihellauncher.core.AppCategory
@@ -245,6 +250,25 @@ private fun MainScreen(
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         restoreFrom = uri
+    }
+    val autoBackup by remember { AutoBackup.config(context) }.collectAsStateWithLifecycle(AutoBackupConfig())
+    var autoBackupOpen by remember { mutableStateOf(false) }
+    var restoreList by remember { mutableStateOf<List<BackupFile>?>(null) }
+    val restoreTypes = arrayOf("application/json", "application/octet-stream", "text/plain")
+    if (autoBackupOpen) AutoBackupDialog(autoBackup) { autoBackupOpen = false }
+    restoreList?.let { files ->
+        RestoreListDialog(
+            files = files,
+            onPick = {
+                restoreList = null
+                restoreFrom = it.uri
+            },
+            onOther = {
+                restoreList = null
+                importLauncher.launch(restoreTypes)
+            },
+            onDismiss = { restoreList = null },
+        )
     }
     restoreFrom?.let { uri ->
         AlertDialog(
@@ -807,8 +831,28 @@ private fun MainScreen(
             SettingRow(
                 title = stringResource(R.string.backup_restore),
                 summary = stringResource(R.string.backup_restore_summary),
-                onClick = { importLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
+                onClick = {
+                    // With a backup folder, its backups come first, newest on top.
+                    val folder = autoBackup.target?.takeIf { autoBackup.folder }
+                    if (folder == null) {
+                        importLauncher.launch(restoreTypes)
+                    } else {
+                        backupScope.launch {
+                            val files = withContext(Dispatchers.IO) { runCatching { AutoBackup.list(context, folder) }.getOrDefault(emptyList()) }
+                            if (files.isEmpty()) importLauncher.launch(restoreTypes) else restoreList = files
+                        }
+                    }
+                },
                 modifier = Modifier.testTag("backup_restore"),
+            )
+        }
+        item {
+            SettingRow(
+                title = stringResource(R.string.auto_backup),
+                summary = autoBackupSummary(autoBackup),
+                onClick = { autoBackupOpen = true },
+                modifier = Modifier.testTag("auto_backup"),
+                chevron = true,
             )
         }
         item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
