@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.R
 import io.github.perihellauncher.data.AutoBackup
 import io.github.perihellauncher.data.AutoBackupConfig
+import io.github.perihellauncher.data.BackupError
 import io.github.perihellauncher.data.BackupEvery
 import io.github.perihellauncher.data.BackupFile
 import kotlinx.coroutines.launch
@@ -64,7 +65,17 @@ private fun timeText(millis: Long): String =
 @Composable
 internal fun autoBackupStatus(config: AutoBackupConfig): String = when {
     config.target == null -> stringResource(R.string.auto_backup_pick_first)
-    config.lastError != null -> stringResource(R.string.auto_backup_last_failed, timeText(config.lastTime), config.lastError)
+    config.lastError != null -> stringResource(
+        R.string.auto_backup_last_failed,
+        timeText(config.lastTime),
+        stringResource(
+            when (config.lastError ?: BackupError.OTHER) {
+                BackupError.MISSING -> R.string.auto_backup_error_missing
+                BackupError.ACCESS -> R.string.auto_backup_error_access
+                BackupError.OTHER -> R.string.backup_failed
+            },
+        ),
+    )
     config.lastTime > 0 -> stringResource(R.string.auto_backup_last, timeText(config.lastTime))
     else -> stringResource(R.string.auto_backup_never)
 }

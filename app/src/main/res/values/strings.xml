@@ -217,6 +217,8 @@
     <string name="auto_backup_pick_first">Pick a folder or a file first</string>
     <string name="auto_backup_last">Last backup: %s</string>
     <string name="auto_backup_last_failed">Last try failed (%1$s): %2$s</string>
+    <string name="auto_backup_error_missing">The folder or file is gone. Pick it again.</string>
+    <string name="auto_backup_error_access">Perihel may no longer write there. Pick the folder or file again.</string>
     <string name="auto_backup_never">No backup yet</string>
     <string name="auto_backup_now">Back up now</string>
     <string name="auto_backup_channel">Backup</string>

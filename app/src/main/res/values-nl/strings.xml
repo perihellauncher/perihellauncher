@@ -217,6 +217,8 @@
     <string name="auto_backup_pick_first">Kies eerst een map of een bestand</string>
     <string name="auto_backup_last">Laatste back-up: %s</string>
     <string name="auto_backup_last_failed">Laatste poging mislukt (%1$s): %2$s</string>
+    <string name="auto_backup_error_missing">De map of het bestand bestaat niet meer. Kies opnieuw.</string>
+    <string name="auto_backup_error_access">Perihel mag daar niet meer schrijven. Kies de map of het bestand opnieuw.</string>
     <string name="auto_backup_never">Nog geen back-up</string>
     <string name="auto_backup_now">Nu maken</string>
     <string name="auto_backup_channel">Back-up</string>

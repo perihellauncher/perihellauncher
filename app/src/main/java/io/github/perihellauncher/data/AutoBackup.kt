@@ -38,9 +38,12 @@ data class AutoBackupConfig(
     val folder: Boolean = true,
     val keep: Int = AutoBackup.DEFAULT_KEEP,
     val lastTime: Long = 0L,
-    val lastError: String? = null,
+    val lastError: BackupError? = null,
     val lastHash: String? = null,
 )
+
+/** Why the last automatic backup failed. */
+enum class BackupError { MISSING, ACCESS, OTHER }
 
 /** One backup file in the chosen folder. */
 data class BackupFile(val name: String, val uri: Uri, val modified: Long)
@@ -59,7 +62,7 @@ object AutoBackup {
     private const val JOB_ID = 6_500
     private const val AUTO_PREFIX = "perihel-backup-auto-"
     private const val MIME = "application/json"
-    private val stamp = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm")
+    private val stamp = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss")
 
     private val everyKey = stringPreferencesKey("every")
     private val targetKey = stringPreferencesKey("target")
@@ -76,7 +79,7 @@ object AutoBackup {
             folder = p[folderKey] ?: true,
             keep = (p[keepKey] ?: DEFAULT_KEEP).coerceIn(1, MAX_KEEP),
             lastTime = p[lastTimeKey] ?: 0L,
-            lastError = p[lastErrorKey],
+            lastError = p[lastErrorKey]?.let { v -> BackupError.entries.firstOrNull { it.name == v } ?: BackupError.OTHER },
             lastHash = p[lastHashKey],
         )
     }.distinctUntilChanged()
@@ -148,7 +151,7 @@ object AutoBackup {
                 it[lastHashKey] = hash
                 it.remove(lastErrorKey)
             } else {
-                it[lastErrorKey] = error.message ?: error.javaClass.simpleName
+                it[lastErrorKey] = errorKind(error).name
             }
         }
         result.isSuccess
@@ -162,7 +165,7 @@ object AutoBackup {
         Backup.write(context, file, text)
         // Only the automatic backups count; one made by hand in the same folder stays.
         list(context, tree).filter { it.name.startsWith(AUTO_PREFIX) }
-            .sortedByDescending { it.name }
+            .sortedWith(compareByDescending<BackupFile> { it.modified }.thenByDescending { it.name })
             .drop(keep)
             .forEach { runCatching { DocumentsContract.deleteDocument(resolver, it.uri) } }
     }
@@ -197,6 +200,15 @@ object AutoBackup {
                 if (c.moveToFirst()) c.getString(0) else null
             }
         }.getOrNull() ?: uri.lastPathSegment ?: uri.toString()
+    }
+
+    /** Why a backup failed, in words the settings can show. */
+    private fun errorKind(error: Throwable): BackupError = when {
+        error is SecurityException -> BackupError.ACCESS
+        error is java.io.FileNotFoundException -> BackupError.MISSING
+        error.message?.contains("Missing file", ignoreCase = true) == true -> BackupError.MISSING
+        error is IllegalArgumentException -> BackupError.MISSING
+        else -> BackupError.OTHER
     }
 
     private fun sha256(text: String): String =
