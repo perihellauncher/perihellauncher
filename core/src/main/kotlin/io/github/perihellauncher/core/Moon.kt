@@ -83,19 +83,28 @@ object Moon {
      * the narrow side less a margin, in the corner, at the edge or in the middle of [spot].
      */
     fun circle(width: Int, height: Int, spot: SunSpot, zoom: Float, scale: Float = 1f): SunCircle {
-        val short = minOf(width, height)
+        // Android shows the home wallpaper up to SYSTEM_ZOOM larger, around the middle of the
+        // screen, so the moon is placed in that smaller frame and stays whole either way.
+        val w = width / SYSTEM_ZOOM
+        val h = height / SYSTEM_ZOOM
+        val short = minOf(w, h)
         val margin = short * 0.06f
         // [scale] is the moon's distance; near the earth it grows, but never past the margin.
         val radius = ((short / 2f - margin) * zoom.coerceIn(MIN_ZOOM, MAX_ZOOM) * scale).coerceAtMost(short / 2f - margin)
         // At the top it stays clear of the status bar and the clock.
-        val top = height * 0.1f + radius
-        fun along(f: Float, size: Int, low: Float) = when (f) {
+        val top = h * 0.1f + radius
+        fun along(f: Float, size: Float, low: Float) = when (f) {
             0f -> low
             1f -> size - margin - radius
             else -> size / 2f
         }
-        return SunCircle(along(spot.x, width, margin + radius), along(spot.y, height, top), radius)
+        val left = (width - w) / 2f
+        val up = (height - h) / 2f
+        return SunCircle(left + along(spot.x, w, margin + radius), up + along(spot.y, h, top), radius)
     }
+
+    /** How much larger Android may show the home wallpaper than the screen. */
+    const val SYSTEM_ZOOM = 1.1f
 
     private fun days(millis: Long) = millis / DAY_MS - 0.5 + J1970 - J2000
 

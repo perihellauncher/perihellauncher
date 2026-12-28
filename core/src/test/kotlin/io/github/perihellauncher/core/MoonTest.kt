@@ -89,7 +89,13 @@ class MoonTest {
         for (spot in SunSpot.entries) {
             for (scale in listOf(1f, 1.08f)) for ((w, h) in listOf(1080 to 2400, 2400 to 1080)) {
                 val c = Moon.circle(w, h, spot, Moon.MAX_ZOOM, scale)
-                assertTrue(c.x - c.radius >= 0 && c.x + c.radius <= w && c.y - c.radius >= 0 && c.y + c.radius <= h, "${spot.name} $w $scale")
+                // Also when Android shows it larger around the middle.
+                val z = Moon.SYSTEM_ZOOM
+                val x0 = w / 2f + (c.x - c.radius - w / 2f) * z
+                val x1 = w / 2f + (c.x + c.radius - w / 2f) * z
+                val y0 = h / 2f + (c.y - c.radius - h / 2f) * z
+                val y1 = h / 2f + (c.y + c.radius - h / 2f) * z
+                assertTrue(x0 >= 0 && x1 <= w && y0 >= 0 && y1 <= h, "${spot.name} $w $scale")
             }
         }
     }
