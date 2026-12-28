@@ -121,6 +121,14 @@ internal fun SunScreen(onBack: () -> Unit) {
                 onChange = { on -> change { it.copy(enabled = on) } },
             )
         }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.sun_lock_screen),
+                summary = stringResource(R.string.sun_lock_screen_summary),
+                checked = setup.lockScreen,
+                onChange = { on -> change { it.copy(lockScreen = on) } },
+            )
+        }
         item { SubTitle(stringResource(R.string.sun_colour)) }
         item {
             Row(

@@ -59,6 +59,7 @@ data class SunSetup(
     val source: SunSource = SunSource.NEWEST,
     val hours: Int = Sun.DEFAULT_HOURS,
     val wifiOnly: Boolean = true,
+    val lockScreen: Boolean = false,
     val lastTime: Long = 0L,
     val lastSource: String? = null,
     val lastFailed: Boolean = false,
@@ -88,6 +89,7 @@ object SunWallpaper {
     private val sourceKey = stringPreferencesKey("sun_source")
     private val hoursKey = intPreferencesKey("sun_hours")
     private val wifiKey = booleanPreferencesKey("sun_wifi_only")
+    private val lockKey = booleanPreferencesKey("sun_lock_screen")
     private val lastTimeKey = longPreferencesKey("sun_last_time")
     private val lastSourceKey = stringPreferencesKey("sun_last_source")
     private val lastFailedKey = booleanPreferencesKey("sun_last_failed")
@@ -101,6 +103,7 @@ object SunWallpaper {
             source = SunSource.entries.firstOrNull { it.name == p[sourceKey] } ?: SunSource.NEWEST,
             hours = p[hoursKey]?.takeIf { it in Sun.refreshHours } ?: Sun.DEFAULT_HOURS,
             wifiOnly = p[wifiKey] ?: true,
+            lockScreen = p[lockKey] ?: false,
             lastTime = p[lastTimeKey] ?: 0L,
             lastSource = p[lastSourceKey],
             lastFailed = p[lastFailedKey] ?: false,
@@ -119,6 +122,7 @@ object SunWallpaper {
             p[sourceKey] = after.source.name
             p[hoursKey] = after.hours
             p[wifiKey] = after.wifiOnly
+            p[lockKey] = after.lockScreen
         }
         schedule(context, after)
         if (!after.enabled) return
@@ -183,7 +187,14 @@ object SunWallpaper {
         val long = maxOf(bounds.width(), bounds.height())
         val sideways = landscape
         val bitmap = if (sideways) render(context, setup, long, short) else render(context, setup, short, long)
-        WallpaperManager.getInstance(context).setBitmap(bitmap, null, true, WallpaperManager.FLAG_SYSTEM)
+        val manager = WallpaperManager.getInstance(context)
+        manager.setBitmap(bitmap, null, true, WallpaperManager.FLAG_SYSTEM)
+        // The lock screen gets the upright picture: phones show it upright.
+        if (setup.lockScreen) {
+            val upright = if (sideways) render(context, setup, short, long) else bitmap
+            manager.setBitmap(upright, null, true, WallpaperManager.FLAG_LOCK)
+            if (upright !== bitmap) upright.recycle()
+        }
         bitmap.recycle()
         applied = sideways
     }
