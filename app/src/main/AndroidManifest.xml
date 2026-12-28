@@ -17,6 +17,8 @@
     <!-- Automatic backup: the job comes back after a restart, and a failed backup may say so. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- "Sun of today": Perihel sets the wallpaper itself. -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <!-- READ_SMS and the badge service are only in the full edition: see src/full. -->
 
     <!-- A launcher needs to see every launchable app; this is the documented exception. -->
@@ -104,6 +106,12 @@
         <!-- The automatic backup, run by Android's job scheduler. -->
         <service
             android:name=".data.AutoBackupJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Fetches a fresh sun for the wallpaper (full edition). -->
+        <service
+            android:name=".wallpaper.SunJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 

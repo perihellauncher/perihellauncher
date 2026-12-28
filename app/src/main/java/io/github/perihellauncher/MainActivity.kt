@@ -11,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.perihellauncher.data.AutoBackup
 import io.github.perihellauncher.data.OptionsStore
+import io.github.perihellauncher.wallpaper.SunWallpaper
 import io.github.perihellauncher.data.ScreenPositions
 import kotlinx.coroutines.launch
 import android.graphics.Color
@@ -45,7 +46,10 @@ class MainActivity : ComponentActivity() {
         ScreenPositions.update(resources.configuration)
         super.onCreate(savedInstanceState)
         widgetBinder = WidgetBinder(this)
-        lifecycleScope.launch { AutoBackup.ensureScheduled(this@MainActivity) }
+        lifecycleScope.launch {
+            AutoBackup.ensureScheduled(this@MainActivity)
+            SunWallpaper.ensureScheduled(this@MainActivity)
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 OptionsStore(this@MainActivity).allowRotation.collect { allowed ->

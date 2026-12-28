@@ -105,6 +105,8 @@ import java.time.LocalDate
 import io.github.perihellauncher.data.AutoBackup
 import io.github.perihellauncher.data.AutoBackupConfig
 import io.github.perihellauncher.data.Backup
+import io.github.perihellauncher.wallpaper.SunSetup
+import io.github.perihellauncher.wallpaper.SunWallpaper
 import io.github.perihellauncher.data.BackupFile
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -159,6 +161,7 @@ private object Screen {
     const val HIDDEN = "hidden"
     const val ICONS = "icons"
     const val FONTS = "fonts"
+    const val SUN = "sun"
     const val TAB_PREFIX = "tab:"
 }
 
@@ -179,6 +182,7 @@ private fun SettingsRoot(viewModel: SettingsViewModel = viewModel()) {
                 screen == Screen.HIDDEN -> HiddenAppsScreen(viewModel, onBack = { screen = Screen.MAIN })
                 screen == Screen.ICONS -> IconsScreen(viewModel, onBack = { screen = Screen.MAIN })
                 screen == Screen.FONTS -> FontsScreen(viewModel, onBack = { screen = Screen.MAIN })
+                screen == Screen.SUN -> SunScreen(onBack = { screen = Screen.MAIN })
                 screen.startsWith(Screen.TAB_PREFIX) -> TabAppsScreen(
                     viewModel = viewModel,
                     tabId = screen.removePrefix(Screen.TAB_PREFIX),
@@ -190,6 +194,7 @@ private fun SettingsRoot(viewModel: SettingsViewModel = viewModel()) {
                     onOpenHidden = { screen = Screen.HIDDEN },
                     onOpenIcons = { screen = Screen.ICONS },
                     onOpenFonts = { screen = Screen.FONTS },
+                    onOpenSun = { screen = Screen.SUN },
                 )
             }
         }
@@ -203,6 +208,7 @@ private fun MainScreen(
     onOpenHidden: () -> Unit,
     onOpenIcons: () -> Unit,
     onOpenFonts: () -> Unit,
+    onOpenSun: () -> Unit,
 ) {
     val context = LocalContext.current
     var isDefault by remember { mutableStateOf(SystemActions.isDefaultHome(context)) }
@@ -451,6 +457,16 @@ private fun MainScreen(
                 onClick = onOpenIcons,
                 chevron = true,
                 modifier = Modifier.testTag("setting_icons"),
+            )
+        }
+        item {
+            val sun by remember { SunWallpaper.setup(context) }.collectAsStateWithLifecycle(SunSetup())
+            SettingRow(
+                title = stringResource(R.string.sun_title),
+                summary = sunSummary(sun),
+                onClick = onOpenSun,
+                chevron = true,
+                modifier = Modifier.testTag("setting_sun"),
             )
         }
         item {
