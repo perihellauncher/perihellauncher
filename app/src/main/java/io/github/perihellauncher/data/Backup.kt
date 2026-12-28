@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import io.github.perihellauncher.wallpaper.wallpaperDataStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -33,6 +34,7 @@ object Backup {
         "drawer" to context.drawerDataStore,
         "gestures" to context.gestureDataStore,
         "options" to context.optionsDataStore,
+        "wallpaper" to context.wallpaperDataStore,
     )
 
     /** Writes the backup to [uri], a file the user picked. */
