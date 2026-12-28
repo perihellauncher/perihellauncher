@@ -487,6 +487,19 @@ object SunWallpaper {
 
     /** The sun on black at [width] by [height] pixels. */
     private fun renderSun(context: Context, setup: SunSetup, width: Int, height: Int): Bitmap {
+        val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        canvas.drawColor(Color.BLACK)
+        val (image, disk) = image(context, setup.wavelength) ?: return out
+        val circle = Sun.circle(width, height, setup.spot, setup.zoom)
+        // The image is scaled so that its disk gets the radius of the circle.
+        val side = circle.radius * 2f / disk
+        val dest = RectF(circle.x - side / 2f, circle.y - side / 2f, circle.x + side / 2f, circle.y + side / 2f)
+        canvas.drawBitmap(image, null, dest, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        image.recycle()
+        return out
+    }
+
     /** The image to draw and how much of its width the disk takes: a fetched one of this colour, or the one that comes along. */
     private fun image(context: Context, wavelength: SunWavelength): Pair<Bitmap, Float>? {
         cached(context)?.takeIf { it.wavelength == wavelength }?.let { file ->
