@@ -82,10 +82,11 @@ object Moon {
      * The moon's disk on a screen of [width] by [height] pixels, always whole: at zoom 1 as wide as
      * the narrow side less a margin, in the corner, at the edge or in the middle of [spot].
      */
-    fun circle(width: Int, height: Int, spot: SunSpot, zoom: Float): SunCircle {
+    fun circle(width: Int, height: Int, spot: SunSpot, zoom: Float, scale: Float = 1f): SunCircle {
         val short = minOf(width, height)
         val margin = short * 0.06f
-        val radius = (short / 2f - margin) * zoom.coerceIn(MIN_ZOOM, MAX_ZOOM)
+        // [scale] is the moon's distance; near the earth it grows, but never past the margin.
+        val radius = ((short / 2f - margin) * zoom.coerceIn(MIN_ZOOM, MAX_ZOOM) * scale).coerceAtMost(short / 2f - margin)
         // At the top it stays clear of the status bar and the clock.
         val top = height * 0.1f + radius
         fun along(f: Float, size: Int, low: Float) = when (f) {

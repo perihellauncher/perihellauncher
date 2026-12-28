@@ -87,8 +87,10 @@ class MoonTest {
     @Test
     fun moonStaysOnTheScreen() {
         for (spot in SunSpot.entries) {
-            val c = Moon.circle(1080, 2400, spot, Moon.MAX_ZOOM)
-            assertTrue(c.x - c.radius >= 0 && c.x + c.radius <= 1080 && c.y - c.radius >= 0 && c.y + c.radius <= 2400, spot.name)
+            for (scale in listOf(1f, 1.08f)) for ((w, h) in listOf(1080 to 2400, 2400 to 1080)) {
+                val c = Moon.circle(w, h, spot, Moon.MAX_ZOOM, scale)
+                assertTrue(c.x - c.radius >= 0 && c.x + c.radius <= w && c.y - c.radius >= 0 && c.y + c.radius <= h, "${spot.name} $w $scale")
+            }
         }
     }
 }

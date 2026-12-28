@@ -713,8 +713,8 @@ object SunWallpaper {
         val canvas = Canvas(out)
         canvas.drawColor(Color.BLACK)
         val state = Moon.at(now)
-        val circle = Moon.circle(width, height, look.moonSpot, look.moonZoom)
-        val radius = circle.radius * (Moon.MEAN_KM / state.distanceKm).toFloat()
+        val circle = Moon.circle(width, height, look.moonSpot, look.moonZoom, (Moon.MEAN_KM / state.distanceKm).toFloat())
+        val radius = circle.radius
         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
         if (setup.southUp) canvas.rotate(180f, circle.x, circle.y)
         val nasa = if (BuildConfig.FULL_EDITION) moonCached(context, now) else null
