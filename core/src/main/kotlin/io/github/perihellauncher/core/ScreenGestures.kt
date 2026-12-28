@@ -15,6 +15,9 @@ sealed interface ScreenAction {
 
     /** Locks the screen; only in the full edition, through its accessibility service. */
     data object LockScreen : ScreenAction
+
+    /** Shows the wallpaper without blur and dim for a moment. */
+    data object SharpWallpaper : ScreenAction
     data class OpenApp(val key: AppKey) : ScreenAction
 }
 
@@ -23,7 +26,8 @@ enum class DockSwipe { OFF, BRIGHTNESS, VOLUME, LAST_DESKTOP }
 
 /**
  * The action chosen for every screen gesture. Gestures that were never set use [DEFAULTS]:
- * two fingers down opens Quick Settings, the others do nothing.
+ * two fingers down opens Quick Settings, a double tap shows the wallpaper sharp (which only
+ * does something with a blurred or dimmed wallpaper), the others do nothing.
  */
 class ScreenGestures(private val set: Map<ScreenGesture, ScreenAction> = emptyMap()) {
 
@@ -33,11 +37,16 @@ class ScreenGestures(private val set: Map<ScreenGesture, ScreenAction> = emptyMa
 
     /**
      * The gestures that do something. Without [lockAllowed] (the standard edition)
-     * a saved screen lock does nothing.
+     * a saved screen lock does nothing; without [sharpAllowed] (a wallpaper that is neither
+     * blurred nor dimmed) showing it sharp does nothing either.
      */
-    fun active(lockAllowed: Boolean): Map<ScreenGesture, ScreenAction> = ScreenGesture.entries
+    fun active(lockAllowed: Boolean, sharpAllowed: Boolean = false): Map<ScreenGesture, ScreenAction> = ScreenGesture.entries
         .associateWith { action(it) }
-        .filterValues { it != ScreenAction.Nothing && (lockAllowed || it != ScreenAction.LockScreen) }
+        .filterValues {
+            it != ScreenAction.Nothing &&
+                (lockAllowed || it != ScreenAction.LockScreen) &&
+                (sharpAllowed || it != ScreenAction.SharpWallpaper)
+        }
 
     /** An app that is no longer installed is forgotten, so its gesture falls back to its default. */
     fun keepOnly(installed: Set<AppKey>): ScreenGestures {
@@ -58,7 +67,10 @@ class ScreenGestures(private val set: Map<ScreenGesture, ScreenAction> = emptyMa
     override fun hashCode(): Int = set.hashCode()
 
     companion object {
-        val DEFAULTS: Map<ScreenGesture, ScreenAction> = mapOf(ScreenGesture.TWO_FINGERS_DOWN to ScreenAction.QuickSettings)
+        val DEFAULTS: Map<ScreenGesture, ScreenAction> = mapOf(
+            ScreenGesture.TWO_FINGERS_DOWN to ScreenAction.QuickSettings,
+            ScreenGesture.DOUBLE_TAP to ScreenAction.SharpWallpaper,
+        )
 
         private val NAMES: Map<String, ScreenAction> = mapOf(
             "nothing" to ScreenAction.Nothing,
@@ -68,6 +80,7 @@ class ScreenGestures(private val set: Map<ScreenGesture, ScreenAction> = emptyMa
             "drawer" to ScreenAction.Drawer,
             "settings" to ScreenAction.Settings,
             "lock" to ScreenAction.LockScreen,
+            "sharp_wallpaper" to ScreenAction.SharpWallpaper,
         )
 
         /** Reads [serialize] output; lines that cannot be read are skipped. */

@@ -44,12 +44,14 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /**
  * How Perihel looks. Transparency is in percent (0 = solid); blur is 0 (off) to 100.
- * [accent] is used when [dynamicColor] (Material You) is off.
+ * [accent] is used when [dynamicColor] (Material You) is off, unless [accentFromWallpaper]
+ * takes the main colour of the wallpaper instead.
  */
 data class ThemeOptions(
     val mode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
     val accent: Int = DEFAULT_ACCENT,
+    val accentFromWallpaper: Boolean = false,
     val amoled: Boolean = false,
     val dockTransparency: Int = 12,
     val drawerTransparency: Int = 38,
@@ -80,6 +82,7 @@ class OptionsStore(context: Context) {
     private val themeModeKey = stringPreferencesKey("theme_mode")
     private val dynamicColorKey = booleanPreferencesKey("dynamic_color")
     private val accentKey = intPreferencesKey("accent")
+    private val accentWallpaperKey = booleanPreferencesKey("accent_wallpaper")
     private val amoledKey = booleanPreferencesKey("amoled")
     private val dockTransparencyKey = intPreferencesKey("dock_transparency")
     private val drawerTransparencyKey = intPreferencesKey("drawer_transparency")
@@ -92,6 +95,7 @@ class OptionsStore(context: Context) {
             mode = enumOr(prefs[themeModeKey], ThemeMode.SYSTEM),
             dynamicColor = prefs[dynamicColorKey] ?: defaults.dynamicColor,
             accent = prefs[accentKey] ?: defaults.accent,
+            accentFromWallpaper = prefs[accentWallpaperKey] ?: defaults.accentFromWallpaper,
             amoled = prefs[amoledKey] ?: defaults.amoled,
             dockTransparency = percent(prefs[dockTransparencyKey], defaults.dockTransparency),
             drawerTransparency = percent(prefs[drawerTransparencyKey], defaults.drawerTransparency),
@@ -102,7 +106,11 @@ class OptionsStore(context: Context) {
 
     suspend fun setThemeMode(value: ThemeMode) = store.edit { it[themeModeKey] = value.name }
     suspend fun setDynamicColor(value: Boolean) = store.edit { it[dynamicColorKey] = value }
-    suspend fun setAccent(value: Int) = store.edit { it[accentKey] = value }
+    suspend fun setAccent(value: Int) = store.edit {
+        it[accentKey] = value
+        it[accentWallpaperKey] = false
+    }
+    suspend fun setAccentFromWallpaper(value: Boolean) = store.edit { it[accentWallpaperKey] = value }
     suspend fun setAmoled(value: Boolean) = store.edit { it[amoledKey] = value }
     suspend fun setDockTransparency(value: Int) = store.edit { it[dockTransparencyKey] = value.coerceIn(0, 100) }
     suspend fun setDrawerTransparency(value: Int) = store.edit { it[drawerTransparencyKey] = value.coerceIn(0, 100) }

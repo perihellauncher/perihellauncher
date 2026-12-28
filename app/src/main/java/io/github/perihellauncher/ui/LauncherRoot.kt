@@ -32,6 +32,7 @@ import io.github.perihellauncher.core.Swipe
 import io.github.perihellauncher.data.Shortcuts
 import io.github.perihellauncher.data.DockStore
 import io.github.perihellauncher.data.ScreenPositions
+import io.github.perihellauncher.wallpaper.SunSetup
 import io.github.perihellauncher.wallpaper.SunWallpaper
 import androidx.compose.ui.platform.LocalConfiguration
 import io.github.perihellauncher.settings.SettingsActivity
@@ -43,7 +44,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.snapshotFlow
 import io.github.perihellauncher.core.DrawerFolder
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -139,6 +143,14 @@ fun LauncherRoot(
     // "Sun of today" is drawn again when the screen turns, so its corner stays its corner.
     val sideways = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
     LaunchedEffect(sideways) { SunWallpaper.follow(context, sideways) }
+    val wallpaper by remember { SunWallpaper.setup(context) }.collectAsStateWithLifecycle(SunSetup())
+    var sharpWallpaper by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    var aboutWallpaper by remember { mutableStateOf(false) }
+    // A folder of photos shows the next one when the launcher comes back on a new day.
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        scope.launch { SunWallpaper.catchUp(context) }
+        onPauseOrDispose { }
+    }
 
     val tabs by viewModel.tabs.collectAsStateWithLifecycle()
     val ownTabs by viewModel.ownTabs.collectAsStateWithLifecycle()
@@ -604,16 +616,19 @@ fun LauncherRoot(
     val lockLayout = stringResource(R.string.lock_layout)
     val unlockLayout = stringResource(R.string.unlock_layout)
     val addWidget = stringResource(R.string.add_widget)
+    val aboutWallpaperLabel = stringResource(R.string.wall_about)
+    val aboutWallpaperAction = IconAction(aboutWallpaperLabel, R.drawable.ic_info) { aboutWallpaper = true }
     val emptySpotActions: (Int, Cell) -> List<IconAction> = { page, cell ->
         val lockToggle = if (layoutLocked) {
             IconAction(unlockLayout, R.drawable.ic_lock_open) { viewModel.setLayoutLocked(false) }
         } else {
             IconAction(lockLayout, R.drawable.ic_lock) { viewModel.setLayoutLocked(true) }
         }
-        if (layoutLocked) listOf(
+        if (layoutLocked) listOfNotNull(
             lockToggle,
+            aboutWallpaperAction.takeIf { wallpaper.enabled },
             IconAction(settings, R.drawable.ic_settings) { context.startActivity(SettingsActivity.intent(context)) },
-        ) else listOf(
+        ) else listOfNotNull(
             IconAction(addWidget, R.drawable.ic_widgets) { picker = WidgetPlace.Desktop(page) to cell },
             IconAction(addPage, R.drawable.ic_add) {
                 showNewPage = true
@@ -624,6 +639,7 @@ fun LauncherRoot(
             },
             IconAction(gridLabel, R.drawable.ic_apps) { editingDesktopGrid = true },
             lockToggle,
+            aboutWallpaperAction.takeIf { wallpaper.enabled },
             IconAction(settings, R.drawable.ic_settings) { context.startActivity(SettingsActivity.intent(context)) },
         )
     }
@@ -644,11 +660,14 @@ fun LauncherRoot(
             }
             ScreenAction.Settings -> context.startActivity(SettingsActivity.intent(context))
             ScreenAction.LockScreen -> SystemActions.lockScreen(context)
+            ScreenAction.SharpWallpaper -> scope.launch {
+                sharpWallpaper = withContext(Dispatchers.IO) { SunWallpaper.sharp(context)?.asImageBitmap() }
+            }
             is ScreenAction.OpenApp -> viewModel.appFor(action.key)?.let(::launch)
         }
     }
     val screenHandlers: Map<io.github.perihellauncher.core.ScreenGesture, () -> Unit> =
-        screenGestures.active(lockAllowed = BuildConfig.FULL_EDITION).mapValues { (_, action) -> { runScreenAction(action) } }
+        screenGestures.active(lockAllowed = BuildConfig.FULL_EDITION, sharpAllowed = wallpaper.softened).mapValues { (_, action) -> { runScreenAction(action) } }
 
     var brightnessShown by remember { mutableStateOf<Int?>(null) }
     var lastPermissionPrompt by remember { mutableStateOf(0L) }
@@ -904,12 +923,13 @@ fun LauncherRoot(
                         widgets = center,
                         dockLeft = dockLeft,
                         onAddWidget = if (layoutLocked) null else { cell -> picker = WidgetPlace.Center to cell },
-                        extraActions = listOf(
+                        extraActions = listOfNotNull(
                             if (layoutLocked) {
                                 IconAction(unlockLayout, R.drawable.ic_lock_open) { viewModel.setLayoutLocked(false) }
                             } else {
                                 IconAction(lockLayout, R.drawable.ic_lock) { viewModel.setLayoutLocked(true) }
                             },
+                            aboutWallpaperAction.takeIf { wallpaper.enabled },
                         ),
                         widgetActions = { widgetActions(WidgetPlace.Center, it) },
                         onOpenDrawer = openDrawer,
@@ -1189,6 +1209,8 @@ fun LauncherRoot(
                     onDismiss = ::closeSearch,
                 )
             }
+            // Above everything: the wallpaper as it is, without blur or dim.
+            sharpWallpaper?.let { image -> SharpWallpaper(image) { sharpWallpaper = null } }
         }
 
         editing?.let { app ->
@@ -1245,6 +1267,7 @@ fun LauncherRoot(
                 onDismiss = { editingDesktopGrid = false },
             )
         }
+        if (aboutWallpaper) AboutWallpaperDialog(wallpaper) { aboutWallpaper = false }
         confirmRemovePage?.let { page ->
             AlertDialog(
                 onDismissRequest = { confirmRemovePage = null },

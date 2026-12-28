@@ -58,6 +58,7 @@ fun screenActionLabel(action: ScreenAction, appFor: (AppKey) -> LoadedApp?): Str
     } else {
         stringResource(R.string.gesture_nothing)
     }
+    ScreenAction.SharpWallpaper -> stringResource(R.string.screen_action_sharp_wallpaper)
     is ScreenAction.OpenApp -> appFor(action.key)?.label ?: stringResource(R.string.gesture_nothing)
 }
 
@@ -103,6 +104,7 @@ fun ScreenActionDialog(
         add(ScreenAction.Drawer)
         add(ScreenAction.Settings)
         if (BuildConfig.FULL_EDITION) add(ScreenAction.LockScreen)
+        add(ScreenAction.SharpWallpaper)
     }
     val byKey = remember(apps) { apps.associateBy { it.key } }
     AlertDialog(
