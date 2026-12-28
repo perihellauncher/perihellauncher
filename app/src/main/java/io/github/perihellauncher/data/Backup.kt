@@ -37,11 +37,16 @@ object Backup {
 
     /** Writes the backup to [uri], a file the user picked. */
     suspend fun export(context: Context, uri: Uri) = withContext(Dispatchers.IO) {
+        write(context, uri, snapshot(context))
+    }
+
+    /** The backup as text, the same every time as long as nothing was changed. */
+    suspend fun snapshot(context: Context): String = withContext(Dispatchers.IO) {
         val root = JSONObject().put("format", FORMAT).put("version", VERSION)
         val all = JSONObject()
         stores(context).forEach { (name, store) ->
             val values = JSONObject()
-            store.data.first().asMap().forEach { (key, value) ->
+            store.data.first().asMap().entries.sortedBy { it.key.name }.forEach { (key, value) ->
                 val (type, json) = when (value) {
                     is Boolean -> "b" to value
                     is Int -> "i" to value
@@ -49,7 +54,7 @@ object Backup {
                     is Float -> "f" to value.toDouble()
                     is Double -> "d" to value
                     is String -> "s" to value
-                    is Set<*> -> "ss" to JSONArray(value.map { it.toString() })
+                    is Set<*> -> "ss" to JSONArray(value.map { it.toString() }.sorted())
                     else -> return@forEach
                 }
                 values.put(key.name, JSONObject().put("t", type).put("v", json))
@@ -57,8 +62,13 @@ object Backup {
             all.put(name, values)
         }
         root.put("stores", all)
+        root.toString(2)
+    }
+
+    /** Writes [text] to [uri], replacing what the file held. */
+    fun write(context: Context, uri: Uri, text: String) {
         val stream = context.contentResolver.openOutputStream(uri, "wt") ?: error("Cannot write the backup")
-        stream.use { it.write(root.toString(2).toByteArray()) }
+        stream.use { it.write(text.toByteArray()) }
     }
 
     /**

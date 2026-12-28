@@ -14,6 +14,9 @@
     <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
     <!-- Favourite contacts on the left page and contacts in the search, only after the user allows it. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Automatic backup: the job comes back after a restart, and a failed backup may say so. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- READ_SMS and the badge service are only in the full edition: see src/full. -->
 
     <!-- A launcher needs to see every launchable app; this is the documented exception. -->
@@ -98,6 +101,12 @@
         </activity>
 
         <!-- Quick Settings tile: Perihel light or dark. -->
+        <!-- The automatic backup, run by Android's job scheduler. -->
+        <service
+            android:name=".data.AutoBackupJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <service
             android:name=".system.ThemeTileService"
             android:exported="true"
