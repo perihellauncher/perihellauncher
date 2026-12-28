@@ -202,7 +202,7 @@ internal fun SunScreen(onBack: () -> Unit) {
         if (setup.mode == WallpaperMode.PHOTO) {
             item { SubTitle(stringResource(R.string.wall_photo_crop)) }
             item {
-                CropPicker(setup) { x, y -> change { it.copy(photoX = x, photoY = y) } }
+                Column { CropPicker(setup) { x, y -> change { it.copy(photoX = x, photoY = y) } } }
             }
             item {
                 OutlinedButton(onClick = ::choosePhoto, modifier = Modifier.padding(horizontal = 24.dp).testTag("wall_photo_pick")) {
@@ -341,14 +341,16 @@ internal fun SunScreen(onBack: () -> Unit) {
         if (setup.enabled) {
             item { SubTitle(stringResource(R.string.wall_effects)) }
             item {
-                PercentSlider(stringResource(R.string.wall_blur, blur), blur, { blur = it }, { change { it.copy(blur = blur) } }, "wall_blur")
-                PercentSlider(stringResource(R.string.wall_dim, dim), dim, { dim = it }, { change { it.copy(dim = dim) } }, "wall_dim")
-                Text(
-                    stringResource(R.string.wall_effects_summary),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                )
+                Column {
+                    PercentSlider(stringResource(R.string.wall_blur, blur), blur, { blur = it }, { change { it.copy(blur = blur) } }, "wall_blur")
+                    PercentSlider(stringResource(R.string.wall_dim, dim), dim, { dim = it }, { change { it.copy(dim = dim) } }, "wall_dim")
+                    Text(
+                        stringResource(R.string.wall_effects_summary),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                    )
+                }
             }
             item {
                 SwitchRow(
@@ -360,8 +362,10 @@ internal fun SunScreen(onBack: () -> Unit) {
             }
             if (setup.lockScreen) {
                 item {
-                    PercentSlider(stringResource(R.string.wall_blur, lockBlur), lockBlur, { lockBlur = it }, { change { it.copy(lockBlur = lockBlur) } }, "wall_lock_blur")
-                    PercentSlider(stringResource(R.string.wall_dim, lockDim), lockDim, { lockDim = it }, { change { it.copy(lockDim = lockDim) } }, "wall_lock_dim")
+                    Column {
+                        PercentSlider(stringResource(R.string.wall_blur, lockBlur), lockBlur, { lockBlur = it }, { change { it.copy(lockBlur = lockBlur) } }, "wall_lock_blur")
+                        PercentSlider(stringResource(R.string.wall_dim, lockDim), lockDim, { lockDim = it }, { change { it.copy(lockDim = lockDim) } }, "wall_lock_dim")
+                    }
                 }
             }
         }
