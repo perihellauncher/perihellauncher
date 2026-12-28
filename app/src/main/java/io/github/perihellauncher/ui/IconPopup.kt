@@ -53,6 +53,9 @@ import io.github.perihellauncher.system.SystemActions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** How many buttons fit in one row of the long-press menu. */
+private const val MAX_PER_ROW = 5
+
 /** One button in the top row of the long-press menu. */
 data class IconAction(
     val label: String,
@@ -125,27 +128,30 @@ fun ButtonPopup(
         ) {
             // As wide as the widest row, so the buttons spread over the shortcut rows.
             Column(Modifier.width(IntrinsicSize.Max).padding(vertical = 8.dp)) {
-                Row(
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                ) {
-                    actions.forEach { action ->
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .semantics { contentDescription = action.label }
-                                .clickable(role = Role.Button) {
-                                    onDismiss()
-                                    action.onClick()
-                                },
-                        ) {
-                            Image(
-                                painter = painterResource(action.icon),
-                                contentDescription = null,
-                                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
-                                modifier = Modifier.size(26.dp),
-                            )
+                // At most five buttons to a row, so a long menu wraps instead of losing its last buttons.
+                actions.chunked(MAX_PER_ROW).forEach { row ->
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    ) {
+                        row.forEach { action ->
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .semantics { contentDescription = action.label }
+                                    .clickable(role = Role.Button) {
+                                        onDismiss()
+                                        action.onClick()
+                                    },
+                            ) {
+                                Image(
+                                    painter = painterResource(action.icon),
+                                    contentDescription = null,
+                                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
+                                    modifier = Modifier.size(26.dp),
+                                )
+                            }
                         }
                     }
                 }
