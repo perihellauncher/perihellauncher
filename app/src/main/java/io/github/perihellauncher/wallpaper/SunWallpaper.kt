@@ -127,7 +127,9 @@ object SunWallpaper {
     }
 
     /** The job is there when it should be, after an update or a restore. */
-    suspend fun ensureScheduled(context: Context) = schedule(context, setup(context).first())
+    suspend fun ensureScheduled(context: Context) {
+        runCatching { schedule(context, setup(context).first()) }
+    }
 
     private fun schedule(context: Context, setup: SunSetup) {
         val scheduler = context.getSystemService(JobScheduler::class.java)
@@ -143,7 +145,8 @@ object SunWallpaper {
             .setPersisted(true)
             .build()
         val pending = scheduler.getPendingJob(JOB_ID)
-        if (pending == null || pending.intervalMillis != period || pending.networkType != network) scheduler.schedule(wanted)
+        // A failed schedule (a permission missing on some phone) must never stop the launcher.
+        if (pending == null || pending.intervalMillis != period || pending.networkType != network) runCatching { scheduler.schedule(wanted) }
     }
 
     /**
@@ -174,11 +177,27 @@ object SunWallpaper {
         val setup = setup(context).first()
         if (!setup.enabled) return@withContext
         val bounds = context.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
-        val width = minOf(bounds.width(), bounds.height())
-        val height = maxOf(bounds.width(), bounds.height())
-        val bitmap = render(context, setup, width, height)
+        val short = minOf(bounds.width(), bounds.height())
+        val long = maxOf(bounds.width(), bounds.height())
+        val sideways = landscape
+        val bitmap = if (sideways) render(context, setup, long, short) else render(context, setup, short, long)
         WallpaperManager.getInstance(context).setBitmap(bitmap, null, true, WallpaperManager.FLAG_SYSTEM)
         bitmap.recycle()
+        applied = sideways
+    }
+
+    @Volatile private var landscape = false
+    @Volatile private var applied: Boolean? = null
+
+    /**
+     * The launcher turned: Android would only enlarge the upright picture, so the sun is drawn
+     * again for the screen as it is held now, with its corner or edge in the right place.
+     */
+    suspend fun follow(context: Context, sideways: Boolean) {
+        landscape = sideways
+        if (applied == sideways) return
+        if (!setup(context).first().enabled) return
+        runCatching { apply(context) }
     }
 
     /** The sun on black at [width] by [height] pixels, also used for the preview in the settings. */
@@ -222,18 +241,21 @@ object SunWallpaper {
         val canvas = Canvas(out)
         canvas.drawBitmap(raw, Rect(0, 0, size, size), Rect(0, 0, size, size), null)
         raw.recycle()
-        val black = Paint().apply { color = Color.BLACK }
-        // NASA writes its caption bottom left, NOAA across the bottom.
-        val captionRight = when {
-            disk > 0.9f -> 0.33f
-            disk < 0.7f -> 1f
-            else -> 0.55f
-        }
-        canvas.drawRect(0f, size * 0.95f, size * captionRight, size.toFloat(), black)
         val r = size / 2f
-        val fadeStart = maxOf(r * 0.88f, r * disk * 1.03f).coerceAtMost(r * 0.98f)
+        // NASA's visible-light disk nearly fills the image, its caption sits bottom left: cover it.
+        // The other images fade out before their caption at the bottom.
+        val fadeStart: Float
+        val fadeEnd: Float
+        if (disk > 0.9f) {
+            canvas.drawRect(0f, size * 0.95f, size * 0.33f, size.toFloat(), Paint().apply { color = Color.BLACK })
+            fadeStart = r * disk * 1.03f
+            fadeEnd = r * 0.99f
+        } else {
+            fadeStart = r * 0.83f
+            fadeEnd = r * 0.9f
+        }
         val fade = Paint().apply {
-            shader = RadialGradient(r, r, r, intArrayOf(Color.BLACK, Color.BLACK, Color.TRANSPARENT), floatArrayOf(0f, fadeStart / r, 0.99f), Shader.TileMode.CLAMP)
+            shader = RadialGradient(r, r, r, intArrayOf(Color.BLACK, Color.BLACK, Color.TRANSPARENT), floatArrayOf(0f, fadeStart / r, fadeEnd / r), Shader.TileMode.CLAMP)
             xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
         }
         canvas.drawRect(0f, 0f, size.toFloat(), size.toFloat(), fade)

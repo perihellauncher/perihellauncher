@@ -32,6 +32,7 @@ import io.github.perihellauncher.core.Swipe
 import io.github.perihellauncher.data.Shortcuts
 import io.github.perihellauncher.data.DockStore
 import io.github.perihellauncher.data.ScreenPositions
+import io.github.perihellauncher.wallpaper.SunWallpaper
 import androidx.compose.ui.platform.LocalConfiguration
 import io.github.perihellauncher.settings.SettingsActivity
 import androidx.activity.compose.BackHandler
@@ -135,6 +136,9 @@ fun LauncherRoot(
     // would land in the upright arrangement.
     val shownPosition = ScreenPositions.of(LocalConfiguration.current)
     SideEffect { ScreenPositions.set(shownPosition) }
+    // "Sun of today" is drawn again when the screen turns, so its corner stays its corner.
+    val sideways = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
+    LaunchedEffect(sideways) { SunWallpaper.follow(context, sideways) }
 
     val tabs by viewModel.tabs.collectAsStateWithLifecycle()
     val ownTabs by viewModel.ownTabs.collectAsStateWithLifecycle()

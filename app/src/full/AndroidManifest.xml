@@ -13,6 +13,8 @@
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <!-- AI sorting of the drawer tabs: app names go to the AI service the user picked, only after they confirm. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- "Sun of today" fetches only on Wi-Fi when asked: a job with a network condition needs this. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Plain http is allowed for AI sorting through a server of the user's own on the home
          network (Ollama, LM Studio); the online services are reached over https. -->
