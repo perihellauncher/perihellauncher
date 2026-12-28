@@ -11,10 +11,19 @@ class ScreenGesturesTest {
     fun twoFingersDownOpensQuickSettingsByDefault() {
         val g = ScreenGestures()
         assertEquals(ScreenAction.QuickSettings, g.action(ScreenGesture.TWO_FINGERS_DOWN))
-        assertEquals(ScreenAction.Nothing, g.action(ScreenGesture.DOUBLE_TAP))
+        assertEquals(ScreenAction.SharpWallpaper, g.action(ScreenGesture.DOUBLE_TAP))
         assertEquals(mapOf(ScreenGesture.TWO_FINGERS_DOWN to ScreenAction.QuickSettings), g.active(lockAllowed = false))
         val off = g.with(ScreenGesture.TWO_FINGERS_DOWN, ScreenAction.Nothing)
         assertEquals(emptyMap(), off.active(lockAllowed = true))
+    }
+
+    @Test
+    fun sharpWallpaperOnlyWithEffects() {
+        val g = ScreenGestures()
+        assertEquals(null, g.active(lockAllowed = true)[ScreenGesture.DOUBLE_TAP])
+        assertEquals(ScreenAction.SharpWallpaper, g.active(lockAllowed = true, sharpAllowed = true)[ScreenGesture.DOUBLE_TAP])
+        val parsed = ScreenGestures.parse(g.with(ScreenGesture.PINCH, ScreenAction.SharpWallpaper).serialize())
+        assertEquals(ScreenAction.SharpWallpaper, parsed.action(ScreenGesture.PINCH))
     }
 
     @Test

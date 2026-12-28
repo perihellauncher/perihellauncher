@@ -7,6 +7,7 @@ Perihel Launcher collects nothing.
 - No analytics, no ads, no tracking, no Google services.
 - A backup is a file you save yourself, where you choose, or that Perihel saves by itself every day or week to a folder or file you picked once. It holds your layout and settings, not your API key. Perihel only shows a notification when an automatic backup fails.
 - What Perihel keeps (your layout, tabs, folders, settings and how often you open each app) stays on your phone, in the app's own storage.
+- A photo you pick as wallpaper is copied into Perihel's own storage, so it stays when the original moves. For a folder of photos, Perihel only reads the folder you picked, to show one photo from it each day.
 - Contacts and text messages are only read when you turn on searching them, and only to show results on your screen.
 - Notification badges only count notifications per app. Perihel never reads their content.
 - The screen lock (full edition) uses an accessibility service only to lock the screen. It receives no events and reads nothing on your screen.

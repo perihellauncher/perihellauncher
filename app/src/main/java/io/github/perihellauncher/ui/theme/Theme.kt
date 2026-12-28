@@ -25,6 +25,7 @@ import io.github.perihellauncher.core.FontSetup
 import io.github.perihellauncher.data.OptionsStore
 import io.github.perihellauncher.data.ThemeMode
 import io.github.perihellauncher.data.ThemeOptions
+import io.github.perihellauncher.wallpaper.WallpaperTint
 
 /**
  * How see-through the parts of the launcher are, from the theme settings
@@ -41,7 +42,7 @@ data class Look(
 val LocalLook = staticCompositionLocalOf { Look() }
 
 /**
- * The Perihel theme: Material You colours from the wallpaper or one chosen colour,
+ * The Perihel theme: Material You colours, one chosen colour or the wallpaper's main colour,
  * light or dark like the phone or as chosen, and optionally pure black (AMOLED).
  * The launcher and the settings share it.
  */
@@ -55,10 +56,12 @@ fun PerihelTheme(content: @Composable () -> Unit) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
+    val wallpaperColour by remember { WallpaperTint.colour(context) }.collectAsState(initial = null)
+    val accent = if (options.accentFromWallpaper) wallpaperColour ?: options.accent else options.accent
     val base = when {
         options.dynamicColor && dark -> dynamicDarkColorScheme(context)
         options.dynamicColor -> dynamicLightColorScheme(context)
-        else -> accentScheme(Color(options.accent), dark)
+        else -> accentScheme(Color(accent), dark)
     }
     val colors = if (dark && options.amoled) base.pureBlack() else base
     val look = Look(

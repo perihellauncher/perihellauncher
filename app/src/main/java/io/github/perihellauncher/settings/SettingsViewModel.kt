@@ -106,6 +106,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setThemeMode(value: ThemeMode) = launch { options.setThemeMode(value) }
     fun setDynamicColor(value: Boolean) = launch { options.setDynamicColor(value) }
     fun setAccent(value: Int) = launch { options.setAccent(value) }
+    fun setAccentFromWallpaper(value: Boolean) = launch { options.setAccentFromWallpaper(value) }
     fun setAmoled(value: Boolean) = launch { options.setAmoled(value) }
     fun setDockTransparency(value: Int) = launch { options.setDockTransparency(value) }
     fun setDrawerTransparency(value: Int) = launch { options.setDrawerTransparency(value) }

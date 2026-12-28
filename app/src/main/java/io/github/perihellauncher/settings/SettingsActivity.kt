@@ -56,6 +56,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -448,7 +449,14 @@ private fun MainScreen(
             )
         }
         if (!theme.dynamicColor) {
-            item { AccentPicker(selected = theme.accent, onPick = viewModel::setAccent) }
+            item {
+                AccentPicker(
+                    selected = theme.accent.takeUnless { theme.accentFromWallpaper },
+                    fromWallpaper = theme.accentFromWallpaper,
+                    onFromWallpaper = { viewModel.setAccentFromWallpaper(true) },
+                    onPick = viewModel::setAccent,
+                )
+            }
         }
         item {
             SettingRow(
@@ -1321,11 +1329,24 @@ private fun ColorSwatches(selected: Int?, withNone: Boolean, onPick: (Int?) -> U
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AccentPicker(selected: Int, onPick: (Int) -> Unit) {
+private fun AccentPicker(selected: Int?, fromWallpaper: Boolean, onFromWallpaper: () -> Unit, onPick: (Int) -> Unit) {
     val swatches = SWATCHES
-    var hex by remember(selected) { mutableStateOf("%06X".format(selected and 0xFFFFFF)) }
+    var hex by remember(selected) { mutableStateOf(selected?.let { "%06X".format(it and 0xFFFFFF) } ?: "") }
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
         Text(stringResource(R.string.settings_accent), style = MaterialTheme.typography.titleMedium)
+        FilterChip(
+            selected = fromWallpaper,
+            onClick = onFromWallpaper,
+            label = { Text(stringResource(R.string.settings_accent_wallpaper)) },
+            modifier = Modifier.padding(top = 8.dp).testTag("accent_wallpaper"),
+        )
+        if (fromWallpaper) {
+            Text(
+                stringResource(R.string.settings_accent_wallpaper_summary),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
