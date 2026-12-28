@@ -69,7 +69,7 @@ internal fun autoBackupStatus(config: AutoBackupConfig): String = when {
         R.string.auto_backup_last_failed,
         timeText(config.lastTime),
         stringResource(
-            when (config.lastError ?: BackupError.OTHER) {
+            when (config.lastError) {
                 BackupError.MISSING -> R.string.auto_backup_error_missing
                 BackupError.ACCESS -> R.string.auto_backup_error_access
                 BackupError.OTHER -> R.string.backup_failed

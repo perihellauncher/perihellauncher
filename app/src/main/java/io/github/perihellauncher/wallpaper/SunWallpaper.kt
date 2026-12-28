@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.wallpaper
 
+import android.annotation.SuppressLint
 import android.app.WallpaperManager
 import android.app.job.JobInfo
 import android.app.job.JobParameters
@@ -345,6 +346,8 @@ class SunJob : JobService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var running: Job? = null
 
+    // The job only runs in the full edition, whose manifest asks for ACCESS_NETWORK_STATE.
+    @SuppressLint("MissingPermission")
     override fun onStartJob(params: JobParameters): Boolean {
         running = scope.launch {
             // "Only on Wi-Fi" holds even when the job is started by hand.
