@@ -91,8 +91,8 @@ object Moon {
         val margin = short * 0.06f
         // [scale] is the moon's distance; near the earth it grows, but never past the margin.
         val radius = ((short / 2f - margin) * zoom.coerceIn(MIN_ZOOM, MAX_ZOOM) * scale).coerceAtMost(short / 2f - margin)
-        // At the top it stays clear of the status bar and the clock.
-        val top = h * 0.1f + radius
+        // At the top it stays clear of the status bar and the clock, but never lower than the middle.
+        val top = (h * 0.1f + radius).coerceAtMost(h / 2f)
         fun along(f: Float, size: Float, low: Float) = when (f) {
             0f -> low
             1f -> size - margin - radius

@@ -99,4 +99,13 @@ class MoonTest {
             }
         }
     }
+
+    @Test
+    fun topIsNeverBelowTheMiddle() {
+        for ((w, h) in listOf(1080 to 2400, 2400 to 1080)) {
+            val top = Moon.circle(w, h, SunSpot.entries.first { it.x == 0.5f && it.y == 0f }, Moon.MAX_ZOOM)
+            val middle = Moon.circle(w, h, SunSpot.entries.first { it.x == 0.5f && it.y == 0.5f }, Moon.MAX_ZOOM)
+            assertTrue(top.y <= middle.y, "$w")
+        }
+    }
 }
