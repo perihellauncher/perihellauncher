@@ -157,7 +157,7 @@ data class WallpaperInfo(
 internal val Context.wallpaperDataStore by preferencesDataStore(name = "wallpaper")
 
 /** The keys one [Look] is saved under. */
-private class LookKeys(prefix: String, old: Boolean) {
+private class LookKeys(private val prefix: String, private val old: Boolean) {
     // The home screen keeps the names it had before the lock screen had a look of its own.
     private fun n(oldName: String, name: String) = if (old) oldName else prefix + name
     val mode = stringPreferencesKey(n("wall_mode", "mode"))
