@@ -9,6 +9,7 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.ConnectivityManager
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
@@ -346,6 +347,13 @@ class SunJob : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         running = scope.launch {
+            // "Only on Wi-Fi" holds even when the job is started by hand.
+            val wifiOnly = SunWallpaper.setup(applicationContext).first().wifiOnly
+            val metered = runCatching { getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered }.getOrDefault(false)
+            if (wifiOnly && metered) {
+                jobFinished(params, false)
+                return@launch
+            }
             val ok = runCatching { SunWallpaper.refresh(applicationContext) }.getOrDefault(false)
             jobFinished(params, !ok)
         }

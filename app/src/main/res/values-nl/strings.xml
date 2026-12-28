@@ -439,8 +439,8 @@
     <string name="sun_title">Zon van vandaag</string>
     <string name="sun_off_summary">Uit. Een beeld van de zon als achtergrond</string>
     <string name="sun_enable">Zon van vandaag als achtergrond</string>
-    <string name="sun_enable_summary_full">Perihel haalt om de paar uur een vers beeld van de zon op en zet het als achtergrond van het startscherm</string>
-    <string name="sun_enable_summary_standard">Perihel zet een meegeleverd beeld van de zon als achtergrond van het startscherm. De full-editie haalt om de paar uur een vers beeld op</string>
+    <string name="sun_enable_summary_full">Perihel haalt om de paar uur een vers beeld van de zon op en zet het als achtergrond van het startscherm. Uitgezet blijft de zon staan tot je zelf een andere achtergrond kiest</string>
+    <string name="sun_enable_summary_standard">Perihel zet een meegeleverd beeld van de zon als achtergrond van het startscherm. De full-editie haalt om de paar uur een vers beeld op. Uitgezet blijft de zon staan tot je zelf een andere achtergrond kiest</string>
     <string name="sun_colour">Kleur</string>
     <string name="sun_gold">Goud (171)</string>
     <string name="sun_red">Rood (304)</string>
