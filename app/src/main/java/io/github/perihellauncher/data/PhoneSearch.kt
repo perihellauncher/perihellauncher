@@ -35,7 +35,7 @@ enum class FileKind { IMAGE, VIDEO, AUDIO, DOWNLOAD }
 data class ShortcutHit(val app: LoadedApp, val label: String, val info: ShortcutInfo) {
     /** A shortcut to a conversation or a contact, such as one a messaging app makes per person. */
     val aboutPeople: Boolean
-        get() = info.isLongLived || info.categories?.any { it == ShortcutInfo.SHORTCUT_CATEGORY_CONVERSATION || it.contains("person", ignoreCase = true) || it.contains("contact", ignoreCase = true) } == true
+        get() = info.categories?.any { it == ShortcutInfo.SHORTCUT_CATEGORY_CONVERSATION || it.contains("person", ignoreCase = true) || it.contains("contact", ignoreCase = true) } == true
 }
 
 /** A page of Android's settings, or of Perihel's, that matched. */
