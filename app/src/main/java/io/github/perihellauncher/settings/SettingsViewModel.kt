@@ -19,6 +19,7 @@ import io.github.perihellauncher.core.DesktopLayout
 import io.github.perihellauncher.core.DrawerConfig
 import io.github.perihellauncher.core.DockPage
 import io.github.perihellauncher.data.SecretStore
+import io.github.perihellauncher.data.SearchMemory
 import io.github.perihellauncher.ai.SuggestedTab
 import io.github.perihellauncher.ai.AiProvider
 import io.github.perihellauncher.ai.AiSettings
@@ -120,6 +121,27 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setSearchSettings(value: Boolean) = launch { options.setSearchSettings(value) }
     fun setSearchCalendar(value: Boolean) = launch { options.setSearchCalendar(value) }
     fun setSearchFiles(value: Boolean) = launch { options.setSearchFiles(value) }
+    fun setSearchCalculator(value: Boolean) = launch { options.setSearchCalculator(value) }
+    fun setSearchCurrency(value: Boolean) = launch {
+        options.setSearchCurrency(value)
+        if (value) SearchMemory(getApplication()).refreshRates(force = true)
+    }
+    fun setSearchRecent(value: Boolean) = launch {
+        options.setSearchRecent(value)
+        if (!value) SearchMemory(getApplication()).clearRecent()
+    }
+    fun setSearchAutoOpen(value: Boolean) = launch { options.setSearchAutoOpen(value) }
+    fun clearRecentSearches() = launch { SearchMemory(getApplication()).clearRecent() }
+    /** The day of the exchange rates, written as the phone writes dates, or null without rates. */
+    val ratesDate: StateFlow<String?> = SearchMemory(application).rates
+        .map { rates ->
+            rates?.date?.let { date ->
+                runCatching {
+                    java.time.LocalDate.parse(date).format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM))
+                }.getOrDefault(date)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     fun setBadges(value: Boolean) = launch { options.setBadges(value) }
     fun setBadgeStyle(value: BadgeStyle) = launch { options.setBadgeStyle(value) }
     fun setBadgeCorner(value: BadgeCorner) = launch { options.setBadgeCorner(value) }

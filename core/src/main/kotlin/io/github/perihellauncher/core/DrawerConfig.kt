@@ -34,6 +34,8 @@ data class DrawerConfig(
     val folders: List<DrawerFolder> = emptyList(),
     val hidden: Set<AppKey> = emptySet(),
     val renamed: Map<AppKey, String> = emptyMap(),
+    /** Extra search words per app, as the user typed them. */
+    val nicknames: Map<AppKey, List<String>> = emptyMap(),
 ) {
     fun tab(id: String): DrawerTab? = tabs.firstOrNull { it.id == id }
 
@@ -131,6 +133,12 @@ data class DrawerConfig(
         return copy(renamed = if (clean.isEmpty()) renamed - key else renamed + (key to clean))
     }
 
+    /** Nicknames from text such as "b, bank"; blank text takes them all away. */
+    fun withNicknames(key: AppKey, text: String?): DrawerConfig {
+        val words = splitNicknames(text)
+        return copy(nicknames = if (words.isEmpty()) nicknames - key else nicknames + (key to words))
+    }
+
     // Folders
 
     /**
@@ -188,6 +196,7 @@ data class DrawerConfig(
         }
         hidden.forEach { appendLine("hidden\t${escape(it.serialize())}") }
         renamed.forEach { (key, name) -> appendLine("rename\t${escape(key.serialize())}\t${escape(name)}") }
+        nicknames.forEach { (key, words) -> appendLine("nick\t${escape(key.serialize())}\t${escape(words.joinToString(", "))}") }
     }
 
     companion object {
@@ -207,6 +216,7 @@ data class DrawerConfig(
             val folders = mutableListOf<DrawerFolder>()
             val hidden = mutableSetOf<AppKey>()
             val renamed = mutableMapOf<AppKey, String>()
+            val nicknames = mutableMapOf<AppKey, List<String>>()
             text.orEmpty().lineSequence().forEach { line ->
                 val f = line.split('\t').map { unescape(it) }
                 when (f.firstOrNull()) {
@@ -222,11 +232,16 @@ data class DrawerConfig(
                         if (apps.size >= 2) folders += DrawerFolder(f[1], f[2], f[3], apps)
                     }
                     "hidden" -> if (f.size >= 2) AppKey.parse(f[1])?.let { hidden += it }
+                    "nick" -> if (f.size >= 3) AppKey.parse(f[1])?.let { key -> splitNicknames(f[2]).takeIf { it.isNotEmpty() }?.let { nicknames[key] = it } }
                     "rename" -> if (f.size >= 3 && f[2].isNotBlank()) AppKey.parse(f[1])?.let { renamed[it] = f[2] }
                 }
             }
-            return DrawerConfig(tabs, folders, hidden, renamed)
+            return DrawerConfig(tabs, folders, hidden, renamed, nicknames)
         }
+
+        /** "b, bank ,  b" gives [b, bank]: trimmed, no empty or repeated words. */
+        fun splitNicknames(text: String?): List<String> =
+            text.orEmpty().split(',').map(String::trim).filter(String::isNotEmpty).distinctBy(String::lowercase)
 
         private fun keys(keys: Collection<AppKey>): String = keys.joinToString(",") { it.serialize() }
 

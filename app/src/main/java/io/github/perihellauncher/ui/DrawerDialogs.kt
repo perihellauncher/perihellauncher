@@ -81,8 +81,9 @@ fun NameDialog(
 fun EditAppDialog(
     app: LoadedApp,
     isRenamed: Boolean,
+    nicknames: String,
     tabs: List<DrawerTab>,
-    onSave: (name: String, tabIds: Set<String>) -> Unit,
+    onSave: (name: String, nicknames: String, tabIds: Set<String>) -> Unit,
     onDismiss: () -> Unit,
     onChangeIcon: (() -> Unit)? = null,
     iconSize: Int = AppIconSizes.DEFAULT,
@@ -90,6 +91,7 @@ fun EditAppDialog(
 ) {
     var size by remember(app.key) { mutableFloatStateOf(iconSize.toFloat()) }
     var name by remember(app.key) { mutableStateOf(if (isRenamed) app.label else "") }
+    var nicks by remember(app.key) { mutableStateOf(nicknames) }
     var selected by remember(app.key) { mutableStateOf(tabs.filter { app.key in it.apps }.map { it.id }.toSet()) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -105,6 +107,14 @@ fun EditAppDialog(
                     supportingText = { Text(stringResource(R.string.name_empty_hint)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("app_name_field"),
+                )
+                OutlinedTextField(
+                    value = nicks,
+                    onValueChange = { nicks = it },
+                    label = { Text(stringResource(R.string.nicknames_label)) },
+                    supportingText = { Text(stringResource(R.string.nicknames_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("app_nicknames_field"),
                 )
                 if (onChangeIcon != null) {
                     TextButton(onClick = onChangeIcon, modifier = Modifier.testTag("edit_icon")) {
@@ -154,7 +164,7 @@ fun EditAppDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    onSave(name, selected)
+                    onSave(name, nicks, selected)
                     onDismiss()
                 },
                 modifier = Modifier.testTag("edit_save"),

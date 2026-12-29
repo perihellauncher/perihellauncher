@@ -624,4 +624,22 @@
     <string name="screen_action_sharp_wallpaper">Achtergrond scherp tonen</string>
     <string name="settings_accent_wallpaper">Uit de achtergrond</string>
     <string name="settings_accent_wallpaper_summary">Dock, tabs en accenten nemen de hoofdkleur van de achtergrond over en volgen hem als hij verandert.</string>
+    <string name="nicknames_label">Bijnamen</string>
+    <string name="nicknames_hint">Extra zoekwoorden, gescheiden door komma\'s, zoals b, bank</string>
+    <string name="search_recent">Laatst gezocht</string>
+    <string name="search_tap_to_copy">Tik om te kopiëren</string>
+    <string name="search_copied">Gekopieerd</string>
+    <string name="search_rate_date">%1$s · koers van %2$s</string>
+    <string name="settings_search_calculator">Rekenmachine en eenheden</string>
+    <string name="settings_search_calculator_summary">Typ een som zoals 12*7+3, of een omzetting zoals 150 km in mijl of 20 C naar F, en zie de uitkomst bovenaan.</string>
+    <string name="settings_search_currency">Valuta</string>
+    <string name="settings_search_currency_summary">Reken geld om, zoals 100 usd in eur, met de dagkoersen van de Europese Centrale Bank. Perihel haalt ze één keer per dag op, alleen zolang dit aan staat.</string>
+    <string name="settings_search_currency_date">Koersen van %1$s</string>
+    <string name="settings_search_recent">Laatst gezocht</string>
+    <string name="settings_search_recent_summary">Zonder iets getypt toont het zoeken de laatste 5 apps die je ermee opende. Enkel op deze telefoon, niet in een back-up.</string>
+    <string name="settings_search_recent_clear">Laatst gezocht wissen</string>
+    <string name="settings_search_recent_clear_summary">Vergeet welke apps je via het zoeken opende</string>
+    <string name="settings_search_recent_cleared">Gewist</string>
+    <string name="settings_search_auto_open">Enige app meteen openen</string>
+    <string name="settings_search_auto_open_summary">Blijft er na 2 letters maar één resultaat over en is dat een app, dan opent die vanzelf.</string>
 </resources>

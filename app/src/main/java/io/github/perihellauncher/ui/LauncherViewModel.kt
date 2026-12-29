@@ -8,6 +8,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.perihellauncher.R
+import io.github.perihellauncher.BuildConfig
 import io.github.perihellauncher.core.WidgetConfirm
 import io.github.perihellauncher.core.WidgetKind
 import io.github.perihellauncher.core.GridAlign
@@ -74,6 +75,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
+import io.github.perihellauncher.core.Calculator
+import io.github.perihellauncher.core.Conversions
+import io.github.perihellauncher.core.Quantity
+import io.github.perihellauncher.data.ExchangeRates
+import io.github.perihellauncher.data.SearchMemory
+import java.text.DecimalFormatSymbols
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /** What the search found besides apps. */
 data class OtherResults(
@@ -88,6 +98,12 @@ data class OtherResults(
 ) {
     val isEmpty: Boolean get() = contacts.isEmpty() && messages.isEmpty() && shortcuts.isEmpty() && settings.isEmpty() && calendar.isEmpty() && files.isEmpty()
 }
+
+/**
+ * The answer to a sum or a conversion, shown above the results: [title] is the answer,
+ * [subtitle] what was asked (and for money, the date of the rate). A tap copies [copy].
+ */
+data class SearchAnswer(val title: String, val subtitle: String, val copy: String)
 
 /** Something in a drawer tab, ready to draw. */
 sealed interface UiItem {
@@ -159,6 +175,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val optionsStore = OptionsStore(application)
     private val contacts = ContactsRepository(application)
     val phoneSearch = PhoneSearch(application)
+    private val searchMemory = SearchMemory(application)
 
     /** Whether Perihel may read contacts and messages; checked again each time the launcher comes back. */
     private val canReadContacts = MutableStateFlow(contacts.canReadContacts())
@@ -523,6 +540,61 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** Whether to open the only app left by itself. */
+    val autoOpen: StateFlow<Boolean> = searchSources.map { it.autoOpen }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** The apps last opened from the search, newest first, while nothing is typed. */
+    val recentSearches: StateFlow<List<LoadedApp>> = combine(searchMemory.recent, appsByKey, drawerConfig, searchSources) { keys, byKey, config, sources ->
+        if (!sources.recent) emptyList() else keys.filter { it !in config.hidden }.mapNotNull { byKey[it] }.filterNot { it.entry.isPrivate }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** A sum, a unit or (full edition, when turned on) money that the query asks for. */
+    val searchAnswer: StateFlow<SearchAnswer?> = combine(searchQuery, searchSources, searchMemory.rates) { query, sources, rates ->
+        if (query.isBlank()) null else answerFor(query.trim(), sources, rates)
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private fun answerFor(query: String, sources: SearchSources, rates: ExchangeRates?): SearchAnswer? {
+        val decimal = DecimalFormatSymbols.getInstance().decimalSeparator
+        if (sources.calculator) {
+            Calculator.evaluate(query)?.let { value ->
+                val text = Calculator.format(value, decimal)
+                return SearchAnswer(title = "= $text", subtitle = query, copy = text)
+            }
+        }
+        val money = if (sources.currency && BuildConfig.FULL_EDITION) rates else null
+        val conversion = Conversions.convert(query, money?.rates) ?: return null
+        val isMoney = conversion.from.quantity == Quantity.MONEY
+        if (!isMoney && !sources.calculator) return null
+        val digits = if (isMoney) 2 else 6
+        fun number(value: Double) = if (isMoney) {
+            String.format(java.util.Locale.getDefault(), "%.2f", value)
+        } else {
+            Calculator.format(value, decimal, digits)
+        }
+        val result = number(conversion.result)
+        val asked = "${Calculator.format(conversion.amount, decimal)} ${conversion.from.symbol}"
+        val subtitle = if (isMoney && money != null) {
+            val date = runCatching { LocalDate.parse(money.date).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }.getOrDefault(money.date)
+            getApplication<Application>().getString(R.string.search_rate_date, asked, date)
+        } else {
+            asked
+        }
+        return SearchAnswer(title = "= $result ${conversion.to.symbol}", subtitle = subtitle, copy = result)
+    }
+
+    /** The search opened: fetch today's exchange rates if they are wanted and old. */
+    fun onSearchOpened() {
+        if (searchSources.value.currency) viewModelScope.launch { searchMemory.refreshRates() }
+    }
+
+    /** An app opened from the search, for the row of recent ones. */
+    fun rememberSearched(app: LoadedApp) {
+        if (searchSources.value.recent) viewModelScope.launch { searchMemory.remember(app.key) }
+    }
+
     /** Everything else that matches the search, each source only when turned on and allowed. */
     val otherResults: StateFlow<OtherResults> = combine(
         searchQuery.debounce(SEARCH_DEBOUNCE_MS),
@@ -779,8 +851,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { optionsStore.setIconChoice(key, choice) }
     }
 
-    fun editApp(key: AppKey, name: String, tabIds: Set<String>) = updateDrawer {
-        it.withRenamed(key, name).withAppTabs(key, tabIds)
+    fun editApp(key: AppKey, name: String, nicknames: String, tabIds: Set<String>) = updateDrawer {
+        it.withRenamed(key, name).withNicknames(key, nicknames).withAppTabs(key, tabIds)
     }
 
     /** An app dropped on another app in tab [tabId] makes a folder, or joins the target's folder. */
@@ -859,8 +931,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         const val GESTURE_CLEAN_DELAY_MS = 2_000L
 
         fun withName(app: LoadedApp, config: DrawerConfig): LoadedApp {
-            val name = config.renamed[app.key] ?: return app
-            return app.copy(entry = app.entry.copy(label = name))
+            val name = config.renamed[app.key]
+            val nicknames = config.nicknames[app.key].orEmpty()
+            if (name == null && nicknames.isEmpty()) return app
+            return app.copy(entry = app.entry.copy(label = name ?: app.entry.label, nicknames = nicknames))
         }
     }
 }

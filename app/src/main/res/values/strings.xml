@@ -624,4 +624,22 @@
     <string name="screen_action_sharp_wallpaper">Show the wallpaper sharp</string>
     <string name="settings_accent_wallpaper">From the wallpaper</string>
     <string name="settings_accent_wallpaper_summary">The dock, tabs and accents take the main colour of the wallpaper and follow it when it changes.</string>
+    <string name="nicknames_label">Nicknames</string>
+    <string name="nicknames_hint">Extra search words, separated by commas, such as b, bank</string>
+    <string name="search_recent">Recently searched</string>
+    <string name="search_tap_to_copy">Tap to copy</string>
+    <string name="search_copied">Copied</string>
+    <string name="search_rate_date">%1$s · rate of %2$s</string>
+    <string name="settings_search_calculator">Calculator and units</string>
+    <string name="settings_search_calculator_summary">Type a sum such as 12*7+3, or a conversion such as 150 km in miles or 20 C to F, and see the answer at the top.</string>
+    <string name="settings_search_currency">Currencies</string>
+    <string name="settings_search_currency_summary">Convert money, such as 100 usd in eur, with the daily rates of the European Central Bank. Perihel fetches them once a day, only while this is on.</string>
+    <string name="settings_search_currency_date">Rates of %1$s</string>
+    <string name="settings_search_recent">Recently searched</string>
+    <string name="settings_search_recent_summary">With nothing typed, the search shows the last 5 apps you opened from it. Kept only on this phone, not in a backup.</string>
+    <string name="settings_search_recent_clear">Clear recently searched</string>
+    <string name="settings_search_recent_clear_summary">Forgets which apps you opened from the search</string>
+    <string name="settings_search_recent_cleared">Cleared</string>
+    <string name="settings_search_auto_open">Open the only app left</string>
+    <string name="settings_search_auto_open_summary">When after 2 letters only one result is left and it is an app, it opens by itself.</string>
 </resources>
