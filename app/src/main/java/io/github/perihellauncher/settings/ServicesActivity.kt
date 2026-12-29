@@ -120,8 +120,9 @@ private fun ServicesScreen() {
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                         )
+                        val helpUrl = stringResource(R.string.services_spotify_help_url)
                         TextButton(onClick = {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(context.getString(R.string.services_spotify_help_url)))) }
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(helpUrl))) }
                         }) { Text(stringResource(R.string.services_client_id_help)) }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
