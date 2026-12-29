@@ -49,9 +49,26 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.R
+import android.content.Intent
+import android.text.format.DateUtils
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.graphics.drawable.toBitmap
+import io.github.perihellauncher.data.FileKind
+import io.github.perihellauncher.data.PhoneSearch
+import io.github.perihellauncher.data.ShortcutHit
+import io.github.perihellauncher.data.StoreHit
 import io.github.perihellauncher.ui.theme.LocalLook
-import io.github.perihellauncher.data.Contact
 import io.github.perihellauncher.data.LoadedApp
+import io.github.perihellauncher.data.Contact
 import io.github.perihellauncher.data.MessageHit
 import io.github.perihellauncher.ui.theme.OnWallpaper
 
@@ -64,18 +81,21 @@ import io.github.perihellauncher.ui.theme.OnWallpaper
 fun SearchOverlay(
     query: String,
     results: List<LoadedApp>,
-    contacts: List<Contact>,
-    messages: List<MessageHit>,
+    others: OtherResults,
     onQueryChange: (String) -> Unit,
     onLaunch: (LoadedApp) -> Unit,
     appActions: (LoadedApp) -> List<IconAction>,
     onOpenContact: (Contact) -> Unit,
     onCall: (Contact) -> Unit,
     onMessage: (number: String) -> Unit,
+    onShortcut: (ShortcutHit) -> Unit,
+    onOpen: (Intent) -> Unit,
+    phoneSearch: PhoneSearch,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val focus = remember { FocusRequester() }
+    val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
     // While a result is dragged to the dock, the search turns invisible but stays
     // in place, so the drag keeps going.
@@ -94,20 +114,35 @@ fun SearchOverlay(
             .imePadding(),
     ) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
-            if (query.isNotBlank() && results.isEmpty() && contacts.isEmpty() && messages.isEmpty()) {
+            val nothing = query.isNotBlank() && results.isEmpty() && others.isEmpty
+            if (nothing) {
                 Text(
                     text = stringResource(R.string.search_no_results),
                     style = OnWallpaper.style(MaterialTheme.typography.bodyLarge),
-                    modifier = Modifier.padding(24.dp),
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp),
                 )
+                if (others.stores.isNotEmpty()) StoreButtons(others.stores, onClick = { onOpen(phoneSearch.openStore(it, query)) })
             }
+            // With more than one kind of result, each shows its first few, and "More" shows the rest.
+            val groups = listOf(results.isNotEmpty(), others.contacts.isNotEmpty(), others.shortcuts.isNotEmpty(), others.settings.isNotEmpty(), others.calendar.isNotEmpty(), others.messages.isNotEmpty(), others.files.isNotEmpty())
+            val several = groups.count { it } > 1
+            val open = remember(query.isBlank()) { mutableStateMapOf<String, Boolean>() }
+            fun <T> List<T>.shown(group: String): List<T> = if (several && open[group] != true) take(GROUP_FIRST) else this
             LazyColumn(
                 reverseLayout = true,
                 modifier = Modifier.weight(1f, fill = false).testTag("search_results"),
             ) {
                 // Reversed: the first item sits at the bottom, next to the field, and a header
                 // comes after the items it stands above.
-                items(results, key = { it.key.serialize() }) { app ->
+                fun more(group: String, size: Int) {
+                    if (several && size > GROUP_FIRST && open[group] != true) {
+                        item(key = "more_$group") { MoreRow(size - GROUP_FIRST) { open[group] = true } }
+                    }
+                }
+                fun header(group: String, size: Int, @StringRes title: Int) {
+                    if (several && size > 0) item(key = "h_$group") { ResultHeader(stringResource(title)) }
+                }
+                items(results.shown("apps"), key = { it.key.serialize() }) { app ->
                     SearchResultRow(
                         app = app,
                         onClick = { onLaunch(app) },
@@ -115,9 +150,9 @@ fun SearchOverlay(
                         onHideKeyboard = { keyboard?.hide() },
                     )
                 }
-                val others = contacts.isNotEmpty() || messages.isNotEmpty()
-                if (others && results.isNotEmpty()) item(key = "h_apps") { ResultHeader(stringResource(R.string.search_apps)) }
-                items(contacts, key = { "c" + it.id }) { contact ->
+                more("apps", results.size)
+                header("apps", results.size, R.string.search_apps)
+                items(others.contacts.shown("contacts"), key = { "c" + it.id }) { contact ->
                     ContactRow(
                         contact = contact,
                         onOpen = { onOpenContact(contact) },
@@ -125,9 +160,65 @@ fun SearchOverlay(
                         onMessage = { contact.number?.let(onMessage) },
                     )
                 }
-                if (contacts.isNotEmpty()) item(key = "h_contacts") { ResultHeader(stringResource(R.string.search_contacts)) }
-                items(messages, key = { "m" + it.id }) { hit -> MessageRow(hit, onClick = { onMessage(hit.address) }) }
-                if (messages.isNotEmpty()) item(key = "h_messages") { ResultHeader(stringResource(R.string.search_messages)) }
+                more("contacts", others.contacts.size)
+                header("contacts", others.contacts.size, R.string.search_contacts)
+                items(others.shortcuts.shown("shortcuts"), key = { "s" + it.app.key.serialize() + it.info.id }) { hit ->
+                    IconTextRow(
+                        title = hit.label,
+                        subtitle = hit.app.label,
+                        onClick = { onShortcut(hit) },
+                        tag = "shortcut_row",
+                    ) { AppIconImage(hit.app, 36.dp) }
+                }
+                more("shortcuts", others.shortcuts.size)
+                header("shortcuts", others.shortcuts.size, R.string.search_shortcuts)
+                items(others.settings.shown("settings"), key = { "p" + it.page.name }) { hit ->
+                    IconTextRow(title = hit.label, subtitle = null, onClick = { onOpen(hit.page.intent(context)) }, tag = "setting_row") {
+                        SmallIcon(R.drawable.ic_settings)
+                    }
+                }
+                more("settings", others.settings.size)
+                header("settings", others.settings.size, R.string.search_settings)
+                items(others.calendar.shown("calendar"), key = { "e" + it.eventId + "_" + it.begin }) { hit ->
+                    val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL or
+                        (if (hit.allDay) 0 else DateUtils.FORMAT_SHOW_TIME)
+                    // An all-day appointment is stored in UTC.
+                    val `when` = if (hit.allDay) {
+                        DateUtils.formatDateRange(context, java.util.Formatter(StringBuilder(), java.util.Locale.getDefault()), hit.begin, hit.begin, flags, "UTC").toString()
+                    } else {
+                        DateUtils.formatDateTime(context, hit.begin, flags)
+                    }
+                    IconTextRow(
+                        title = hit.title,
+                        subtitle = listOfNotNull(`when`, hit.location).joinToString(" · "),
+                        onClick = { onOpen(phoneSearch.openEvent(hit)) },
+                        tag = "calendar_row",
+                    ) { SmallIcon(R.drawable.ic_event) }
+                }
+                more("calendar", others.calendar.size)
+                header("calendar", others.calendar.size, R.string.search_calendar)
+                items(others.messages.shown("messages"), key = { "m" + it.id }) { hit -> MessageRow(hit, onClick = { onMessage(hit.address) }) }
+                more("messages", others.messages.size)
+                header("messages", others.messages.size, R.string.search_messages)
+                items(others.files.shown("files"), key = { "f" + it.uri }) { hit ->
+                    IconTextRow(
+                        title = hit.name,
+                        subtitle = DateUtils.formatDateTime(context, hit.modified * 1000, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL),
+                        onClick = { onOpen(phoneSearch.openFile(hit)) },
+                        tag = "file_row",
+                    ) {
+                        SmallIcon(
+                            when (hit.kind) {
+                                FileKind.IMAGE -> R.drawable.ic_image
+                                FileKind.VIDEO -> R.drawable.ic_movie
+                                FileKind.AUDIO -> R.drawable.ic_music
+                                FileKind.DOWNLOAD -> R.drawable.ic_download
+                            },
+                        )
+                    }
+                }
+                more("files", others.files.size)
+                header("files", others.files.size, R.string.search_files)
             }
             TextField(
                 value = query,
@@ -201,6 +292,83 @@ private fun ResultHeader(text: String) {
     )
 }
 
+/** A result with a small picture, a title and an optional second line. */
+@Composable
+private fun IconTextRow(title: String, subtitle: String?, onClick: () -> Unit, tag: String, icon: @Composable () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 8.dp)
+            .testTag(tag),
+    ) {
+        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { icon() }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = OnWallpaper.style(MaterialTheme.typography.titleMedium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!subtitle.isNullOrBlank()) {
+                Text(subtitle, style = OnWallpaper.style(MaterialTheme.typography.bodySmall), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmallIcon(@DrawableRes icon: Int) {
+    Box(
+        Modifier.size(40.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(icon),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSecondaryContainer),
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+/** "3 more": shows the rest of a kind of result. */
+@Composable
+private fun MoreRow(count: Int, onClick: () -> Unit) {
+    Text(
+        text = stringResource(R.string.search_more, count),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(onClick = onClick)
+            .padding(start = 84.dp, end = 24.dp, top = 6.dp, bottom = 6.dp)
+            .testTag("search_more"),
+    )
+}
+
+/** When nothing is found: a button for each app store on the phone, to look there. */
+@Composable
+private fun StoreButtons(stores: List<StoreHit>, onClick: (StoreHit) -> Unit) {
+    Column(Modifier.padding(horizontal = 24.dp).testTag("search_stores")) {
+        Text(stringResource(R.string.search_in_store), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
+        ) {
+            stores.forEach { store ->
+                AssistChip(
+                    onClick = { onClick(store) },
+                    label = { Text(store.label) },
+                    leadingIcon = {
+                        val icon = remember(store.packageName) { store.icon?.toBitmap(64, 64)?.asImageBitmap() }
+                        if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+                    },
+                    colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                    modifier = Modifier.testTag("store_button"),
+                )
+            }
+        }
+    }
+}
+
 /** A text message that matched: who it is with, and the text. Tap opens the conversation. */
 @Composable
 private fun MessageRow(hit: MessageHit, onClick: () -> Unit) {
@@ -228,3 +396,6 @@ private fun MessageRow(hit: MessageHit, onClick: () -> Unit) {
 
 /** Even fully transparent, the search keeps a light shade, so results stay readable over the clock. */
 private const val MIN_SCRIM = 0.35f
+
+/** How many of each kind of result show before "More". */
+private const val GROUP_FIRST = 3

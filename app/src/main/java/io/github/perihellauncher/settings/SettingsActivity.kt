@@ -90,6 +90,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.perihellauncher.MainActivity
 import io.github.perihellauncher.BuildConfig
 import io.github.perihellauncher.R
+import io.github.perihellauncher.data.PhoneSearch
 import io.github.perihellauncher.core.LeftPart
 import io.github.perihellauncher.core.LeftPartSetting
 import io.github.perihellauncher.ai.AiSorter
@@ -336,6 +337,13 @@ private fun MainScreen(
     }
     val messagesPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) viewModel.setSearchMessages(true) else Toast.makeText(context, deniedText, Toast.LENGTH_LONG).show()
+    }
+    val calendarPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) viewModel.setSearchCalendar(true) else Toast.makeText(context, deniedText, Toast.LENGTH_LONG).show()
+    }
+    // Photos, videos and music are asked for together; any one of them is enough to start.
+    val filesPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result.values.any { it }) viewModel.setSearchFiles(true) else Toast.makeText(context, deniedText, Toast.LENGTH_LONG).show()
     }
     fun granted(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
@@ -778,6 +786,51 @@ private fun MainScreen(
                         !on -> viewModel.setSearchContacts(false)
                         granted(Manifest.permission.READ_CONTACTS) -> viewModel.setSearchContacts(true)
                         else -> contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+                    }
+                },
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.settings_search_shortcuts),
+                summary = stringResource(R.string.settings_search_shortcuts_summary),
+                checked = sources.shortcuts,
+                onChange = viewModel::setSearchShortcuts,
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.settings_search_settings),
+                summary = stringResource(R.string.settings_search_settings_summary),
+                checked = sources.settings,
+                onChange = viewModel::setSearchSettings,
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.settings_search_calendar),
+                summary = stringResource(R.string.settings_search_calendar_summary),
+                checked = sources.calendar,
+                onChange = { on ->
+                    when {
+                        !on -> viewModel.setSearchCalendar(false)
+                        granted(Manifest.permission.READ_CALENDAR) -> viewModel.setSearchCalendar(true)
+                        else -> calendarPermission.launch(Manifest.permission.READ_CALENDAR)
+                    }
+                },
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.settings_search_files),
+                summary = stringResource(R.string.settings_search_files_summary),
+                checked = sources.files,
+                onChange = { on ->
+                    val wanted = PhoneSearch.filePermissions()
+                    when {
+                        !on -> viewModel.setSearchFiles(false)
+                        wanted.any(::granted) -> viewModel.setSearchFiles(true)
+                        else -> filesPermission.launch(wanted.toTypedArray())
                     }
                 },
             )
