@@ -847,8 +847,7 @@ private fun MainScreen(
         }
         if (BuildConfig.FULL_EDITION) {
             item {
-                val rates by viewModel.rates.collectAsStateWithLifecycle()
-                val date = rates?.date
+                val date = viewModel.ratesDate.collectAsStateWithLifecycle().value
                 SwitchRow(
                     title = stringResource(R.string.settings_search_currency),
                     summary = stringResource(R.string.settings_search_currency_summary) +

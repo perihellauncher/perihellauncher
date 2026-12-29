@@ -20,7 +20,6 @@ import io.github.perihellauncher.core.DrawerConfig
 import io.github.perihellauncher.core.DockPage
 import io.github.perihellauncher.data.SecretStore
 import io.github.perihellauncher.data.SearchMemory
-import io.github.perihellauncher.data.ExchangeRates
 import io.github.perihellauncher.ai.SuggestedTab
 import io.github.perihellauncher.ai.AiProvider
 import io.github.perihellauncher.ai.AiSettings
@@ -133,7 +132,15 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
     fun setSearchAutoOpen(value: Boolean) = launch { options.setSearchAutoOpen(value) }
     fun clearRecentSearches() = launch { SearchMemory(getApplication()).clearRecent() }
-    val rates: StateFlow<ExchangeRates?> = SearchMemory(application).rates
+    /** The day of the exchange rates, written as the phone writes dates, or null without rates. */
+    val ratesDate: StateFlow<String?> = SearchMemory(application).rates
+        .map { rates ->
+            rates?.date?.let { date ->
+                runCatching {
+                    java.time.LocalDate.parse(date).format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM))
+                }.getOrDefault(date)
+            }
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     fun setBadges(value: Boolean) = launch { options.setBadges(value) }
     fun setBadgeStyle(value: BadgeStyle) = launch { options.setBadgeStyle(value) }
