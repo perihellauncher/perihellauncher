@@ -14,7 +14,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -143,8 +142,11 @@ private fun HoldRing(at: Offset, onConfirmed: () -> Unit, onCancel: () -> Unit) 
                             progress.animateTo(1f, tween(WidgetConfirm.HOLD_MS.toInt(), easing = LinearEasing))
                             confirmed()
                         }
-                        val up = waitForUpOrCancellation()
-                        up?.consume()
+                        // Until the finger lifts, also when it trembles over the edge of the ring.
+                        do {
+                            val event = awaitPointerEvent()
+                            event.changes.forEach { it.consume() }
+                        } while (event.changes.any { it.pressed })
                         if (progress.value < 1f) {
                             fill.cancel()
                             scope.launch { progress.animateTo(0f, tween(150)) }
