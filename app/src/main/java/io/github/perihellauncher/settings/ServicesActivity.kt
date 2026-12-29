@@ -147,12 +147,13 @@ private fun ServicesScreen() {
     }
 
     device?.let { (service, code) ->
+        val signedInText = stringResource(R.string.services_signed_in, service.label)
         LaunchedEffect(code.deviceCode) {
             while (true) {
                 delay(code.interval * 1000)
                 when (services.pollDeviceCode(service, code)) {
                     true -> {
-                        Toast.makeText(context, context.getString(R.string.services_signed_in, service.label), Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, signedInText, Toast.LENGTH_LONG).show()
                         device = null
                         return@LaunchedEffect
                     }
