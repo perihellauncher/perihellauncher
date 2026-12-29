@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.perihellauncher"
         minSdk { version = release(31) }
         targetSdk { version = release(36) }
-        versionCode = 22
-        versionName = "0.7.2"
+        versionCode = 23
+        versionName = "0.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

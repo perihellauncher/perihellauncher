@@ -195,6 +195,7 @@ fun LauncherRoot(
     val dockSwipe by viewModel.dockSwipe.collectAsStateWithLifecycle()
     val layoutLocked by viewModel.layoutLocked.collectAsStateWithLifecycle()
     val widgetOverlap by viewModel.widgetOverlap.collectAsStateWithLifecycle()
+    val widgetLockBadge by viewModel.widgetLockBadge.collectAsStateWithLifecycle()
     val lockedNow by rememberUpdatedState(layoutLocked)
     val layoutLockedText = stringResource(R.string.layout_locked_notice)
     val badges = remember(badgeOptions, badgeCounts) { BadgeState(badgeOptions, badgeCounts) }
@@ -713,6 +714,9 @@ fun LauncherRoot(
     val bareOnLabel = stringResource(R.string.widget_bare_on)
     val bareOffLabel = stringResource(R.string.widget_bare_off)
     var managingStack by remember { mutableStateOf<Pair<WidgetPlace, String>?>(null) }
+    val confirmLabel = stringResource(R.string.widget_confirm)
+    // The widget whose confirmation is being chosen: where, which tile, which widget of it.
+    var choosingConfirm by remember { mutableStateOf<Triple<WidgetPlace, String, WidgetKind>?>(null) }
     val widgetActions: (WidgetPlace, UiDesktopItem.Widget) -> List<IconAction> = { place, item ->
         // In a stack, the menu is about the widget on screen.
         val kind = item.shownKind
@@ -721,6 +725,10 @@ fun LauncherRoot(
             if (!layoutLocked) add(IconAction(resizeLabel, R.drawable.ic_resize) { widgetDrag.resizing = item.id })
             if (reconfigurable && widgetBinder != null) {
                 add(IconAction(reconfigureLabel, R.drawable.ic_settings) { scope.launch { widgetBinder.configure((kind as WidgetKind.System).widgetId) } })
+            }
+            // Only an app's widget can switch something; a lock is no change to the layout.
+            if (kind is WidgetKind.System) {
+                add(IconAction(confirmLabel, R.drawable.ic_lock) { choosingConfirm = Triple(place, item.id, kind) })
             }
             if (!layoutLocked && item.isStack) add(IconAction(manageStackLabel, R.drawable.ic_layers) { managingStack = place to item.id })
             if (!layoutLocked && kind != WidgetKind.DrawerButton) {
@@ -738,6 +746,22 @@ fun LauncherRoot(
                 )
             }
             if (layoutLocked) add(IconAction(unlockLayout, R.drawable.ic_lock_open) { viewModel.setLayoutLocked(false) })
+        }
+    }
+    choosingConfirm?.let { (place, id, kind) ->
+        val items = if (place == WidgetPlace.Center) center.pages.firstOrNull() else desktop.pages.getOrNull((place as WidgetPlace.Desktop).page)
+        val tile = items?.firstOrNull { it.id == id } as? UiDesktopItem.Widget
+        if (tile == null || kind !in tile.kinds) {
+            LaunchedEffect(Unit) { choosingConfirm = null }
+        } else {
+            ConfirmChoiceDialog(
+                current = tile.confirmOf(kind),
+                onPick = { confirm ->
+                    choosingConfirm = null
+                    viewModel.setWidgetConfirm(place, id, kind, confirm)
+                },
+                onDismiss = { choosingConfirm = null },
+            )
         }
     }
     managingStack?.let { (place, id) ->
@@ -864,6 +888,7 @@ fun LauncherRoot(
         LocalIconSwipes provides iconSwipes,
         LocalLayoutLocked provides layoutLocked,
         LocalWidgetOverlap provides widgetOverlap,
+        LocalWidgetLockBadge provides widgetLockBadge,
         LocalMirrored provides mirrored,
         LocalIconLook provides iconLook,
         LocalAppIconSizes provides appIconSizes,

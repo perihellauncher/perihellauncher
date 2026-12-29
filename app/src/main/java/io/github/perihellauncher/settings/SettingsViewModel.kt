@@ -197,6 +197,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setAllowRotation(value: Boolean) = launch { options.setAllowRotation(value) }
 
+    val widgetLockBadge: StateFlow<Boolean> = options.widgetLockBadge.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setWidgetLockBadge(value: Boolean) = launch { options.setWidgetLockBadge(value) }
+
     val dockLeft: StateFlow<Boolean> = dockStore.onLeft.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun setDockLeft(value: Boolean) = launch { dockStore.setOnLeft(value) }

@@ -90,6 +90,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.drawable.toBitmap
 import io.github.perihellauncher.R
+import io.github.perihellauncher.core.WidgetConfirm
 import io.github.perihellauncher.core.Cell
 import io.github.perihellauncher.core.WidgetKind
 import io.github.perihellauncher.core.stackable
@@ -247,6 +248,11 @@ fun WidgetTile(
     }
     // A bare widget reaches over the margin that widgets keep around themselves.
     val extra = if (item.bare) BARE_EXTRA else 0.dp
+    val extraPx = with(LocalDensity.current) { extra.toPx() }
+    // The widget on screen asks for a confirmation first: where it was tapped, while it asks.
+    val confirm = item.confirmOf(kinds[current])
+    val gate = remember { WidgetGate() }
+    var asking by remember(item.id, current) { mutableStateOf<Offset?>(null) }
     Box(
         modifier
             .size(width, height)
@@ -276,6 +282,9 @@ fun WidgetTile(
                 swipeVertical = if (item.isStack) item.vertical else null,
                 onSwipe = go,
                 locked = locked,
+                confirm = confirm,
+                gate = gate,
+                onConfirmNeeded = { x, y -> if (!menuOpen && drag?.moving == null) asking = Offset(x, y) },
                 onLongPress = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     openMenu()
@@ -299,6 +308,22 @@ fun WidgetTile(
                 modifier = Modifier.align(if (item.vertical) Alignment.CenterEnd else Alignment.BottomCenter),
             )
         }
+        if (confirm != WidgetConfirm.OFF && LocalWidgetLockBadge.current) {
+            LockBadge(Modifier.align(Alignment.TopEnd))
+        }
+        asking?.let { at ->
+            ConfirmOverlay(
+                confirm = confirm,
+                // The widget's own spot, less the margin a bare widget reaches over.
+                at = Offset(at.x - extraPx, at.y - extraPx),
+                name = name()?.toString().orEmpty(),
+                onConfirmed = {
+                    asking = null
+                    gate.open(at.x, at.y)
+                },
+                onCancel = { asking = null },
+            )
+        }
         if (menuOpen) ButtonPopup(actions = actions(menuItem), onDismiss = { menuOpen = false })
     }
 }
@@ -312,6 +337,9 @@ private fun WidgetContent(
     swipeVertical: Boolean?,
     onSwipe: (Boolean) -> Unit,
     locked: Boolean,
+    confirm: WidgetConfirm,
+    gate: WidgetGate,
+    onConfirmNeeded: (Float, Float) -> Unit,
     onLongPress: () -> Unit,
     onSystemLongPress: () -> Unit,
     dragTo: (Offset) -> Unit,
@@ -329,6 +357,9 @@ private fun WidgetContent(
             height = height,
             swipeVertical = swipeVertical,
             onSwipe = onSwipe,
+            confirm = confirm,
+            gate = gate,
+            onConfirmNeeded = onConfirmNeeded,
             onLongPress = onSystemLongPress,
             // Raw screen spots; the launcher fills the screen, so they are root spots too.
             onDragMove = { x, y -> dragTo(Offset(x, y)) },
@@ -533,6 +564,9 @@ private fun SystemWidget(
     height: Dp,
     swipeVertical: Boolean?,
     onSwipe: (Boolean) -> Unit,
+    confirm: WidgetConfirm,
+    gate: WidgetGate,
+    onConfirmNeeded: (Float, Float) -> Unit,
     onLongPress: () -> Unit,
     onDragMove: (Float, Float) -> Unit,
     onDragEnd: (Boolean) -> Unit,
@@ -578,6 +612,7 @@ private fun SystemWidget(
     val move by rememberUpdatedState(onDragMove)
     val end by rememberUpdatedState(onDragEnd)
     val swipe by rememberUpdatedState(onSwipe)
+    val ask by rememberUpdatedState(onConfirmNeeded)
     AndroidView(
         factory = { ctx ->
             (Widgets.host(ctx).createView(ctx, kind.widgetId, info) as PerihelWidgetView).apply {
@@ -590,6 +625,9 @@ private fun SystemWidget(
             view.onDragEnd = { end(it) }
             view.swipeVertical = swipeVertical
             view.onSwipe = { swipe(it) }
+            view.locked = confirm != WidgetConfirm.OFF
+            view.onConfirmNeeded = { x, y -> ask(x, y) }
+            gate.view = view
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 view.updateAppWidgetSize(android.os.Bundle(), listOf(SizeF(width.value, height.value)))
             }
