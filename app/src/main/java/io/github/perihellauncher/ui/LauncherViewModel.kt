@@ -41,6 +41,12 @@ import io.github.perihellauncher.data.BadgeOptions
 import io.github.perihellauncher.data.Contact
 import io.github.perihellauncher.data.ContactsRepository
 import io.github.perihellauncher.data.MessageHit
+import io.github.perihellauncher.data.CalendarHit
+import io.github.perihellauncher.data.FileHit
+import io.github.perihellauncher.data.PhoneSearch
+import io.github.perihellauncher.data.SettingHit
+import io.github.perihellauncher.data.ShortcutHit
+import io.github.perihellauncher.data.StoreHit
 import io.github.perihellauncher.data.OptionsStore
 import io.github.perihellauncher.data.SearchSources
 import io.github.perihellauncher.data.ThemeMode
@@ -70,7 +76,18 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 
 /** What the search found besides apps. */
-data class OtherResults(val contacts: List<Contact> = emptyList(), val messages: List<MessageHit> = emptyList())
+data class OtherResults(
+    val contacts: List<Contact> = emptyList(),
+    val messages: List<MessageHit> = emptyList(),
+    val shortcuts: List<ShortcutHit> = emptyList(),
+    val settings: List<SettingHit> = emptyList(),
+    val calendar: List<CalendarHit> = emptyList(),
+    val files: List<FileHit> = emptyList(),
+    /** The app stores that can look for what was typed, for when nothing is found. */
+    val stores: List<StoreHit> = emptyList(),
+) {
+    val isEmpty: Boolean get() = contacts.isEmpty() && messages.isEmpty() && shortcuts.isEmpty() && settings.isEmpty() && calendar.isEmpty() && files.isEmpty()
+}
 
 /** Something in a drawer tab, ready to draw. */
 sealed interface UiItem {
@@ -141,14 +158,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val gestureStore = GestureStore(application)
     private val optionsStore = OptionsStore(application)
     private val contacts = ContactsRepository(application)
+    val phoneSearch = PhoneSearch(application)
 
     /** Whether Perihel may read contacts and messages; checked again each time the launcher comes back. */
     private val canReadContacts = MutableStateFlow(contacts.canReadContacts())
     private val canReadMessages = MutableStateFlow(contacts.canReadMessages())
+    private val canReadCalendar = MutableStateFlow(phoneSearch.canReadCalendar())
+    private val canReadFiles = MutableStateFlow(phoneSearch.canReadFiles())
 
     fun refreshPermissions() {
         canReadContacts.value = contacts.canReadContacts()
         canReadMessages.value = contacts.canReadMessages()
+        canReadCalendar.value = phoneSearch.canReadCalendar()
+        canReadFiles.value = phoneSearch.canReadFiles()
+        // Apps may have changed their shortcuts in the meantime.
+        phoneSearch.forgetShortcuts()
     }
 
     val contactsAllowed: StateFlow<Boolean> = canReadContacts
@@ -499,23 +523,49 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** Contacts and messages that match the search, each only when turned on and allowed. */
+    /** Everything else that matches the search, each source only when turned on and allowed. */
     val otherResults: StateFlow<OtherResults> = combine(
         searchQuery.debounce(SEARCH_DEBOUNCE_MS),
         searchSources,
-        canReadContacts,
-        canReadMessages,
-    ) { query, sources, contactsOk, messagesOk -> SearchRequest(query, sources.contacts && contactsOk, sources.messages && messagesOk) }
+        combine(canReadContacts, canReadMessages, canReadCalendar, canReadFiles) { c, m, cal, f -> listOf(c, m, cal, f) },
+        combine(namedApps, drawerConfig) { list, config -> list.filter { it.key !in config.hidden } },
+    ) { query, sources, allowed, apps ->
+        SearchRequest(
+            query = query,
+            contacts = sources.contacts && allowed[0],
+            messages = sources.messages && allowed[1],
+            calendar = sources.calendar && allowed[2],
+            files = sources.files && allowed[3],
+            shortcuts = sources.shortcuts,
+            settings = sources.settings,
+            apps = apps,
+        )
+    }
         .mapLatest { request ->
             if (request.query.isBlank()) return@mapLatest OtherResults()
+            val q = request.query
             OtherResults(
-                contacts = if (request.contacts) contacts.searchContacts(request.query, CONTACT_LIMIT) else emptyList(),
-                messages = if (request.messages) contacts.searchMessages(request.query, MESSAGE_LIMIT) else emptyList(),
+                contacts = if (request.contacts) contacts.searchContacts(q, CONTACT_LIMIT) else emptyList(),
+                messages = if (request.messages) contacts.searchMessages(q, MESSAGE_LIMIT) else emptyList(),
+                shortcuts = if (request.shortcuts) phoneSearch.searchShortcuts(request.apps, q, OTHER_LIMIT, people = request.contacts) else emptyList(),
+                settings = if (request.settings) phoneSearch.searchSettings(q, OTHER_LIMIT) else emptyList(),
+                calendar = if (request.calendar) phoneSearch.searchCalendar(q, OTHER_LIMIT) else emptyList(),
+                files = if (request.files) phoneSearch.searchFiles(q, OTHER_LIMIT) else emptyList(),
+                stores = phoneSearch.stores(q),
             )
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, OtherResults())
 
-    private data class SearchRequest(val query: String, val contacts: Boolean, val messages: Boolean)
+    private data class SearchRequest(
+        val query: String,
+        val contacts: Boolean,
+        val messages: Boolean,
+        val calendar: Boolean,
+        val files: Boolean,
+        val shortcuts: Boolean,
+        val settings: Boolean,
+        val apps: List<LoadedApp>,
+    )
 
     /** The apps pinned to the Quick page that are still installed, in their order. */
     val pinned: StateFlow<List<LoadedApp>> = combine(optionsStore.pinned, namedApps) { keys, list ->
@@ -801,6 +851,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         const val SEARCH_DEBOUNCE_MS = 150L
         const val CONTACT_LIMIT = 8
         const val MESSAGE_LIMIT = 10
+        const val OTHER_LIMIT = 10
 
         /** Three rows of four on the left page. */
         /** Apps per row on the Quick page. */

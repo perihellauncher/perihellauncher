@@ -10,6 +10,7 @@ Perihel Launcher collects nothing.
 - "Sun and moon" works out sunrise and sunset from the phone's time zone, not from its location: Perihel never asks for your location.
 - A photo you pick as wallpaper is copied into Perihel's own storage, so it stays when the original moves. For a folder of photos, Perihel only reads the folder you picked, to show one photo from it each day.
 - A widget that asks for your fingerprint uses Android's own prompt. Perihel only hears yes or no; it never sees your fingerprint, face or screen lock.
+- The search in your calendar and in your photos, videos and music is off until you turn it on, and only then asks Android for access. It reads them on the phone while you type; nothing is kept or sent.
 - Contacts and text messages are only read when you turn on searching them, and only to show results on your screen.
 - Notification badges only count notifications per app. Perihel never reads their content.
 - The screen lock (full edition) uses an accessibility service only to lock the screen. It receives no events and reads nothing on your screen.

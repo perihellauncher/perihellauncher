@@ -63,8 +63,19 @@ data class ThemeOptions(
     }
 }
 
-/** Which sources the search looks in. Contacts and messages are off until the user turns them on. */
-data class SearchSources(val apps: Boolean = true, val contacts: Boolean = false, val messages: Boolean = false)
+/**
+ * Which sources the search looks in. The ones that need a permission (contacts, messages,
+ * calendar, files) are off until the user turns them on.
+ */
+data class SearchSources(
+    val apps: Boolean = true,
+    val contacts: Boolean = false,
+    val messages: Boolean = false,
+    val shortcuts: Boolean = true,
+    val settings: Boolean = true,
+    val calendar: Boolean = false,
+    val files: Boolean = false,
+)
 
 /**
  * The search, badge and left page options, and how often each app is opened.
@@ -75,6 +86,10 @@ class OptionsStore(context: Context) {
     private val searchAppsKey = booleanPreferencesKey("search_apps")
     private val searchContactsKey = booleanPreferencesKey("search_contacts")
     private val searchMessagesKey = booleanPreferencesKey("search_messages")
+    private val searchShortcutsKey = booleanPreferencesKey("search_shortcuts")
+    private val searchSettingsKey = booleanPreferencesKey("search_settings")
+    private val searchCalendarKey = booleanPreferencesKey("search_calendar")
+    private val searchFilesKey = booleanPreferencesKey("search_files")
     private val badgesKey = booleanPreferencesKey("badges")
     private val badgeStyleKey = stringPreferencesKey("badge_style")
     private val badgeCornerKey = stringPreferencesKey("badge_corner")
@@ -125,12 +140,20 @@ class OptionsStore(context: Context) {
             apps = it[searchAppsKey] ?: true,
             contacts = it[searchContactsKey] ?: false,
             messages = it[searchMessagesKey] ?: false,
+            shortcuts = it[searchShortcutsKey] ?: true,
+            settings = it[searchSettingsKey] ?: true,
+            calendar = it[searchCalendarKey] ?: false,
+            files = it[searchFilesKey] ?: false,
         )
     }.distinctUntilChanged()
 
     suspend fun setSearchApps(value: Boolean) = store.edit { it[searchAppsKey] = value }
     suspend fun setSearchContacts(value: Boolean) = store.edit { it[searchContactsKey] = value }
     suspend fun setSearchMessages(value: Boolean) = store.edit { it[searchMessagesKey] = value }
+    suspend fun setSearchShortcuts(value: Boolean) = store.edit { it[searchShortcutsKey] = value }
+    suspend fun setSearchSettings(value: Boolean) = store.edit { it[searchSettingsKey] = value }
+    suspend fun setSearchCalendar(value: Boolean) = store.edit { it[searchCalendarKey] = value }
+    suspend fun setSearchFiles(value: Boolean) = store.edit { it[searchFilesKey] = value }
 
     val badges: Flow<BadgeOptions> = store.data.map { prefs ->
         BadgeOptions(

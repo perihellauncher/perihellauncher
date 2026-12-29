@@ -1223,14 +1223,23 @@ fun LauncherRoot(
                 SearchOverlay(
                     query = query,
                     results = results,
-                    contacts = otherResults.contacts,
-                    messages = otherResults.messages,
+                    others = otherResults,
                     onQueryChange = { viewModel.searchQuery.value = it },
                     onLaunch = ::launch,
                     appActions = drawerActions,
                     onOpenContact = { closeSearch(); SystemActions.openContact(context, it.uri) },
                     onCall = { c -> c.number?.let { closeSearch(); SystemActions.dial(context, it) } },
                     onMessage = { number -> closeSearch(); SystemActions.message(context, number) },
+                    onShortcut = { hit ->
+                        closeSearch()
+                        if (!viewModel.phoneSearch.startShortcut(hit)) Toast.makeText(context, R.string.search_cannot_open, Toast.LENGTH_SHORT).show()
+                    },
+                    onOpen = { intent ->
+                        closeSearch()
+                        runCatching { context.startActivity(intent) }
+                            .onFailure { Toast.makeText(context, R.string.search_cannot_open, Toast.LENGTH_SHORT).show() }
+                    },
+                    phoneSearch = viewModel.phoneSearch,
                     onDismiss = ::closeSearch,
                 )
             }

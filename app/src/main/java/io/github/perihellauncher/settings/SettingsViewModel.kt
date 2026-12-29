@@ -116,6 +116,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setSearchApps(value: Boolean) = launch { options.setSearchApps(value) }
     fun setSearchContacts(value: Boolean) = launch { options.setSearchContacts(value) }
     fun setSearchMessages(value: Boolean) = launch { options.setSearchMessages(value) }
+    fun setSearchShortcuts(value: Boolean) = launch { options.setSearchShortcuts(value) }
+    fun setSearchSettings(value: Boolean) = launch { options.setSearchSettings(value) }
+    fun setSearchCalendar(value: Boolean) = launch { options.setSearchCalendar(value) }
+    fun setSearchFiles(value: Boolean) = launch { options.setSearchFiles(value) }
     fun setBadges(value: Boolean) = launch { options.setBadges(value) }
     fun setBadgeStyle(value: BadgeStyle) = launch { options.setBadgeStyle(value) }
     fun setBadgeCorner(value: BadgeCorner) = launch { options.setBadgeCorner(value) }

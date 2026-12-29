@@ -22,6 +22,32 @@ object AppSearch {
             .map { it.first }
     }
 
+    /**
+     * How well [text] matches [query], both as typed (case and accents don't count).
+     * Lower is better; null means no match. The same ranking as for apps.
+     */
+    fun matchScore(text: String, query: String): Int? {
+        val q = TextNormalizer.normalize(query)
+        if (q.isEmpty()) return null
+        return score(TextNormalizer.normalize(text), q)
+    }
+
+    /**
+     * The [items] that match [query] on their name ([label]) or on one of their [keywords],
+     * best first. A keyword match ranks just below the same kind of match on the name.
+     */
+    fun <T> searchBy(items: List<T>, query: String, label: (T) -> String, keywords: (T) -> List<String> = { emptyList() }): List<T> {
+        val q = TextNormalizer.normalize(query)
+        if (q.isEmpty()) return emptyList()
+        return items.mapNotNull { item ->
+            val onName = score(TextNormalizer.normalize(label(item)), q)?.let { it * 2 }
+            val onWord = keywords(item).mapNotNull { score(TextNormalizer.normalize(it), q) }.minOrNull()?.let { it * 2 + 1 }
+            listOfNotNull(onName, onWord).minOrNull()?.let { item to it }
+        }
+            .sortedWith(compareBy({ it.second }, { TextNormalizer.normalize(label(it.first)) }))
+            .map { it.first }
+    }
+
     /** Lower is better; null means no match. */
     internal fun score(label: String, query: String): Int? {
         val words = label.split(wordSplit).filter { it.isNotEmpty() }
