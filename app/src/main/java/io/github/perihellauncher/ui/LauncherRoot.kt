@@ -180,6 +180,9 @@ fun LauncherRoot(
     val results by viewModel.searchResults.collectAsStateWithLifecycle()
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     val otherResults by viewModel.otherResults.collectAsStateWithLifecycle()
+    val searchAnswer by viewModel.searchAnswer.collectAsStateWithLifecycle()
+    val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
+    val autoOpen by viewModel.autoOpen.collectAsStateWithLifecycle()
     val favourites by viewModel.favourites.collectAsStateWithLifecycle()
     val contactsAllowed by viewModel.contactsAllowed.collectAsStateWithLifecycle()
     val mostUsed by viewModel.mostUsed.collectAsStateWithLifecycle()
@@ -1220,12 +1223,19 @@ fun LauncherRoot(
             }
 
             if (searchOpen) {
+                LaunchedEffect(Unit) { viewModel.onSearchOpened() }
                 SearchOverlay(
                     query = query,
                     results = results,
                     others = otherResults,
+                    answer = searchAnswer,
+                    recent = recentSearches,
+                    autoOpen = autoOpen,
                     onQueryChange = { viewModel.searchQuery.value = it },
-                    onLaunch = ::launch,
+                    onLaunch = { app ->
+                        viewModel.rememberSearched(app)
+                        launch(app)
+                    },
                     appActions = drawerActions,
                     onOpenContact = { closeSearch(); SystemActions.openContact(context, it.uri) },
                     onCall = { c -> c.number?.let { closeSearch(); SystemActions.dial(context, it) } },
@@ -1251,8 +1261,9 @@ fun LauncherRoot(
             EditAppDialog(
                 app = app,
                 isRenamed = app.key in drawerConfig.renamed,
+                nicknames = drawerConfig.nicknames[app.key].orEmpty().joinToString(", "),
                 tabs = ownTabs,
-                onSave = { name, tabIds -> viewModel.editApp(app.key, name, tabIds) },
+                onSave = { name, nicknames, tabIds -> viewModel.editApp(app.key, name, nicknames, tabIds) },
                 onDismiss = { editing = null },
                 onChangeIcon = { pickingIcon = app.key },
                 iconSize = appIconSizes[app.key],

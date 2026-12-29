@@ -75,6 +75,14 @@ data class SearchSources(
     val settings: Boolean = true,
     val calendar: Boolean = false,
     val files: Boolean = false,
+    /** Sums and units in the search bar. */
+    val calculator: Boolean = true,
+    /** Money with the daily rates of the European Central Bank: full edition only. */
+    val currency: Boolean = false,
+    /** The apps last opened from the search, while nothing is typed. */
+    val recent: Boolean = true,
+    /** Opens the only app left without a tap. */
+    val autoOpen: Boolean = false,
 )
 
 /**
@@ -90,6 +98,10 @@ class OptionsStore(context: Context) {
     private val searchSettingsKey = booleanPreferencesKey("search_settings")
     private val searchCalendarKey = booleanPreferencesKey("search_calendar")
     private val searchFilesKey = booleanPreferencesKey("search_files")
+    private val searchCalculatorKey = booleanPreferencesKey("search_calculator")
+    private val searchCurrencyKey = booleanPreferencesKey("search_currency")
+    private val searchRecentKey = booleanPreferencesKey("search_recent")
+    private val searchAutoOpenKey = booleanPreferencesKey("search_auto_open")
     private val badgesKey = booleanPreferencesKey("badges")
     private val badgeStyleKey = stringPreferencesKey("badge_style")
     private val badgeCornerKey = stringPreferencesKey("badge_corner")
@@ -144,6 +156,10 @@ class OptionsStore(context: Context) {
             settings = it[searchSettingsKey] ?: true,
             calendar = it[searchCalendarKey] ?: false,
             files = it[searchFilesKey] ?: false,
+            calculator = it[searchCalculatorKey] ?: true,
+            currency = it[searchCurrencyKey] ?: false,
+            recent = it[searchRecentKey] ?: true,
+            autoOpen = it[searchAutoOpenKey] ?: false,
         )
     }.distinctUntilChanged()
 
@@ -154,6 +170,10 @@ class OptionsStore(context: Context) {
     suspend fun setSearchSettings(value: Boolean) = store.edit { it[searchSettingsKey] = value }
     suspend fun setSearchCalendar(value: Boolean) = store.edit { it[searchCalendarKey] = value }
     suspend fun setSearchFiles(value: Boolean) = store.edit { it[searchFilesKey] = value }
+    suspend fun setSearchCalculator(value: Boolean) = store.edit { it[searchCalculatorKey] = value }
+    suspend fun setSearchCurrency(value: Boolean) = store.edit { it[searchCurrencyKey] = value }
+    suspend fun setSearchRecent(value: Boolean) = store.edit { it[searchRecentKey] = value }
+    suspend fun setSearchAutoOpen(value: Boolean) = store.edit { it[searchAutoOpenKey] = value }
 
     val badges: Flow<BadgeOptions> = store.data.map { prefs ->
         BadgeOptions(

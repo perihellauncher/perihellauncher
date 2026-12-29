@@ -75,6 +75,12 @@ import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.data.Contact
 import io.github.perihellauncher.data.MessageHit
 import io.github.perihellauncher.ui.theme.OnWallpaper
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.Build
+import android.widget.Toast
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.delay
 
 /**
  * Search over the apps on this phone. The field sits at the bottom, near the thumb,
@@ -86,6 +92,9 @@ fun SearchOverlay(
     query: String,
     results: List<LoadedApp>,
     others: OtherResults,
+    answer: SearchAnswer?,
+    recent: List<LoadedApp>,
+    autoOpen: Boolean,
     onQueryChange: (String) -> Unit,
     onLaunch: (LoadedApp) -> Unit,
     appActions: (LoadedApp) -> List<IconAction>,
@@ -106,6 +115,15 @@ fun SearchOverlay(
     val drag = LocalDragController.current
     val hidden = drag?.isDragging == true && drag.source == DragSource.SEARCH
     LaunchedEffect(Unit) { focus.requestFocus() }
+    // Only one app left, and nothing else: open it once the other sources had time to answer.
+    val single = results.singleOrNull()?.takeIf { autoOpen && query.trim().length >= AUTO_OPEN_MIN && answer == null }
+    val latestOthers by rememberUpdatedState(others)
+    val latestLaunch by rememberUpdatedState(onLaunch)
+    LaunchedEffect(single?.key, query) {
+        if (single == null) return@LaunchedEffect
+        delay(AUTO_OPEN_WAIT_MS)
+        if (latestOthers.isEmpty) latestLaunch(single)
+    }
 
     Box(
         modifier
@@ -118,7 +136,7 @@ fun SearchOverlay(
             .imePadding(),
     ) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
-            val nothing = query.isNotBlank() && results.isEmpty() && others.isEmpty
+            val nothing = query.isNotBlank() && results.isEmpty() && others.isEmpty && answer == null
             if (nothing) {
                 Text(
                     text = stringResource(R.string.search_no_results),
@@ -216,7 +234,10 @@ fun SearchOverlay(
                 }
                 more("files", others.files.size)
                 header("files", others.files.size, R.string.search_files)
+                // Reversed: last here is at the top, above every other result.
+                answer?.let { a -> item(key = "answer") { AnswerRow(a) } }
             }
+            if (query.isBlank() && recent.isNotEmpty()) RecentRow(recent, onLaunch)
             TextField(
                 value = query,
                 onValueChange = onQueryChange,
@@ -337,6 +358,60 @@ private fun SmallIcon(@DrawableRes icon: Int) {
     }
 }
 
+/** The answer to a sum or a conversion. A tap copies the number. */
+@Composable
+private fun AnswerRow(answer: SearchAnswer) {
+    val context = LocalContext.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .combinedClickable(onClick = {
+                context.getSystemService(ClipboardManager::class.java)
+                    ?.setPrimaryClip(ClipData.newPlainText(answer.subtitle, answer.copy))
+                // From Android 13 the system says so itself.
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    Toast.makeText(context, R.string.search_copied, Toast.LENGTH_SHORT).show()
+                }
+            })
+            .padding(horizontal = 24.dp, vertical = 12.dp)
+            .testTag("search_answer"),
+    ) {
+        Text(answer.subtitle, style = OnWallpaper.style(MaterialTheme.typography.bodyMedium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(answer.title, style = OnWallpaper.style(MaterialTheme.typography.headlineSmall), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(R.string.search_tap_to_copy), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/** The apps last opened from the search, in one row above the field. */
+@Composable
+private fun RecentRow(apps: List<LoadedApp>, onLaunch: (LoadedApp) -> Unit) {
+    Column(Modifier.padding(horizontal = 24.dp).testTag("search_recent")) {
+        Text(stringResource(R.string.search_recent), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp),
+        ) {
+            apps.forEach { app ->
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .width(64.dp)
+                        .combinedClickable(onClick = { onLaunch(app) })
+                        .testTag("recent_app"),
+                ) {
+                    AppIconImage(app, 44.dp * (LocalIconLook.current.size(IconPlace.SEARCH) / 100f))
+                    Text(
+                        text = app.label,
+                        style = OnWallpaper.style(MaterialTheme.typography.labelSmall),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** "3 more": shows the rest of a kind of result. */
 @Composable
 private fun MoreRow(count: Int, onClick: () -> Unit) {
@@ -404,6 +479,10 @@ private fun MessageRow(hit: MessageHit, onClick: () -> Unit) {
 
 /** Even fully transparent, the search keeps a light shade, so results stay readable over the clock. */
 private const val MIN_SCRIM = 0.35f
+
+/** Letters to type before an app may open by itself, and how long to wait for the other sources. */
+private const val AUTO_OPEN_MIN = 2
+private const val AUTO_OPEN_WAIT_MS = 450L
 
 /** How many of each kind of result show before "More". */
 private const val GROUP_FIRST = 3

@@ -837,6 +837,55 @@ private fun MainScreen(
                 },
             )
         }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.settings_search_calculator),
+                summary = stringResource(R.string.settings_search_calculator_summary),
+                checked = sources.calculator,
+                onChange = viewModel::setSearchCalculator,
+            )
+        }
+        if (BuildConfig.FULL_EDITION) {
+            item {
+                val rates by viewModel.rates.collectAsStateWithLifecycle()
+                val date = rates?.date
+                SwitchRow(
+                    title = stringResource(R.string.settings_search_currency),
+                    summary = stringResource(R.string.settings_search_currency_summary) +
+                        if (sources.currency && date != null) "\n" + stringResource(R.string.settings_search_currency_date, date) else "",
+                    checked = sources.currency,
+                    onChange = viewModel::setSearchCurrency,
+                )
+            }
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.settings_search_recent),
+                summary = stringResource(R.string.settings_search_recent_summary),
+                checked = sources.recent,
+                onChange = viewModel::setSearchRecent,
+            )
+        }
+        if (sources.recent) {
+            item {
+                SettingRow(
+                    title = stringResource(R.string.settings_search_recent_clear),
+                    summary = stringResource(R.string.settings_search_recent_clear_summary),
+                    onClick = {
+                        viewModel.clearRecentSearches()
+                        Toast.makeText(context, R.string.settings_search_recent_cleared, Toast.LENGTH_SHORT).show()
+                    },
+                )
+            }
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.settings_search_auto_open),
+                summary = stringResource(R.string.settings_search_auto_open_summary),
+                checked = sources.autoOpen,
+                onChange = viewModel::setSearchAutoOpen,
+            )
+        }
         if (BuildConfig.FULL_EDITION) {
             item {
                 SwitchRow(

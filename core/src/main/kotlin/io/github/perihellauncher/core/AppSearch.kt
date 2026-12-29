@@ -10,13 +10,15 @@ object AppSearch {
      *
      * Ranking: exact name, name starts with the query, a word starts with the
      * query, the initials start with the query ("gm" finds "Google Maps"),
-     * and finally the query anywhere in the name.
+     * and finally the query anywhere in the name. A nickname counts the same as the name.
      */
     fun search(apps: List<AppEntry>, query: String, limit: Int = Int.MAX_VALUE): List<AppEntry> {
         val q = TextNormalizer.normalize(query)
         if (q.isEmpty()) return emptyList()
         return apps
-            .mapNotNull { app -> score(app.normalizedLabel, q)?.let { app to it } }
+            .mapNotNull { app ->
+                (listOf(app.normalizedLabel) + app.normalizedNicknames).mapNotNull { score(it, q) }.minOrNull()?.let { app to it }
+            }
             .sortedWith(compareBy({ it.second }, { it.first.normalizedLabel }, { it.first.isWorkProfile }))
             .take(limit)
             .map { it.first }

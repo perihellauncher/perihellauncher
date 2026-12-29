@@ -40,9 +40,13 @@ data class AppEntry(
     val isPrivate: Boolean = false,
     /** The kind of app the app itself declares ([AppCategory]), or [AppCategory.NONE]. */
     val category: Int = AppCategory.NONE,
+    /** The user's own extra search words for the app ("b" for the bank), found like the name. */
+    val nicknames: List<String> = emptyList(),
 ) {
     /** The label in a form that ignores case and accents, for sorting and search. */
     val normalizedLabel: String = TextNormalizer.normalize(label)
+
+    val normalizedNicknames: List<String> = nicknames.map(TextNormalizer::normalize).filter(String::isNotEmpty)
 }
 
 /**
