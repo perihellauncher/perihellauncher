@@ -303,6 +303,7 @@ private fun MainScreen(
     val layoutLocked by viewModel.layoutLocked.collectAsStateWithLifecycle()
     val widgetOverlap by viewModel.widgetOverlap.collectAsStateWithLifecycle()
     val allowRotation by viewModel.allowRotation.collectAsStateWithLifecycle()
+    val widgetLockBadge by viewModel.widgetLockBadge.collectAsStateWithLifecycle()
     val allApps by viewModel.apps.collectAsStateWithLifecycle()
     var editingScreenGesture by remember { mutableStateOf<ScreenGesture?>(null) }
     var editingDockSwipe by remember { mutableStateOf(false) }
@@ -616,6 +617,14 @@ private fun MainScreen(
                 summary = stringResource(R.string.setting_widget_overlap_summary),
                 checked = widgetOverlap,
                 onChange = viewModel::setWidgetOverlap,
+            )
+        }
+        item {
+            SwitchRow(
+                title = stringResource(R.string.setting_widget_lock_badge),
+                summary = stringResource(R.string.setting_widget_lock_badge_summary),
+                checked = widgetLockBadge,
+                onChange = viewModel::setWidgetLockBadge,
             )
         }
         item {

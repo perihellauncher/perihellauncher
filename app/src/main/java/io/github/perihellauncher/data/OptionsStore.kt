@@ -282,6 +282,13 @@ class OptionsStore(context: Context) {
 
     suspend fun setAllowRotation(value: Boolean) = store.edit { it[rotateKey] = value }
 
+    private val widgetLockBadgeKey = booleanPreferencesKey("widget_lock_badge")
+
+    /** A small lock on widgets that ask for a confirmation; on by default. */
+    val widgetLockBadge: Flow<Boolean> = store.data.map { it[widgetLockBadgeKey] ?: true }.distinctUntilChanged()
+
+    suspend fun setWidgetLockBadge(value: Boolean) = store.edit { it[widgetLockBadgeKey] = value }
+
     private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
         enumValues<T>().firstOrNull { it.name == name } ?: default
 }

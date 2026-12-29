@@ -10,10 +10,13 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.view.HapticFeedbackConstants
 import android.os.UserHandle
 import android.os.UserManager
 import android.view.MotionEvent
 import android.view.ViewConfiguration
+import io.github.perihellauncher.core.WidgetConfirm
 import io.github.perihellauncher.core.WidgetKind
 import kotlin.math.abs
 
@@ -71,6 +74,10 @@ private class PerihelWidgetHost(context: Context) : AppWidgetHost(context, Widge
  * finger after it reports the drag ([onDragMove], [onDragEnd]) instead of passing it to the
  * widget, and letting go without moving opens Perihel's menu for it ([onLongPress]). The menu
  * waits for the finger to lift, because a menu window would take the touch away.
+ *
+ * A [locked] widget gets no touch at all until it is confirmed: a tap asks [onConfirmNeeded],
+ * and [open] then sends that tap on to the same spot and lets touches through for a while.
+ * The long press, the drag and the swipe of a stack stay Perihel's, as always.
  */
 class PerihelWidgetView(context: Context) : AppWidgetHostView(context) {
     var onLongPress: (() -> Unit)? = null
@@ -84,6 +91,31 @@ class PerihelWidgetView(context: Context) : AppWidgetHostView(context) {
     var swipeVertical: Boolean? = null
     var onSwipe: ((forward: Boolean) -> Unit)? = null
     private var swiping = false
+
+    var locked = false
+    var onConfirmNeeded: ((x: Float, y: Float) -> Unit)? = null
+    private var openUntil = 0L
+    private var replaying = false
+    private var wandered = false
+    private val shut: Boolean get() = locked && !replaying && SystemClock.uptimeMillis() >= openUntil
+
+    /** After a confirmation: the tap at [x], [y] reaches the widget, and it stays open a while. */
+    fun open(x: Float, y: Float) {
+        openUntil = SystemClock.uptimeMillis() + WidgetConfirm.OPEN_MS
+        performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+        replaying = true
+        val time = SystemClock.uptimeMillis()
+        val down = MotionEvent.obtain(time, time, MotionEvent.ACTION_DOWN, x, y, 0)
+        val up = MotionEvent.obtain(time, time + 1, MotionEvent.ACTION_UP, x, y, 0)
+        try {
+            dispatchTouchEvent(down)
+            dispatchTouchEvent(up)
+        } finally {
+            down.recycle()
+            up.recycle()
+            replaying = false
+        }
+    }
 
     private val handler = Handler(Looper.getMainLooper())
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
@@ -109,7 +141,8 @@ class PerihelWidgetView(context: Context) : AppWidgetHostView(context) {
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         watch(ev)
-        return longPressed || swiping
+        // A shut widget's children see nothing, not even the first touch.
+        return longPressed || swiping || shut
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -132,11 +165,13 @@ class PerihelWidgetView(context: Context) : AppWidgetHostView(context) {
                 longPressed = false
                 dragging = false
                 swiping = false
+                wandered = false
                 handler.postDelayed(longPress, ViewConfiguration.getLongPressTimeout().toLong())
             }
             MotionEvent.ACTION_MOVE -> {
                 val moved = abs(ev.rawX - downX) > slop || abs(ev.rawY - downY) > slop
                 if (!longPressed && moved) handler.removeCallbacks(longPress)
+                if (moved) wandered = true
                 val vertical = swipeVertical
                 if (vertical != null && !longPressed && !swiping) {
                     val along = abs(if (vertical) ev.rawY - downY else ev.rawX - downX)
@@ -166,6 +201,13 @@ class PerihelWidgetView(context: Context) : AppWidgetHostView(context) {
                     onDragEnd?.invoke(ev.actionMasked == MotionEvent.ACTION_UP)
                 } else if (longPressed && ev.actionMasked == MotionEvent.ACTION_UP) {
                     onLongPress?.invoke()
+                } else if (ev.actionMasked == MotionEvent.ACTION_UP && !wandered && !replaying) {
+                    if (shut) {
+                        onConfirmNeeded?.invoke(ev.x, ev.y)
+                    } else if (locked) {
+                        // Every tap while open keeps it open a little longer.
+                        openUntil = SystemClock.uptimeMillis() + WidgetConfirm.OPEN_MS
+                    }
                 }
                 dragging = false
                 if (ev.actionMasked == MotionEvent.ACTION_CANCEL) longPressed = false

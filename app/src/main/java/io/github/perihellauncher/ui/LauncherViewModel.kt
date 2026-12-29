@@ -8,6 +8,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.perihellauncher.R
+import io.github.perihellauncher.core.WidgetConfirm
 import io.github.perihellauncher.core.WidgetKind
 import io.github.perihellauncher.core.GridAlign
 import io.github.perihellauncher.core.stackable
@@ -108,7 +109,10 @@ sealed interface UiDesktopItem {
         val bare: Boolean = false,
         /** Which widget of the stack is on screen, for the menu. */
         val shown: Int = 0,
+        /** Which widgets ask for a confirmation before a tap reaches them, and how. */
+        val locks: Map<WidgetKind, WidgetConfirm> = emptyMap(),
     ) : UiDesktopItem {
+        fun confirmOf(kind: WidgetKind): WidgetConfirm = locks[kind] ?: WidgetConfirm.OFF
         val kinds: List<WidgetKind> get() = listOf(kind) + more
         val isStack: Boolean get() = more.isNotEmpty()
         val shownKind: WidgetKind get() = kinds.getOrElse(shown) { kind }
@@ -302,7 +306,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, UiDesktop(DesktopLayout.DEFAULT_COLUMNS, DesktopLayout.DEFAULT_ROWS, listOf(emptyList())))
 
-    private fun DesktopItem.Widget.toUi() = UiDesktopItem.Widget(id, cell, width, height, kind, more, vertical, bare)
+    private fun DesktopItem.Widget.toUi() = UiDesktopItem.Widget(id, cell, width, height, kind, more, vertical, bare, locks = locks)
 
     val widgetOverlap: StateFlow<Boolean> = desktopStore.widgetOverlap
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -322,7 +326,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val widget = from.item(id)?.second as? DesktopItem.Widget ?: return@launch
             if (widget.kinds.any { !it.stackable() }) return@launch
             update(place) { it.withRemoved(id) }
-            update(to) { it.withStacked(targetId, widget.kinds) }
+            update(to) { it.withStacked(targetId, widget.kinds, widget.locks) }
         }
     }
 
@@ -335,6 +339,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setStackVertical(place: WidgetPlace, id: String, vertical: Boolean) = updateWidgets(place) { it.withStackVertical(id, vertical) }
 
     fun setWidgetBare(place: WidgetPlace, id: String, bare: Boolean) = updateWidgets(place) { it.withWidgetBare(id, bare) }
+
+    fun setWidgetConfirm(place: WidgetPlace, id: String, kind: WidgetKind, confirm: WidgetConfirm) =
+        updateWidgets(place) { it.withWidgetConfirm(id, kind, confirm) }
 
     fun setWidgetOverlap(on: Boolean) {
         viewModelScope.launch { desktopStore.setWidgetOverlap(on) }
@@ -562,6 +569,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     val dockSwipe: StateFlow<DockSwipe> = gestureStore.dockSwipe
         .stateIn(viewModelScope, SharingStarted.Eagerly, DockSwipe.OFF)
+
+    val widgetLockBadge: StateFlow<Boolean> = optionsStore.widgetLockBadge
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     val layoutLocked: StateFlow<Boolean> = gestureStore.layoutLocked
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)

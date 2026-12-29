@@ -63,6 +63,7 @@ sealed interface DesktopItem {
      * A widget, or a stack of widgets of the same size on one spot: [kind] is the first,
      * [more] the others, in order. A stack is swiped through, [vertical]ly or sideways.
      * A [bare] widget is drawn a little bigger than its cells, over the margin widgets keep.
+     * [locks] says which widgets of it ask for a confirmation first, and how.
      */
     data class Widget(
         override val id: String,
@@ -73,14 +74,23 @@ sealed interface DesktopItem {
         val more: List<WidgetKind> = emptyList(),
         val vertical: Boolean = true,
         val bare: Boolean = false,
+        val locks: Map<WidgetKind, WidgetConfirm> = emptyMap(),
     ) : DesktopItem {
         /** Every widget of the stack, the first one first. */
         val kinds: List<WidgetKind> get() = listOf(kind) + more
 
         val isStack: Boolean get() = more.isNotEmpty()
 
-        /** The same spot and size with [kinds] (at least one) in it. */
-        fun withKinds(kinds: List<WidgetKind>): Widget = copy(kind = kinds.first(), more = kinds.drop(1))
+        /** How [kind] asks before a tap reaches it. */
+        fun confirmOf(kind: WidgetKind): WidgetConfirm = locks[kind] ?: WidgetConfirm.OFF
+
+        /** The same spot and size with [kinds] (at least one) in it; [added] brings their locks along. */
+        fun withKinds(kinds: List<WidgetKind>, added: Map<WidgetKind, WidgetConfirm> = emptyMap()): Widget =
+            copy(kind = kinds.first(), more = kinds.drop(1), locks = (locks + added).filterKeys { it in kinds })
+
+        /** Just widget [kind] of it, alone, with its own lock. */
+        fun single(newId: String, kind: WidgetKind): Widget =
+            Widget(newId, cell, width, height, kind, locks = locks.filterKeys { it == kind })
     }
 }
 
@@ -168,9 +178,9 @@ data class DesktopLayout(
         } as? DesktopItem.Widget
 
     /** Adds [kinds] at the end of the stack [targetId] (a single widget becomes a stack). */
-    fun withStacked(targetId: String, kinds: List<WidgetKind>): DesktopLayout {
+    fun withStacked(targetId: String, kinds: List<WidgetKind>, locks: Map<WidgetKind, WidgetConfirm> = emptyMap()): DesktopLayout {
         if (kinds.isEmpty() || kinds.any { !it.stackable() }) return this
-        return withWidgetChanged(targetId) { if (it.kinds.all { k -> k.stackable() }) it.withKinds(it.kinds + kinds) else it }
+        return withWidgetChanged(targetId) { if (it.kinds.all { k -> k.stackable() }) it.withKinds(it.kinds + kinds, locks) else it }
     }
 
     /** Moves widget (or stack) [id] onto the stack [targetId], on the same layout. */
@@ -178,7 +188,7 @@ data class DesktopLayout(
         if (id == targetId) return this
         val moving = item(id)?.second as? DesktopItem.Widget ?: return this
         if (item(targetId)?.second !is DesktopItem.Widget || moving.kinds.any { !it.stackable() }) return this
-        return withRemoved(id, cleanUp = false).withStacked(targetId, moving.kinds).withoutEmptyPages()
+        return withRemoved(id, cleanUp = false).withStacked(targetId, moving.kinds, moving.locks).withoutEmptyPages()
     }
 
     /**
@@ -190,17 +200,16 @@ data class DesktopLayout(
         if (stack !is DesktopItem.Widget || !stack.isStack || index !in stack.kinds.indices) return this
         val kinds = stack.kinds
         val updated = withWidgetChanged(id) { it.withKinds(kinds.filterIndexed { i, _ -> i != index }) }
-        val single = DesktopItem.Widget(newId, stack.cell, stack.width, stack.height, kinds[index])
-        return updated.withWidgetElsewhere(page, single)
+        return updated.withWidgetElsewhere(page, stack.single(newId, kinds[index]))
     }
 
     /** Splits stack [id] into single widgets: the first stays, the others go to free areas. */
     fun withStackDissolved(id: String, newId: (Int) -> String): DesktopLayout {
         val (page, stack) = item(id) ?: return this
         if (stack !is DesktopItem.Widget || !stack.isStack) return this
-        var layout = withWidgetChanged(id) { it.copy(more = emptyList()) }
+        var layout = withWidgetChanged(id) { it.withKinds(listOf(it.kind)) }
         stack.more.forEachIndexed { i, kind ->
-            layout = layout.withWidgetElsewhere(page, DesktopItem.Widget(newId(i), stack.cell, stack.width, stack.height, kind))
+            layout = layout.withWidgetElsewhere(page, stack.single(newId(i), kind))
         }
         return layout
     }
@@ -216,6 +225,11 @@ data class DesktopLayout(
     fun withStackVertical(id: String, vertical: Boolean): DesktopLayout = withWidgetChanged(id) { it.copy(vertical = vertical) }
 
     fun withWidgetBare(id: String, bare: Boolean): DesktopLayout = withWidgetChanged(id) { it.copy(bare = bare) }
+
+    /** Sets how widget [kind] of widget (or stack) [id] asks before a tap reaches it. */
+    fun withWidgetConfirm(id: String, kind: WidgetKind, confirm: WidgetConfirm): DesktopLayout = withWidgetChanged(id) {
+        if (kind !in it.kinds) it else it.copy(locks = if (confirm == WidgetConfirm.OFF) it.locks - kind else it.locks + (kind to confirm))
+    }
 
     /**
      * Lets widgets lie over each other, or not. Turned off, a widget that lies over another
@@ -275,7 +289,12 @@ data class DesktopLayout(
         pages = pages.map { page ->
             page.copy(
                 items = page.items.map { item ->
-                    if (item is DesktopItem.Widget && old in item.kinds) item.withKinds(item.kinds.map { if (it == old) new else it }) else item
+                    if (item is DesktopItem.Widget && old in item.kinds) {
+                        val lock = item.locks[old]
+                        item.withKinds(item.kinds.map { if (it == old) new else it }, if (lock != null) mapOf(new to lock) else emptyMap())
+                    } else {
+                        item
+                    }
                 },
             )
         },
@@ -592,7 +611,8 @@ data class DesktopLayout(
                     is DesktopItem.Folder -> listOf("folder") + base + item.name + item.apps.joinToString(",") { it.serialize() }
                     is DesktopItem.Widget -> listOf("widget") + base + item.width.toString() + item.height.toString() +
                         item.kind.serialize() + item.more.joinToString(STACK_SEPARATOR) { it.serialize() } +
-                        (if (item.vertical) "v" else "h") + (if (item.bare) "1" else "0")
+                        (if (item.vertical) "v" else "h") + (if (item.bare) "1" else "0") +
+                        item.locks.entries.joinToString(STACK_SEPARATOR) { (kind, confirm) -> confirm.code + LOCK_SEPARATOR + kind.serialize() }
                 }
                 appendLine(fields.joinToString("\t") { it.replace("\t", " ").replace("\n", " ") })
             }
@@ -642,8 +662,15 @@ data class DesktopLayout(
                         val more = f.getOrNull(8).orEmpty().split(STACK_SEPARATOR).filter { it.isNotEmpty() }.mapNotNull(WidgetKind::parse)
                         val vertical = f.getOrNull(9) != "h"
                         val bare = f.getOrNull(10) == "1"
+                        // Locks came in 0.8.
+                        val locks = f.getOrNull(11).orEmpty().split(STACK_SEPARATOR).mapNotNull { entry ->
+                            val confirm = WidgetConfirm.parse(entry.substringBefore(LOCK_SEPARATOR, ""))
+                            val locked = WidgetKind.parse(entry.substringAfter(LOCK_SEPARATOR, ""))
+                            if (confirm != null && confirm != WidgetConfirm.OFF && locked != null) locked to confirm else null
+                        }.toMap()
                         if (page != null && cell != null && w != null && h != null && kind != null && f[4].isNotEmpty()) {
                             items += page to DesktopItem.Widget(f[4], cell, w, h, kind, more, vertical, bare)
+                                .let { it.copy(locks = locks.filterKeys { k -> k in it.kinds }) }
                         }
                     }
                     "folder" -> if (f.size >= 7) {
@@ -686,6 +713,7 @@ data class DesktopLayout(
 
         /** Between the widgets of a stack; widget kinds never hold it. */
         private const val STACK_SEPARATOR = "|"
+        private const val LOCK_SEPARATOR = "@"
 
         private fun cellOf(column: String, row: String): Cell? {
             val c = column.toIntOrNull() ?: return null

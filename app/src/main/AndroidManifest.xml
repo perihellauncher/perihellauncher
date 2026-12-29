@@ -19,6 +19,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- "Sun of today": Perihel sets the wallpaper itself. -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- Only for widgets that ask for a fingerprint before a tap reaches them. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- READ_SMS and the badge service are only in the full edition: see src/full. -->
 
     <!-- A launcher needs to see every launchable app; this is the documented exception. -->
