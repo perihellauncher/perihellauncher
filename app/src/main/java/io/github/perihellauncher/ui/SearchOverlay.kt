@@ -49,7 +49,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.R
+import android.content.Context
 import android.content.Intent
+import io.github.perihellauncher.data.CalendarHit
+import java.util.Formatter
+import java.util.Locale
 import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -180,14 +184,7 @@ fun SearchOverlay(
                 more("settings", others.settings.size)
                 header("settings", others.settings.size, R.string.search_settings)
                 items(others.calendar.shown("calendar"), key = { "e" + it.eventId + "_" + it.begin }) { hit ->
-                    val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL or
-                        (if (hit.allDay) 0 else DateUtils.FORMAT_SHOW_TIME)
-                    // An all-day appointment is stored in UTC.
-                    val `when` = if (hit.allDay) {
-                        DateUtils.formatDateRange(context, java.util.Formatter(StringBuilder(), java.util.Locale.getDefault()), hit.begin, hit.begin, flags, "UTC").toString()
-                    } else {
-                        DateUtils.formatDateTime(context, hit.begin, flags)
-                    }
+                    val `when` = whenText(context, hit)
                     IconTextRow(
                         title = hit.title,
                         subtitle = listOfNotNull(`when`, hit.location).joinToString(" · "),
@@ -290,6 +287,17 @@ private fun ResultHeader(text: String) {
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 4.dp),
     )
+}
+
+/** When an appointment starts, in the phone's language; an all-day one is stored in UTC. */
+private fun whenText(context: Context, hit: CalendarHit): String {
+    val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL or
+        (if (hit.allDay) 0 else DateUtils.FORMAT_SHOW_TIME)
+    return if (hit.allDay) {
+        DateUtils.formatDateRange(context, Formatter(StringBuilder(), Locale.getDefault()), hit.begin, hit.begin, flags, "UTC").toString()
+    } else {
+        DateUtils.formatDateTime(context, hit.begin, flags)
+    }
 }
 
 /** A result with a small picture, a title and an optional second line. */
