@@ -35,7 +35,7 @@ object ServiceClientIds {
     const val TWITCH = "l9a0ugrbjxocxe703t86d5quevhp33"
     const val DROPBOX = "a0v4o93bsbkokze"
     const val MICROSOFT = "fb4c366a-d52d-4817-a2bc-ce78cb3c0554"
-    const val SLACK = ""
+    const val SLACK = "13016099167735.13035201537092"
 }
 
 /** How a service signs in: a code typed on the service's site, or the browser coming back to Perihel. */
