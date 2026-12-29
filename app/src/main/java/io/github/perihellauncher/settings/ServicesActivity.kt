@@ -109,11 +109,13 @@ private fun ServicesScreen() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (service.ownId && account == null) {
-                        var id by remember(ownIds[service]) { mutableStateOf(ownIds[service].orEmpty()) }
+                        // What is typed wins over what was saved, so saving does not reset the field mid-word.
+                        var typed by remember(service) { mutableStateOf<String?>(null) }
+                        val id = typed ?: ownIds[service].orEmpty()
                         OutlinedTextField(
                             value = id,
                             onValueChange = {
-                                id = it
+                                typed = it
                                 scope.launch { services.setOwnId(service, it) }
                             },
                             label = { Text(stringResource(R.string.services_client_id)) },

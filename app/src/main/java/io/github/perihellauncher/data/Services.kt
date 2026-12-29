@@ -138,7 +138,9 @@ class Services(context: Context) {
     }
 
     /** The browser came back with [uri]: trade its code for tokens. Returns the service, or null on failure. */
-    suspend fun finishBrowserSignIn(uri: Uri): Service? {
+    suspend fun finishBrowserSignIn(uri: Uri): Service? = withContext(Dispatchers.IO) { finishBrowser(uri) }
+
+    private suspend fun finishBrowser(uri: Uri): Service? {
         val state = uri.getQueryParameter("state") ?: return null
         val code = uri.getQueryParameter("code") ?: return null
         val prefs = store.data.first()
@@ -165,7 +167,9 @@ class Services(context: Context) {
 
     // Sign in with a device code
 
-    suspend fun startDeviceCode(service: Service): DeviceCode? = runCatching {
+    suspend fun startDeviceCode(service: Service): DeviceCode? = withContext(Dispatchers.IO) { startDevice(service) }
+
+    private suspend fun startDevice(service: Service): DeviceCode? = runCatching {
         val client = clientId(service).takeIf { it.isNotEmpty() } ?: return null
         val json = when (service) {
             Service.GITHUB -> post("https://github.com/login/device/code", mapOf("client_id" to client, "scope" to "read:user"))
@@ -185,7 +189,9 @@ class Services(context: Context) {
      * Asks once whether the user has entered [code] yet. True when signed in, false while
      * still waiting, null when it failed or ran out of time.
      */
-    suspend fun pollDeviceCode(service: Service, code: DeviceCode): Boolean? {
+    suspend fun pollDeviceCode(service: Service, code: DeviceCode): Boolean? = withContext(Dispatchers.IO) { pollDevice(service, code) }
+
+    private suspend fun pollDevice(service: Service, code: DeviceCode): Boolean? {
         if (System.currentTimeMillis() > code.expiresAt) return null
         val client = clientId(service)
         val (url, form) = when (service) {
