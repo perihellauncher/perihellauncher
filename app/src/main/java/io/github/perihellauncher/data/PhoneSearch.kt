@@ -32,7 +32,11 @@ data class FileHit(val uri: Uri, val name: String, val mime: String?, val kind: 
 enum class FileKind { IMAGE, VIDEO, AUDIO, DOWNLOAD }
 
 /** A shortcut of an app that matched, such as "New message". */
-data class ShortcutHit(val app: LoadedApp, val label: String, val info: ShortcutInfo)
+data class ShortcutHit(val app: LoadedApp, val label: String, val info: ShortcutInfo) {
+    /** A shortcut to a conversation or a contact, such as one a messaging app makes per person. */
+    val aboutPeople: Boolean
+        get() = info.isLongLived || info.categories?.any { it == ShortcutInfo.SHORTCUT_CATEGORY_CONVERSATION || it.contains("person", ignoreCase = true) || it.contains("contact", ignoreCase = true) } == true
+}
 
 /** A page of Android's settings, or of Perihel's, that matched. */
 data class SettingHit(val page: SettingsPage, val label: String)
@@ -195,9 +199,10 @@ class PhoneSearch(context: Context) {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
     /** The shortcuts of [apps] whose name holds [query]. Only the default launcher may read them. */
-    suspend fun searchShortcuts(apps: List<LoadedApp>, query: String, limit: Int): List<ShortcutHit> = withContext(Dispatchers.Default) {
+    suspend fun searchShortcuts(apps: List<LoadedApp>, query: String, limit: Int, people: Boolean): List<ShortcutHit> = withContext(Dispatchers.Default) {
         if (query.isBlank()) return@withContext emptyList()
-        val all = shortcuts(apps)
+        // Shortcuts to a chat or a person carry names of contacts: only with the contacts search on.
+        val all = shortcuts(apps).filter { people || !it.aboutPeople }
         AppSearch.searchBy(all, query, { it.label }).take(limit)
     }
 

@@ -343,7 +343,7 @@ private fun MainScreen(
     }
     // Photos, videos and music are asked for together; any one of them is enough to start.
     val filesPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        if (result.values.any { it }) viewModel.setSearchFiles(true) else Toast.makeText(context, deniedText, Toast.LENGTH_LONG).show()
+        if (result.values.any { it } || PhoneSearch.filePermissions().any { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) viewModel.setSearchFiles(true) else Toast.makeText(context, deniedText, Toast.LENGTH_LONG).show()
     }
     fun granted(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
@@ -827,10 +827,12 @@ private fun MainScreen(
                 checked = sources.files,
                 onChange = { on ->
                     val wanted = PhoneSearch.filePermissions()
+                    val missing = wanted.filterNot(::granted)
                     when {
                         !on -> viewModel.setSearchFiles(false)
-                        wanted.any(::granted) -> viewModel.setSearchFiles(true)
-                        else -> filesPermission.launch(wanted.toTypedArray())
+                        missing.isEmpty() -> viewModel.setSearchFiles(true)
+                        // Asks again for what is still missing; what was given before counts too.
+                        else -> filesPermission.launch(missing.toTypedArray())
                     }
                 },
             )

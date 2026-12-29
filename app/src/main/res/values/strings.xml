@@ -111,7 +111,7 @@
     <string name="settings_search_calendar">Calendar</string>
     <string name="settings_search_calendar_summary">Find appointments in the coming year. Asks for access to your calendar.</string>
     <string name="settings_search_files">Files</string>
-    <string name="settings_search_files_summary">Find photos, videos, music and downloads by name. Asks for access to your media.</string>
+    <string name="settings_search_files_summary">Find photos, videos and music by name, also in Download. Other files Android keeps to their own app. Asks for access to your media.</string>
     <string name="setting_page_wifi">Wi‑Fi</string>
     <string name="setting_page_wifi_words">wireless,internet,network,hotspot</string>
     <string name="setting_page_bluetooth">Bluetooth</string>

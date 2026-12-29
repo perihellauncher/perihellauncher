@@ -547,7 +547,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             OtherResults(
                 contacts = if (request.contacts) contacts.searchContacts(q, CONTACT_LIMIT) else emptyList(),
                 messages = if (request.messages) contacts.searchMessages(q, MESSAGE_LIMIT) else emptyList(),
-                shortcuts = if (request.shortcuts) phoneSearch.searchShortcuts(request.apps, q, OTHER_LIMIT) else emptyList(),
+                shortcuts = if (request.shortcuts) phoneSearch.searchShortcuts(request.apps, q, OTHER_LIMIT, people = request.contacts) else emptyList(),
                 settings = if (request.settings) phoneSearch.searchSettings(q, OTHER_LIMIT) else emptyList(),
                 calendar = if (request.calendar) phoneSearch.searchCalendar(q, OTHER_LIMIT) else emptyList(),
                 files = if (request.files) phoneSearch.searchFiles(q, OTHER_LIMIT) else emptyList(),

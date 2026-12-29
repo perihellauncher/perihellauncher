@@ -111,7 +111,7 @@
     <string name="settings_search_calendar">Agenda</string>
     <string name="settings_search_calendar_summary">Vind afspraken in het komende jaar. Vraagt toegang tot je agenda.</string>
     <string name="settings_search_files">Bestanden</string>
-    <string name="settings_search_files_summary">Vind foto\'s, video\'s, muziek en downloads op naam. Vraagt toegang tot je media.</string>
+    <string name="settings_search_files_summary">Vind foto\'s, video\'s en muziek op naam, ook in Download. Andere bestanden houdt Android bij hun eigen app. Vraagt toegang tot je media.</string>
     <string name="setting_page_wifi">Wifi</string>
     <string name="setting_page_wifi_words">draadloos,internet,netwerk,wlan</string>
     <string name="setting_page_bluetooth">Bluetooth</string>
