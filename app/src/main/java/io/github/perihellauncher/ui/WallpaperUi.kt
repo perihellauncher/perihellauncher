@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.BuildConfig
 import io.github.perihellauncher.R
+import io.github.perihellauncher.core.MoonPhase
 import io.github.perihellauncher.core.Sun
 import io.github.perihellauncher.core.WallpaperMode
 import io.github.perihellauncher.settings.modeLabel
@@ -48,6 +49,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlin.math.roundToInt
 
 private const val SHARP_MS = 3_000L
 
@@ -106,9 +108,21 @@ internal fun AboutWallpaperDialog(setup: SunSetup, onDismiss: () -> Unit) {
                 val lines = buildList {
                     when (i.mode) {
                         WallpaperMode.SUN -> {
-                            add(modeLabel(i.mode) + ", " + wavelengthLabel(setup.wavelength))
+                            add(modeLabel(i.mode) + ", " + wavelengthLabel(setup.home.wavelength))
                             add(if (i.bundled) stringResource(R.string.wall_about_bundled) else stringResource(R.string.wall_about_time, time(i.time)))
                             i.source?.let { add(stringResource(R.string.wall_about_source, it)) }
+                        }
+                        WallpaperMode.MOON -> {
+                            val moon = i.moon
+                            add(modeLabel(i.mode) + (moon?.let { ", " + moonPhaseLabel(it.name) } ?: ""))
+                            moon?.let { add(stringResource(R.string.moon_about_lit, (it.lit * 100).roundToInt())) }
+                            if (i.nextFull > 0) {
+                                add(stringResource(R.string.moon_about_next_full, DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(Instant.ofEpochMilli(i.nextFull).atZone(ZoneId.systemDefault()))))
+                            }
+                            add(
+                                if (i.bundled) stringResource(R.string.moon_about_drawn) else stringResource(R.string.wall_about_time, time(i.time)) + ", " +
+                                    stringResource(R.string.wall_about_source, i.source ?: ""),
+                            )
                         }
                         WallpaperMode.PHOTO -> {
                             add(modeLabel(i.mode))
@@ -118,8 +132,9 @@ internal fun AboutWallpaperDialog(setup: SunSetup, onDismiss: () -> Unit) {
                             add(modeLabel(i.mode))
                             add(i.what?.let { stringResource(R.string.wall_folder_shown, it, i.source ?: "") } ?: stringResource(R.string.wall_folder_empty))
                         }
-                        WallpaperMode.OFF -> add(stringResource(R.string.sun_off_summary))
+                        else -> add(stringResource(R.string.sun_off_summary))
                     }
+                    if (setup.home.mode == WallpaperMode.SKY) add(stringResource(R.string.sky_about))
                 }
                 lines.forEach { Text(it, modifier = Modifier.padding(bottom = 4.dp)) }
                 if (i.mode == WallpaperMode.SUN && Sun.nearPerihelion(LocalDate.now())) {
@@ -132,7 +147,7 @@ internal fun AboutWallpaperDialog(setup: SunSetup, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            if (setup.mode == WallpaperMode.SUN || setup.mode == WallpaperMode.FOLDER) {
+            if (SunWallpaper.hasNext(setup)) {
                 TextButton(
                     enabled = !busy,
                     onClick = {
@@ -151,3 +166,17 @@ internal fun AboutWallpaperDialog(setup: SunSetup, onDismiss: () -> Unit) {
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok)) } },
     )
 }
+
+@Composable
+internal fun moonPhaseLabel(phase: MoonPhase): String = stringResource(
+    when (phase) {
+        MoonPhase.NEW -> R.string.moon_new
+        MoonPhase.WAXING_CRESCENT -> R.string.moon_waxing_crescent
+        MoonPhase.FIRST_QUARTER -> R.string.moon_first_quarter
+        MoonPhase.WAXING_GIBBOUS -> R.string.moon_waxing_gibbous
+        MoonPhase.FULL -> R.string.moon_full
+        MoonPhase.WANING_GIBBOUS -> R.string.moon_waning_gibbous
+        MoonPhase.LAST_QUARTER -> R.string.moon_last_quarter
+        MoonPhase.WANING_CRESCENT -> R.string.moon_waning_crescent
+    },
+)

@@ -5,8 +5,14 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Where the wallpaper comes from: the sun, one photo, a folder of photos, or not from Perihel at all. */
-enum class WallpaperMode { SUN, PHOTO, FOLDER, OFF }
+/**
+ * Where the wallpaper comes from: the sun, the moon, the sun by day and the moon by night ([SKY]),
+ * one photo, a folder of photos, or not from Perihel at all.
+ */
+enum class WallpaperMode { SUN, MOON, SKY, PHOTO, FOLDER, OFF }
+
+/** The lock screen: left alone, the same picture as the home screen, or one of its own. */
+enum class LockMode { OFF, SAME, OWN }
 
 /** The part of an image that is shown, in image pixels. */
 data class Crop(val left: Int, val top: Int, val right: Int, val bottom: Int)
