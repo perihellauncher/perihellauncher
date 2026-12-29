@@ -32,7 +32,7 @@ private val Context.serviceDataStore by preferencesDataStore(name = "services")
  */
 object ServiceClientIds {
     const val GITHUB = "Ov23li9UpALbiytwFnVO"
-    const val TWITCH = ""
+    const val TWITCH = "l9a0ugrbjxocxe703t86d5quevhp33"
     const val DROPBOX = ""
     const val MICROSOFT = ""
     const val SLACK = ""
