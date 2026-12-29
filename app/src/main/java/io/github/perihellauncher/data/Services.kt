@@ -34,7 +34,7 @@ object ServiceClientIds {
     const val GITHUB = "Ov23li9UpALbiytwFnVO"
     const val TWITCH = "l9a0ugrbjxocxe703t86d5quevhp33"
     const val DROPBOX = "a0v4o93bsbkokze"
-    const val MICROSOFT = ""
+    const val MICROSOFT = "fb4c366a-d52d-4817-a2bc-ce78cb3c0554"
     const val SLACK = ""
 }
 
