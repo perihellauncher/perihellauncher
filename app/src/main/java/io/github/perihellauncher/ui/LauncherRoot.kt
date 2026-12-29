@@ -183,6 +183,7 @@ fun LauncherRoot(
     val searchAnswer by viewModel.searchAnswer.collectAsStateWithLifecycle()
     val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
     val autoOpen by viewModel.autoOpen.collectAsStateWithLifecycle()
+    val serviceResults by viewModel.serviceResults.collectAsStateWithLifecycle()
     val favourites by viewModel.favourites.collectAsStateWithLifecycle()
     val contactsAllowed by viewModel.contactsAllowed.collectAsStateWithLifecycle()
     val mostUsed by viewModel.mostUsed.collectAsStateWithLifecycle()
@@ -1229,6 +1230,7 @@ fun LauncherRoot(
                     results = results,
                     others = otherResults,
                     answer = searchAnswer,
+                    serviceHits = serviceResults,
                     recent = recentSearches,
                     autoOpen = autoOpen,
                     onQueryChange = { viewModel.searchQuery.value = it },

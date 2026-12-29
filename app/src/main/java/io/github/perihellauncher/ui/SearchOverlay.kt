@@ -70,6 +70,7 @@ import io.github.perihellauncher.data.FileKind
 import io.github.perihellauncher.data.PhoneSearch
 import io.github.perihellauncher.data.ShortcutHit
 import io.github.perihellauncher.data.StoreHit
+import io.github.perihellauncher.data.ServiceHit
 import io.github.perihellauncher.ui.theme.LocalLook
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.data.Contact
@@ -93,6 +94,7 @@ fun SearchOverlay(
     results: List<LoadedApp>,
     others: OtherResults,
     answer: SearchAnswer?,
+    serviceHits: List<ServiceHit>,
     recent: List<LoadedApp>,
     autoOpen: Boolean,
     onQueryChange: (String) -> Unit,
@@ -118,11 +120,12 @@ fun SearchOverlay(
     // Only one app left, and nothing else: open it once the other sources had time to answer.
     val single = results.singleOrNull()?.takeIf { autoOpen && query.trim().length >= AUTO_OPEN_MIN && answer == null }
     val latestOthers by rememberUpdatedState(others)
+    val latestServices by rememberUpdatedState(serviceHits)
     val latestLaunch by rememberUpdatedState(onLaunch)
     LaunchedEffect(single?.key, query) {
         if (single == null) return@LaunchedEffect
         delay(AUTO_OPEN_WAIT_MS)
-        if (latestOthers.isEmpty) latestLaunch(single)
+        if (latestOthers.isEmpty && latestServices.isEmpty()) latestLaunch(single)
     }
 
     Box(
@@ -136,7 +139,7 @@ fun SearchOverlay(
             .imePadding(),
     ) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
-            val nothing = query.isNotBlank() && results.isEmpty() && others.isEmpty && answer == null
+            val nothing = query.isNotBlank() && results.isEmpty() && others.isEmpty && answer == null && serviceHits.isEmpty()
             if (nothing) {
                 Text(
                     text = stringResource(R.string.search_no_results),
@@ -147,7 +150,8 @@ fun SearchOverlay(
             }
             // With more than one kind of result, each shows its first few, and "More" shows the rest.
             val groups = listOf(results.isNotEmpty(), others.contacts.isNotEmpty(), others.shortcuts.isNotEmpty(), others.settings.isNotEmpty(), others.calendar.isNotEmpty(), others.messages.isNotEmpty(), others.files.isNotEmpty())
-            val several = groups.count { it } > 1
+            val byService = serviceHits.groupBy { it.service }
+            val several = groups.count { it } + byService.size > 1
             val open = remember(query.isBlank()) { mutableStateMapOf<String, Boolean>() }
             fun <T> List<T>.shown(group: String): List<T> = if (several && open[group] != true) take(GROUP_FIRST) else this
             LazyColumn(
@@ -234,6 +238,19 @@ fun SearchOverlay(
                 }
                 more("files", others.files.size)
                 header("files", others.files.size, R.string.search_files)
+                byService.forEach { (service, hits) ->
+                    val group = "svc_" + service.name
+                    items(hits.shown(group), key = { "w" + service.name + it.url }) { hit ->
+                        IconTextRow(
+                            title = hit.title,
+                            subtitle = hit.subtitle,
+                            onClick = { onOpen(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(hit.url))) },
+                            tag = "service_row",
+                        ) { SmallIcon(R.drawable.ic_cloud) }
+                    }
+                    more(group, hits.size)
+                    if (several) item(key = "h_$group") { ResultHeader(service.label) }
+                }
                 // Reversed: last here is at the top, above every other result.
                 answer?.let { a -> item(key = "answer") { AnswerRow(a) } }
             }
