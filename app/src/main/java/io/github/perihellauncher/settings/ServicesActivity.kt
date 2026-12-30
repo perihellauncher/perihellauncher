@@ -58,7 +58,12 @@ class ServicesActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { PerihelTheme { ServicesScreen() } }
+        setContent {
+            PerihelTheme {
+                BarsFollowTheme()
+                ServicesScreen(onBack = ::finish)
+            }
+        }
     }
 
     companion object {
@@ -68,7 +73,7 @@ class ServicesActivity : ComponentActivity() {
 }
 
 @Composable
-private fun ServicesScreen() {
+private fun ServicesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val services = remember { Services(context) }
     val scope = rememberCoroutineScope()
@@ -90,61 +95,62 @@ private fun ServicesScreen() {
     }
 
     Surface(Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .systemBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(stringResource(R.string.services_title), style = MaterialTheme.typography.headlineSmall)
-            Text(stringResource(R.string.services_intro), style = MaterialTheme.typography.bodyMedium)
-            Service.offered().forEach { service ->
-                val account = accounts.firstOrNull { it.service == service }
-                Column(Modifier.fillMaxWidth().testTag("service_${service.name.lowercase()}")) {
-                    Text(service.label, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        text = stringResource(serviceWhat(service)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (service.ownId && account == null) {
-                        // What is typed wins over what was saved, so saving does not reset the field mid-word.
-                        var typed by remember(service) { mutableStateOf<String?>(null) }
-                        val id = typed ?: ownIds[service].orEmpty()
-                        OutlinedTextField(
-                            value = id,
-                            onValueChange = {
-                                typed = it
-                                scope.launch { services.setOwnId(service, it) }
-                            },
-                            label = { Text(stringResource(R.string.services_client_id)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        Column(Modifier.systemBarsPadding()) {
+            TopBar(stringResource(R.string.services_title), onBack)
+            Column(
+                Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(stringResource(R.string.services_intro), style = MaterialTheme.typography.bodyMedium)
+                Service.offered().forEach { service ->
+                    val account = accounts.firstOrNull { it.service == service }
+                    Column(Modifier.fillMaxWidth().testTag("service_${service.name.lowercase()}")) {
+                        Text(service.label, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = stringResource(serviceWhat(service)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        val helpUrl = stringResource(R.string.services_spotify_help_url)
-                        TextButton(onClick = {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(helpUrl))) }
-                        }) { Text(stringResource(R.string.services_client_id_help)) }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                        if (account != null) {
-                            Text(
-                                text = stringResource(R.string.services_signed_in_as, account.name),
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.weight(1f),
+                        if (service.ownId && account == null) {
+                            // What is typed wins over what was saved, so saving does not reset the field mid-word.
+                            var typed by remember(service) { mutableStateOf<String?>(null) }
+                            val id = typed ?: ownIds[service].orEmpty()
+                            OutlinedTextField(
+                                value = id,
+                                onValueChange = {
+                                    typed = it
+                                    scope.launch { services.setOwnId(service, it) }
+                                },
+                                label = { Text(stringResource(R.string.services_client_id)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                             )
-                            OutlinedButton(onClick = { scope.launch { services.signOut(service) } }) { Text(stringResource(R.string.services_sign_out)) }
-                        } else {
-                            Button(
-                                onClick = { signIn(service) },
-                                enabled = !service.ownId || ownIds[service].orEmpty().isNotBlank(),
-                            ) { Text(stringResource(R.string.services_sign_in)) }
+                            val helpUrl = stringResource(R.string.services_spotify_help_url)
+                            TextButton(onClick = {
+                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(helpUrl))) }
+                            }) { Text(stringResource(R.string.services_client_id_help)) }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                            if (account != null) {
+                                Text(
+                                    text = stringResource(R.string.services_signed_in_as, account.name),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                OutlinedButton(onClick = { scope.launch { services.signOut(service) } }) { Text(stringResource(R.string.services_sign_out)) }
+                            } else {
+                                Button(
+                                    onClick = { signIn(service) },
+                                    enabled = !service.ownId || ownIds[service].orEmpty().isNotBlank(),
+                                ) { Text(stringResource(R.string.services_sign_in)) }
+                            }
                         }
                     }
                 }
+                Text(stringResource(R.string.services_not_possible), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(stringResource(R.string.services_not_possible), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 
