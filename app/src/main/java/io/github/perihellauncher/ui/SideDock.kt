@@ -415,5 +415,5 @@ private const val OFF_SCREEN = 100_000
 const val MAX_DOCK_PAGES = DockLayout.MAX_PAGES
 
 /** How far, as a part of the dock's height, a new dock page slides in, and how fast. */
-private const val PAGE_SLIDE = 0.3f
+private const val PAGE_SLIDE = 0.15f
 private const val PAGE_SLIDE_MS = 220

@@ -138,9 +138,10 @@ private fun HoldRing(at: Offset, onConfirmed: () -> Unit, onCancel: () -> Unit) 
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown().consume()
+                        // The tap goes through once the finger lifts from a full ring: sent while the
+                        // finger is still down, the widget did not take it as a tap.
                         val fill = scope.launch {
                             progress.animateTo(1f, tween(WidgetConfirm.HOLD_MS.toInt(), easing = LinearEasing))
-                            confirmed()
                         }
                         // Until the finger lifts. A tremble over the edge is fine; sliding off the ring is a no.
                         val slack = RING_SLACK.toPx()
@@ -157,7 +158,9 @@ private fun HoldRing(at: Offset, onConfirmed: () -> Unit, onCancel: () -> Unit) 
                                 scope.launch { progress.animateTo(0f, tween(150)) }
                             }
                         } while (event.changes.any { it.pressed })
-                        if (!left && progress.value < 1f) {
+                        if (!left && progress.value >= 1f) {
+                            confirmed()
+                        } else if (!left) {
                             fill.cancel()
                             scope.launch { progress.animateTo(0f, tween(150)) }
                         }
