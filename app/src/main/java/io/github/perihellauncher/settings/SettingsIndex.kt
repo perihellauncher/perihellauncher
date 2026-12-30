@@ -61,7 +61,7 @@ internal object SettingsIndex {
         SettingEntry(Page.HIDDEN, R.string.settings_hidden, R.string.settings_hidden_info),
         SettingEntry(Page.SCROLLING, R.string.setting_drawer_reachable, R.string.setting_drawer_reachable_summary),
         SettingEntry(Page.SCROLLING, R.string.setting_scroll_haptics, R.string.setting_scroll_haptics_summary),
-        SettingEntry(Page.SCROLLING, R.string.setting_scrub_focus),
+        SettingEntry(Page.SCROLLING, R.string.setting_scrub_focus, R.string.scrub_focus_dim_blur),
         SettingEntry(Page.QUICK, R.string.favourite_contacts),
         SettingEntry(Page.QUICK, R.string.pinned_apps),
         SettingEntry(Page.QUICK, R.string.most_used_apps),

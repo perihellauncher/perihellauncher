@@ -62,6 +62,7 @@ import io.github.perihellauncher.MainActivity
 import io.github.perihellauncher.R
 import io.github.perihellauncher.data.AutoBackup
 import io.github.perihellauncher.data.AutoBackupConfig
+import io.github.perihellauncher.data.BackupEvery
 import io.github.perihellauncher.data.ThemeMode
 import io.github.perihellauncher.system.SystemActions
 import io.github.perihellauncher.ui.theme.PerihelTheme
@@ -84,6 +85,7 @@ class SettingsActivity : ComponentActivity() {
         }
         setContent {
             PerihelTheme {
+                BarsFollowTheme()
                 SettingsRoot()
             }
         }
@@ -145,7 +147,9 @@ private fun SettingsRoot(viewModel: SettingsViewModel = viewModel()) {
     // What is typed in the search of the settings; null while the search is closed.
     var query by rememberSaveable { mutableStateOf<String?>(null) }
     val open = { to: String -> page = to }
-    val back = { page = Page.above(page) }
+    // The page a search result opened: back from there returns to the results in one step.
+    var foundPage by rememberSaveable { mutableStateOf<String?>(null) }
+    val back = { page = if (page == foundPage) Page.MENU else Page.above(page) }
     BackHandler(enabled = page != Page.MENU || query != null) {
         if (page != Page.MENU) back() else query = null
     }
@@ -155,7 +159,24 @@ private fun SettingsRoot(viewModel: SettingsViewModel = viewModel()) {
                 Page.MENU -> {
                     MenuTop(query, onQuery = { query = it })
                     val typed = query
-                    if (typed.isNullOrBlank()) SettingsMenu(viewModel, menuState, open) else SettingsResults(typed, open)
+                    if (typed.isNullOrBlank()) {
+                        SettingsMenu(
+                            viewModel = viewModel,
+                            state = menuState,
+                            open = {
+                                foundPage = null
+                                open(it)
+                            },
+                        )
+                    } else {
+                        SettingsResults(
+                            query = typed,
+                            open = {
+                                foundPage = it
+                                open(it)
+                            },
+                        )
+                    }
                 }
                 Page.THEME -> ThemePage(viewModel, back)
                 Page.TRANSPARENCY -> TransparencyPage(viewModel, back)
@@ -278,7 +299,8 @@ private fun ColumnScope.SettingsMenu(viewModel: SettingsViewModel, state: LazyLi
         }
         item { SectionHeader(stringResource(R.string.settings_group_perihel)) }
         item {
-            MenuRow(R.drawable.ic_save, R.string.settings_backup, autoBackupSummary(autoBackup), "menu_backup") { open(Page.BACKUP) }
+            val backup = if (autoBackup.every == BackupEvery.OFF) stringResource(R.string.settings_backup_menu_off) else autoBackupSummary(autoBackup)
+            MenuRow(R.drawable.ic_save, R.string.settings_backup, backup, "menu_backup") { open(Page.BACKUP) }
         }
         item {
             MenuRow(R.drawable.ic_info, R.string.settings_about, stringResource(R.string.settings_version, version), "menu_about") { open(Page.ABOUT) }

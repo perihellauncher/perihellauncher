@@ -467,7 +467,7 @@
     <string name="shape_ghost">Ghost</string>
     <string name="shape_pixel_circle">Pixel circle</string>
     <string name="settings_fonts">Fonts</string>
-    <string name="settings_fonts_summary">Font of labels, search and clock, size and weight</string>
+    <string name="settings_fonts_summary">Labels, search, clock, size</string>
     <string name="fonts_main">Font</string>
     <string name="fonts_system">Follow the system font</string>
     <string name="fonts_import">Load a font file (.ttf or .otf)</string>
@@ -678,8 +678,8 @@
     <string name="settings_drawer_summary">Tabs, grid, letter bar, hidden apps</string>
     <string name="settings_scrolling">Scrolling and letter bar</string>
     <string name="settings_scrolling_summary">Thumb reach, vibration, other letters</string>
-    <string name="settings_left_page_summary">Contacts, pinned and most used apps</string>
-    <string name="settings_gestures_summary">Double tap, pinch, two fingers, screen edge</string>
+    <string name="settings_left_page_summary">Contacts, pinned, most used</string>
+    <string name="settings_gestures_summary">Double tap, pinch, screen edge</string>
     <string name="settings_search_summary">Sources, sums, last searched</string>
     <string name="settings_search_sources">What to search</string>
     <string name="settings_search_sources_summary">Apps, contacts, calendar, files and more</string>
@@ -688,4 +688,5 @@
     <string name="settings_full_edition_short">Only in the full edition</string>
     <string name="settings_about">About Perihel</string>
     <string name="settings_find">Search the settings</string>
+    <string name="settings_backup_menu_off">Automatic backup is off</string>
 </resources>
