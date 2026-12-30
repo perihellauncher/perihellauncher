@@ -266,9 +266,9 @@ fun WidgetTile(
             transitionSpec = {
                 val sign = if (forward) 1 else -1
                 if (item.vertical) {
-                    slideInVertically { it * sign } togetherWith slideOutVertically { -it * sign }
+                    (slideInVertically { it * sign } + fadeIn()) togetherWith (slideOutVertically { -it * sign } + fadeOut())
                 } else {
-                    slideInHorizontally { it * sign } togetherWith slideOutHorizontally { -it * sign }
+                    (slideInHorizontally { it * sign } + fadeIn()) togetherWith (slideOutHorizontally { -it * sign } + fadeOut())
                 }
             },
             label = "stack",

@@ -65,6 +65,7 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.graphics.drawable.toBitmap
 import io.github.perihellauncher.data.FileKind
 import io.github.perihellauncher.data.PhoneSearch
@@ -117,6 +118,7 @@ fun SearchOverlay(
     val drag = LocalDragController.current
     val hidden = drag?.isDragging == true && drag.source == DragSource.SEARCH
     LaunchedEffect(Unit) { focus.requestFocus() }
+    val compact = LocalConfiguration.current.screenHeightDp < COMPACT_HEIGHT_DP
     // Only one app left, and nothing else: open it once the other sources had time to answer.
     val single = results.singleOrNull()?.takeIf { autoOpen && query.trim().length >= AUTO_OPEN_MIN && answer == null }
     val latestOthers by rememberUpdatedState(others)
@@ -131,6 +133,7 @@ fun SearchOverlay(
     Box(
         modifier
             .fillMaxSize()
+            .appearing(fromScale = 0.97f)
             .alpha(if (hidden) 0f else 1f)
             .background(Color.Black.copy(alpha = LocalLook.current.panelAlpha.coerceAtLeast(MIN_SCRIM)))
             .testTag("search_overlay")
@@ -254,7 +257,7 @@ fun SearchOverlay(
                 // Reversed: last here is at the top, above every other result.
                 answer?.let { a -> item(key = "answer") { AnswerRow(a) } }
             }
-            if (query.isBlank() && recent.isNotEmpty()) RecentRow(recent, onLaunch)
+            if (query.isBlank() && recent.isNotEmpty() && !compact) RecentRow(recent, onLaunch)
             TextField(
                 value = query,
                 onValueChange = onQueryChange,
@@ -276,7 +279,8 @@ fun SearchOverlay(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp)
+                    // Landscape with the keyboard up leaves little height: every row of it goes to results.
+                    .padding(horizontal = 16.dp, vertical = if (compact) 2.dp else 16.dp)
                     .focusRequester(focus)
                     .testTag("search_field"),
             )
@@ -500,6 +504,9 @@ private const val MIN_SCRIM = 0.35f
 /** Letters to type before an app may open by itself, and how long to wait for the other sources. */
 private const val AUTO_OPEN_MIN = 2
 private const val AUTO_OPEN_WAIT_MS = 450L
+
+/** Below this screen height (landscape on a phone) the search keeps its field slim. */
+private const val COMPACT_HEIGHT_DP = 480
 
 /** How many of each kind of result show before "More". */
 private const val GROUP_FIRST = 3

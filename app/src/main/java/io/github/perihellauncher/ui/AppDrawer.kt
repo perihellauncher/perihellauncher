@@ -450,7 +450,15 @@ private fun TabBar(tabs: List<UiTab>, pager: PagerState, modifier: Modifier = Mo
                         if (active) own ?: MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                         RoundedCornerShape(50),
                     )
-                    .clickable { scope.launch { pager.animateScrollToPage(index) } }
+                    .clickable {
+                        scope.launch {
+                            // A tab further away slides in from its neighbour, instead of racing past every tab.
+                            val from = pager.currentPage
+                            if (index > from + 1) pager.scrollToPage(index - 1)
+                            if (index < from - 1) pager.scrollToPage(index + 1)
+                            pager.animateScrollToPage(index)
+                        }
+                    }
                     .padding(horizontal = 16.dp, vertical = 8.dp)
                     .testTag("tab_${tab.id}"),
             )

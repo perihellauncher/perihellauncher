@@ -134,6 +134,7 @@ fun FolderOverlay(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxSize()
+            .appearing()
             // While an app is dragged out, the folder stays (the drag lives in it) but is invisible.
             .alpha(if (hidden) 0f else 1f)
             .background(Color.Black.copy(alpha = 0.45f))
@@ -146,6 +147,7 @@ fun FolderOverlay(
             tonalElevation = 3.dp,
             modifier = Modifier
                 .padding(24.dp)
+                .appearing(fromScale = 0.9f)
                 .widthIn(max = 360.dp)
                 // Taps inside the card must not close it.
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { },

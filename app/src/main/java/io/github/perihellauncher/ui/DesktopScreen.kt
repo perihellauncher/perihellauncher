@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import androidx.compose.foundation.rememberOverscrollEffect
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
+import androidx.compose.foundation.MutatePriority
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import io.github.perihellauncher.core.IconPlace
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -84,7 +92,6 @@ import io.github.perihellauncher.core.Swipe
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.ui.theme.OnWallpaper
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -149,6 +156,7 @@ fun DesktopScreen(
         }
     }
     val scope = rememberCoroutineScope()
+    val wrap = remember { Animatable(0f) }
     LaunchedEffect(edge) {
         val direction = edge
         while (direction != 0) {
@@ -196,7 +204,7 @@ fun DesktopScreen(
                 )
             }
             .twoFingerGestures(screenGestures)
-            .endlessPages(pagerState, enabled = endless && !dragging),
+            .endlessPages(pagerState, enabled = endless && !dragging, wrap = wrap),
     ) {
         HorizontalPager(
             state = pagerState,
@@ -207,7 +215,17 @@ fun DesktopScreen(
             // Like the middle screen: a slow swipe over a quarter of the screen turns the page,
             // instead of the default half, where short swipes sprang back.
             flingBehavior = PagerDefaults.flingBehavior(state = pagerState, snapPositionalThreshold = 0.25f),
-            modifier = Modifier.fillMaxSize().testTag("desktop_pager"),
+            // With endless pages the ends wrap around instead of stretching. A stretch cut short
+            // by the wrap kept the screen redrawing.
+            overscrollEffect = if (endless) null else rememberOverscrollEffect(),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    // Wrapping around slides the next page in, instead of rewinding past every page.
+                    translationX = wrap.value * size.width * WRAP_SLIDE
+                    alpha = 1f - abs(wrap.value)
+                }
+                .testTag("desktop_pager"),
         ) { page ->
             DesktopPageGrid(
                 page = page,
@@ -593,7 +611,7 @@ private const val EDGE_DELAY_MS = 650L
  * last. Only watches the swipe (the pager itself stops at its ends) and never takes it.
  */
 @Composable
-private fun Modifier.endlessPages(pagerState: PagerState, enabled: Boolean): Modifier {
+private fun Modifier.endlessPages(pagerState: PagerState, enabled: Boolean, wrap: Animatable<Float, AnimationVector1D>): Modifier {
     val isEnabled by rememberUpdatedState(enabled)
     val scope = rememberCoroutineScope()
     val minPx = with(LocalDensity.current) { WRAP_SWIPE.toPx() }
@@ -621,18 +639,30 @@ private fun Modifier.endlessPages(pagerState: PagerState, enabled: Boolean): Mod
                 else -> return@awaitEachGesture
             }
             scope.launch {
-                // The pager settles its own fling after the finger lifts, and that would cancel
-                // a page turn started now: wait until it is done.
-                delay(WRAP_SETTLE_MS)
-                snapshotFlow { pagerState.isScrollInProgress }.first { !it }
-                pagerState.animateScrollToPage(target)
+                try {
+                    // Right away, ahead of the pager's own fling after the finger lifts: held with
+                    // the highest priority until the slide is done, so that fling cannot undo it.
+                    pagerState.scroll(MutatePriority.PreventUserInput) {
+                        val page = pagerState.layoutInfo.pageSize + pagerState.layoutInfo.pageSpacing
+                        // From the last page forward the first comes in from the right, and back the other way.
+                        wrap.snapTo(if (target == 0) 1f else -1f)
+                        scrollBy((target - pagerState.currentPage - pagerState.currentPageOffsetFraction) * page)
+                        wrap.animateTo(0f, tween(WRAP_SLIDE_MS))
+                    }
+                } finally {
+                    // Never leave the page see-through, also when something else took over.
+                    withContext(NonCancellable) { wrap.snapTo(0f) }
+                }
             }
         }
     }
 }
 
 private val WRAP_SWIPE = 64.dp
-private const val WRAP_SETTLE_MS = 50L
+
+/** How far, as a part of the screen width, a wrapped-around page slides in, and how fast. */
+private const val WRAP_SLIDE = 0.35f
+private const val WRAP_SLIDE_MS = 220
 
 /** Whether this item takes any part of the area of [w] by [h] whole cells from [cell]. */
 private fun UiDesktopItem.overlaps(cell: Cell, w: Int, h: Int, span: Int): Boolean {

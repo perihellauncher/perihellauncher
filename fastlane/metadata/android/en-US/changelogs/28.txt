@@ -1,0 +1,6 @@
+0.9: polish and ready for F-Droid.
+• Endless scrolling now slides on from the last desktop or dock page to the first, instead of rewinding.
+• Folders and search fade in, widget stacks and drawer tabs slide more smoothly. Android's "Remove animations" setting is followed.
+• Search in landscape keeps more room for results while the keyboard is open.
+• The hold ring of the widget confirmation lock no longer counts a finger that slid off it.
+• All English and Dutch texts checked.

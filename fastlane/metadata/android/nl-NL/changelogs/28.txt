@@ -1,0 +1,6 @@
+0.9: afwerking en klaar voor F-Droid.
+• Eindeloos bladeren schuift door van de laatste naar de eerste desktop- of dockpagina, zonder terug te spoelen.
+• Mappen en zoeken verschijnen vloeiend, widgetstapels en ladetabs schuiven zachter. "Animaties verwijderen" van Android wordt gevolgd.
+• Liggend zoeken houdt meer plaats voor resultaten met het toetsenbord open.
+• De vasthoudring van het bevestigingsslot telt een vinger die eraf schoof niet meer.
+• Alle Engelse en Nederlandse teksten nagekeken.
