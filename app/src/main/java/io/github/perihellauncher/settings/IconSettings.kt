@@ -17,13 +17,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,6 +48,7 @@ import io.github.perihellauncher.R
 import io.github.perihellauncher.core.IconLook
 import io.github.perihellauncher.core.IconPlace
 import io.github.perihellauncher.core.IconShape
+import io.github.perihellauncher.icons.IconPackInfo
 import io.github.perihellauncher.icons.IconShaper
 import kotlin.math.roundToInt
 
@@ -55,9 +61,30 @@ internal fun IconsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     // The icons in the size previews: a few installed apps, already in the chosen shape.
     val samples = remember(apps) { apps.take(SAMPLE_COUNT).map { it.icon } }
     val tiles = shapeTiles(look)
+    val iconPacks by viewModel.iconPacks.collectAsStateWithLifecycle()
+    val iconPack by viewModel.iconPack.collectAsStateWithLifecycle()
+    var choosingIconPack by remember { mutableStateOf(false) }
+    if (choosingIconPack) {
+        IconPackDialog(
+            packs = iconPacks,
+            selected = iconPack,
+            // The dialog stays open on a pick, so the new icons show behind it; OK closes it.
+            onPick = viewModel::setIconPack,
+            onDismiss = { choosingIconPack = false },
+        )
+    }
 
     TopBar(stringResource(R.string.settings_icons), onBack)
     LazyColumn(Modifier.testTag("icons_screen")) {
+        item {
+            SettingRow(
+                title = stringResource(R.string.settings_icon_pack),
+                summary = iconPacks.firstOrNull { it.packageName == iconPack }?.label ?: stringResource(R.string.icon_pack_none),
+                onClick = { choosingIconPack = true },
+                chevron = true,
+                modifier = Modifier.testTag("setting_icon_pack"),
+            )
+        }
         item { SubTitle(stringResource(R.string.icons_shape)) }
         IconShape.Group.entries.forEach { group ->
             item {
@@ -300,3 +327,32 @@ private const val STEP = 5f
 private val TILE_WIDTH = 76.dp
 private val TILE_ICON = 40.dp
 private val PREVIEW_ICON: Dp = 40.dp
+
+/** Picks the icon pack, or the apps' own icons. */
+@Composable
+private fun IconPackDialog(
+    packs: List<IconPackInfo>,
+    selected: String?,
+    onPick: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_icon_pack)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                RadioRow(stringResource(R.string.icon_pack_none), selected == null) { onPick(null) }
+                packs.forEach { pack ->
+                    RadioRow(pack.label, selected == pack.packageName) { onPick(pack.packageName) }
+                }
+                Text(
+                    text = stringResource(if (packs.isEmpty()) R.string.icon_pack_empty else R.string.icon_pack_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok)) } },
+    )
+}

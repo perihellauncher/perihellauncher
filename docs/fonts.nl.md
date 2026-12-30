@@ -1,6 +1,6 @@
 # Lettertypes voor Perihel
 
-Perihel kan elk `.ttf`- of `.otf`-lettertypebestand gebruiken. Open **Instellingen > Uiterlijk > Lettertypes** en tik op **Een lettertypebestand laden**. Het bestand wordt in Perihels eigen opslag gezet, en je kan het daar ook weer verwijderen.
+Perihel kan elk `.ttf`- of `.otf`-lettertypebestand gebruiken. Open **Instellingen > Lettertypes** en tik op **Een lettertypebestand laden**. Het bestand wordt in Perihels eigen opslag gezet, en je kan het daar ook weer verwijderen.
 
 Drie open lettertypes worden meegeleverd: **Inter**, **Nunito** en **Space Grotesk**. Standaard volgt Perihel het lettertype van je toestel, dus een lettertypestijl die je in de instellingen van je toestel koos (bijvoorbeeld op een Samsung) geldt ook in Perihel.
 

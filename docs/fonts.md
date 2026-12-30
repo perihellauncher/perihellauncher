@@ -1,6 +1,6 @@
 # Fonts for Perihel
 
-Perihel can use any `.ttf` or `.otf` font file. Open **Settings > Appearance > Fonts** and tap **Load a font file**. The file is copied into Perihel's own storage, and you can remove it there again.
+Perihel can use any `.ttf` or `.otf` font file. Open **Settings > Fonts** and tap **Load a font file**. The file is copied into Perihel's own storage, and you can remove it there again.
 
 Three open fonts ship with Perihel: **Inter**, **Nunito** and **Space Grotesk**. By default Perihel follows your phone's own font, so a font style chosen in the phone's settings (for example on a Samsung) is used too.
 
