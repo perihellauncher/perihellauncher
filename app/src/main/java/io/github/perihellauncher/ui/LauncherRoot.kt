@@ -98,6 +98,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.perihellauncher.core.AppKey
 import io.github.perihellauncher.core.Cell
 import io.github.perihellauncher.core.WidgetKind
+import io.github.perihellauncher.core.WidgetConfirm
 import io.github.perihellauncher.widget.WidgetBinder
 import io.github.perihellauncher.widget.Widgets
 import io.github.perihellauncher.R
@@ -752,6 +753,20 @@ fun LauncherRoot(
             if (layoutLocked) add(IconAction(unlockLayout, R.drawable.ic_lock_open) { viewModel.setLayoutLocked(false) })
         }
     }
+    // A choice that takes the fingerprint off a widget: kept until that fingerprint is given.
+    var unlockingConfirm by remember { mutableStateOf<Pair<Triple<WidgetPlace, String, WidgetKind>, WidgetConfirm>?>(null) }
+    unlockingConfirm?.let { (target, confirm) ->
+        val (place, id, kind) = target
+        val name = (kind as? WidgetKind.System)?.let { Widgets.info(context, it)?.loadLabel(context.packageManager) }.orEmpty()
+        BiometricCheck(
+            name = name,
+            onConfirmed = {
+                unlockingConfirm = null
+                viewModel.setWidgetConfirm(place, id, kind, confirm)
+            },
+            onCancel = { unlockingConfirm = null },
+        )
+    }
     choosingConfirm?.let { (place, id, kind) ->
         val items = if (place == WidgetPlace.Center) center.pages.firstOrNull() else desktop.pages.getOrNull((place as WidgetPlace.Desktop).page)
         val tile = items?.firstOrNull { it.id == id } as? UiDesktopItem.Widget
@@ -762,7 +777,11 @@ fun LauncherRoot(
                 current = tile.confirmOf(kind),
                 onPick = { confirm ->
                     choosingConfirm = null
-                    viewModel.setWidgetConfirm(place, id, kind, confirm)
+                    if (tile.confirmOf(kind) == WidgetConfirm.BIOMETRIC && confirm != WidgetConfirm.BIOMETRIC) {
+                        unlockingConfirm = Triple(place, id, kind) to confirm
+                    } else {
+                        viewModel.setWidgetConfirm(place, id, kind, confirm)
+                    }
                 },
                 onDismiss = { choosingConfirm = null },
             )

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Plain http only for an AI server of the user's own, whose address is not known beforehand.
+     Every service Perihel knows is reached over https or not at all. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">anthropic.com</domain>
+        <domain includeSubdomains="true">openai.com</domain>
+        <domain includeSubdomains="true">googleapis.com</domain>
+        <domain includeSubdomains="true">mistral.ai</domain>
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <domain includeSubdomains="true">twitch.tv</domain>
+        <domain includeSubdomains="true">dropbox.com</domain>
+        <domain includeSubdomains="true">dropboxapi.com</domain>
+        <domain includeSubdomains="true">microsoftonline.com</domain>
+        <domain includeSubdomains="true">microsoft.com</domain>
+        <domain includeSubdomains="true">slack.com</domain>
+        <domain includeSubdomains="true">spotify.com</domain>
+        <domain includeSubdomains="true">nasa.gov</domain>
+        <domain includeSubdomains="true">noaa.gov</domain>
+        <domain includeSubdomains="true">europa.eu</domain>
+    </domain-config>
+</network-security-config>

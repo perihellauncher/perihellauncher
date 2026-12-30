@@ -306,11 +306,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun saveAi(settings: AiSettings) = launch { secrets.save(settings) }
 
-    /** The apps AI sorting would look at: those in no own tab yet, or all apps when every app has one. */
+    /** The apps AI sorting would look at: those in no own tab yet, or all apps when every app has one. Never the private space. */
     fun aiCandidates(): List<LoadedApp> {
         val cfg = config.value
         val inTab = cfg.tabs.flatMap { it.apps }.toSet()
-        val visible = apps.value.filter { it.key !in cfg.hidden }
+        val visible = apps.value.filter { it.key !in cfg.hidden && !it.entry.isPrivate }
         return visible.filter { it.key !in inTab }.ifEmpty { visible }
     }
 
@@ -340,7 +340,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
      * of new tabs. Every app present now counts as seen, so it is not sorted again.
      */
     fun makeAutoTabs(names: Map<Int, String>, onDone: (Int) -> Unit) = launch {
-        val entries = repository.apps.value.map { it.entry }
+        val entries = repository.apps.value.map { it.entry }.filterNot { it.isPrivate }
         var before = 0
         var after = 0
         store.update { cfg ->
