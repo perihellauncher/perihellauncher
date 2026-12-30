@@ -58,7 +58,7 @@ jobs:
             core/build/reports
             app/build/reports
 
-  # Tells GitHub which libraries the app uses, so Dependabot can warn about a known leak in one.
+  # Tells GitHub which libraries are in the app, so Dependabot can warn about a known leak in one.
   dependencies:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -74,3 +74,6 @@ jobs:
           java-version: 17
 
       - uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Only what ends up in the released apps, not Android's build tools.
+          dependency-graph-include-configurations: '(standard|full)ReleaseRuntimeClasspath'
