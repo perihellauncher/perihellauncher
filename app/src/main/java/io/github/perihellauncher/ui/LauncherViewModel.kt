@@ -599,7 +599,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** An app opened from the search, for the row of recent ones. */
     fun rememberSearched(app: LoadedApp) {
-        if (searchSources.value.recent) viewModelScope.launch { searchMemory.remember(app.key) }
+        if (searchSources.value.recent && !app.entry.isPrivate) viewModelScope.launch { searchMemory.remember(app.key) }
     }
 
     /**
@@ -761,7 +761,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
     }
 
+    /** Counts an app for the most used ones; what is opened in the private space is not kept. */
     fun recordLaunch(app: LoadedApp) {
+        if (app.entry.isPrivate) return
         viewModelScope.launch { optionsStore.recordLaunch(app.key) }
     }
 
@@ -792,14 +794,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         repository.loaded.first { it }
         repository.apps.collect { apps ->
             if (apps.isEmpty()) return@collect
-            val installed = apps.map { it.key.serialize() }.toSet()
+            // What is in the private space is not written down.
+            val (inPrivate, others) = apps.partition { it.entry.isPrivate }
+            val installed = others.map { it.key.serialize() }.toSet()
             val known = drawerStore.knownApps.first()
             if (known != null) {
                 // The private space's apps only ever show in the Secure tab.
-                val fresh = apps.filter { it.key.serialize() !in known && !it.entry.isPrivate }.map { it.entry }
+                val fresh = others.filter { it.key.serialize() !in known }.map { it.entry }
                 if (fresh.isNotEmpty()) drawerStore.update { it.withNewApps(fresh) }
             }
-            val all = known.orEmpty() + installed
+            val all = known.orEmpty() + installed - inPrivate.map { it.key.serialize() }.toSet()
             if (all != known) drawerStore.setKnownApps(all)
         }
     }
