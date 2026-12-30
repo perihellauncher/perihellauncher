@@ -98,6 +98,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.perihellauncher.core.AppKey
 import io.github.perihellauncher.core.Cell
 import io.github.perihellauncher.core.WidgetKind
+import io.github.perihellauncher.core.WidgetConfirm
 import io.github.perihellauncher.widget.WidgetBinder
 import io.github.perihellauncher.widget.Widgets
 import io.github.perihellauncher.R
