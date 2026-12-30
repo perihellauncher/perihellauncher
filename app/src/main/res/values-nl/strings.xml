@@ -642,4 +642,25 @@
     <string name="settings_search_recent_cleared">Gewist</string>
     <string name="settings_search_auto_open">Enige app meteen openen</string>
     <string name="settings_search_auto_open_summary">Blijft er na 2 letters maar één resultaat over en is dat een app, dan opent die vanzelf.</string>
+    <string name="services_title">Gekoppelde diensten</string>
+    <string name="services_row_summary">Zoek in je eigen GitHub, Twitch, Dropbox, OneDrive, Slack of Spotify</string>
+    <string name="services_intro">Meld je aan bij een dienst om je eigen dingen daar te vinden vanuit de zoekbalk. Perihel vraagt een dienst pas iets vanaf 3 letters. Je aanmelding blijft versleuteld op deze telefoon, komt nooit in een back-up, en Afmelden wist ze.</string>
+    <string name="services_what_github">Je repo\'s en pull requests</string>
+    <string name="services_what_twitch">Kanalen die je volgt</string>
+    <string name="services_what_dropbox">Je bestanden, op naam</string>
+    <string name="services_what_onedrive">Je bestanden, op naam</string>
+    <string name="services_what_slack">Berichten en kanalen. Een werkruimte kan eisen dat een beheerder Perihel eerst goedkeurt.</string>
+    <string name="services_what_spotify">Je afspeellijsten. Spotify laat maar 5 gebruikers per app toe, dus je hebt een eigen client-ID nodig.</string>
+    <string name="services_client_id">Je client-ID</string>
+    <string name="services_client_id_help">Hoe kom ik daaraan?</string>
+    <string name="services_spotify_help_url">https://github.com/perihellauncher/perihellauncher/blob/main/docs/spotify.nl.md</string>
+    <string name="services_sign_in">Aanmelden</string>
+    <string name="services_sign_out">Afmelden</string>
+    <string name="services_signed_in_as">Aangemeld als %1$s</string>
+    <string name="services_signed_in">Aangemeld bij %1$s</string>
+    <string name="services_sign_in_failed">Aanmelden is niet gelukt. Probeer opnieuw.</string>
+    <string name="services_device_title">Aanmelden bij %1$s</string>
+    <string name="services_device_text">Open de pagina en typ deze code. Perihel wacht hier tot je klaar bent.</string>
+    <string name="services_device_open">Code kopiëren en openen</string>
+    <string name="services_not_possible">Google Drive, Discord en Deezer staan hier niet: ze laten een app als Perihel je eigen inhoud niet doorzoeken.</string>
 </resources>

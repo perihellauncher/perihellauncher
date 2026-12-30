@@ -19,6 +19,24 @@
     <!-- Plain http is allowed for AI sorting through a server of the user's own on the home
          network (Ollama, LM Studio); the online services are reached over https. -->
     <application android:usesCleartextTraffic="true">
+        <!-- The browser comes back here after signing in to a connected service of the search. -->
+        <activity
+            android:name=".settings.ServiceSignInActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="io.github.perihellauncher" android:host="oauth" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".settings.ServicesActivity"
+            android:exported="false"
+            android:label="@string/services_title" />
         <!-- Counts notifications per app for the badges, once the user allows notification access. -->
         <service
             android:name=".system.BadgeService"

@@ -75,6 +75,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
+import io.github.perihellauncher.data.Service
+import io.github.perihellauncher.data.ServiceHit
+import io.github.perihellauncher.data.Services
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import io.github.perihellauncher.core.Calculator
 import io.github.perihellauncher.core.Conversions
 import io.github.perihellauncher.core.Quantity
@@ -176,6 +182,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val contacts = ContactsRepository(application)
     val phoneSearch = PhoneSearch(application)
     private val searchMemory = SearchMemory(application)
+    private val services = Services(application)
 
     /** Whether Perihel may read contacts and messages; checked again each time the launcher comes back. */
     private val canReadContacts = MutableStateFlow(contacts.canReadContacts())
@@ -595,6 +602,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (searchSources.value.recent) viewModelScope.launch { searchMemory.remember(app.key) }
     }
 
+    /**
+     * What the connected services found (full edition), by service. Asked only from three
+     * letters on and after a pause in typing, so not every key press becomes a request.
+     */
+    val serviceResults: StateFlow<List<ServiceHit>> = combine(searchQuery.debounce(SERVICE_DEBOUNCE_MS), services.accounts) { query, accounts -> query.trim() to accounts }
+        .mapLatest { (query, accounts) ->
+            if (!BuildConfig.FULL_EDITION || query.length < SERVICE_MIN || accounts.isEmpty()) return@mapLatest emptyList()
+            coroutineScope {
+                accounts.map { account -> async { services.search(account.service, query, SERVICE_LIMIT) } }.awaitAll().flatten()
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     /** Everything else that matches the search, each source only when turned on and allowed. */
     val otherResults: StateFlow<OtherResults> = combine(
         searchQuery.debounce(SEARCH_DEBOUNCE_MS),
@@ -924,6 +944,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         const val CONTACT_LIMIT = 8
         const val MESSAGE_LIMIT = 10
         const val OTHER_LIMIT = 10
+        const val SERVICE_LIMIT = 8
+        const val SERVICE_MIN = 3
+        const val SERVICE_DEBOUNCE_MS = 400L
 
         /** Three rows of four on the left page. */
         /** Apps per row on the Quick page. */

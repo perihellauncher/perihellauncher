@@ -877,6 +877,16 @@ private fun MainScreen(
                 )
             }
         }
+        if (BuildConfig.FULL_EDITION) {
+            item {
+                SettingRow(
+                    title = stringResource(R.string.services_title),
+                    summary = stringResource(R.string.services_row_summary),
+                    onClick = { context.startActivity(ServicesActivity.intent(context)) },
+                    chevron = true,
+                )
+            }
+        }
         item {
             SwitchRow(
                 title = stringResource(R.string.settings_search_auto_open),
