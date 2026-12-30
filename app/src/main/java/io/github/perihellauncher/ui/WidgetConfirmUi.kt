@@ -100,7 +100,7 @@ fun ConfirmOverlay(confirm: WidgetConfirm, at: Offset, name: String, onConfirmed
         WidgetConfirm.HOLD -> HoldRing(at, onConfirmed, onCancel)
         WidgetConfirm.SLIDE -> SlideBar(onConfirmed, onCancel)
         WidgetConfirm.ASK -> AskDialog(name, onConfirmed, onCancel)
-        WidgetConfirm.BIOMETRIC -> Biometric(name, onConfirmed, onCancel)
+        WidgetConfirm.BIOMETRIC -> BiometricCheck(name, onConfirmed, onCancel)
     }
 }
 
@@ -261,7 +261,7 @@ private fun AskDialog(name: String, onConfirmed: () -> Unit, onCancel: () -> Uni
  * A phone without any of these asks Yes or No instead.
  */
 @Composable
-private fun Biometric(name: String, onConfirmed: () -> Unit, onCancel: () -> Unit) {
+fun BiometricCheck(name: String, onConfirmed: () -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
     val confirmed by rememberUpdatedState(onConfirmed)
     val cancel by rememberUpdatedState(onCancel)

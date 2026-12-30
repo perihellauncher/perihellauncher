@@ -141,6 +141,8 @@ class Services(context: Context) {
     suspend fun finishBrowserSignIn(uri: Uri): Service? = withContext(Dispatchers.IO) { finishBrowser(uri) }
 
     private suspend fun finishBrowser(uri: Uri): Service? {
+        // Any app can send something here; an address without parts has no parameters to read.
+        if (!uri.isHierarchical || !uri.toString().startsWith("$REDIRECT?")) return null
         val state = uri.getQueryParameter("state") ?: return null
         val code = uri.getQueryParameter("code") ?: return null
         val prefs = store.data.first()

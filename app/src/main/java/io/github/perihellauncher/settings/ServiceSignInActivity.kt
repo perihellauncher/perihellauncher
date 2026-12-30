@@ -10,7 +10,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Where the browser comes back after signing in to a service (full edition only: only its
@@ -23,7 +22,7 @@ class ServiceSignInActivity : Activity() {
         val app = applicationContext
         // Outlives this screen, which closes at once: the exchange takes a moment.
         CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
-            val service = uri?.let { withContext(Dispatchers.IO) { Services(app).finishBrowserSignIn(it) } }
+            val service = uri?.let { runCatching { Services(app).finishBrowserSignIn(it) }.getOrNull() }
             val text = if (service != null) app.getString(R.string.services_signed_in, service.label) else app.getString(R.string.services_sign_in_failed)
             Toast.makeText(app, text, Toast.LENGTH_LONG).show()
         }

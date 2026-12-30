@@ -190,10 +190,7 @@ class AppRepository(
         apps
     }
 
-    private fun isPrivate(user: UserHandle): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
-            runCatching { launcherApps.getLauncherUserInfo(user)?.userType == UserManager.USER_TYPE_PROFILE_PRIVATE }
-                .getOrDefault(false)
+    private fun isPrivate(user: UserHandle): Boolean = isPrivateSpace(launcherApps, user)
 
     /** Locks or unlocks the private space; unlocking asks for the lock of the space first. */
     fun setPrivateLocked(locked: Boolean) {
@@ -260,4 +257,16 @@ class AppRepository(
         const val PROFILE_SETTLE_MS = 1500L
         const val TAG = "AppRepository"
     }
+}
+
+private fun isPrivateSpace(launcherApps: LauncherApps, user: UserHandle): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
+        runCatching { launcherApps.getLauncherUserInfo(user)?.userType == UserManager.USER_TYPE_PROFILE_PRIVATE }
+            .getOrDefault(false)
+
+/** The serial number of the private space, locked or not; empty when the phone has none. */
+internal fun privateSerials(context: Context): Set<Long> {
+    val launcherApps = context.getSystemService(LauncherApps::class.java)
+    val users = context.getSystemService(UserManager::class.java)
+    return users.userProfiles.filter { isPrivateSpace(launcherApps, it) }.map { users.getSerialNumberForUser(it) }.toSet()
 }
