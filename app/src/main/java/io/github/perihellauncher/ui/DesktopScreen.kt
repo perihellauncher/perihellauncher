@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import io.github.perihellauncher.core.IconPlace
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -149,6 +153,7 @@ fun DesktopScreen(
         }
     }
     val scope = rememberCoroutineScope()
+    val wrap = remember { Animatable(0f) }
     LaunchedEffect(edge) {
         val direction = edge
         while (direction != 0) {
@@ -196,7 +201,7 @@ fun DesktopScreen(
                 )
             }
             .twoFingerGestures(screenGestures)
-            .endlessPages(pagerState, enabled = endless && !dragging),
+            .endlessPages(pagerState, enabled = endless && !dragging, wrap = wrap),
     ) {
         HorizontalPager(
             state = pagerState,
@@ -207,7 +212,14 @@ fun DesktopScreen(
             // Like the middle screen: a slow swipe over a quarter of the screen turns the page,
             // instead of the default half, where short swipes sprang back.
             flingBehavior = PagerDefaults.flingBehavior(state = pagerState, snapPositionalThreshold = 0.25f),
-            modifier = Modifier.fillMaxSize().testTag("desktop_pager"),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    // Wrapping around slides the next page in, instead of rewinding past every page.
+                    translationX = wrap.value * size.width * WRAP_SLIDE
+                    alpha = 1f - abs(wrap.value)
+                }
+                .testTag("desktop_pager"),
         ) { page ->
             DesktopPageGrid(
                 page = page,
@@ -593,7 +605,7 @@ private const val EDGE_DELAY_MS = 650L
  * last. Only watches the swipe (the pager itself stops at its ends) and never takes it.
  */
 @Composable
-private fun Modifier.endlessPages(pagerState: PagerState, enabled: Boolean): Modifier {
+private fun Modifier.endlessPages(pagerState: PagerState, enabled: Boolean, wrap: Animatable<Float, AnimationVector1D>): Modifier {
     val isEnabled by rememberUpdatedState(enabled)
     val scope = rememberCoroutineScope()
     val minPx = with(LocalDensity.current) { WRAP_SWIPE.toPx() }
@@ -625,13 +637,20 @@ private fun Modifier.endlessPages(pagerState: PagerState, enabled: Boolean): Mod
                 // a page turn started now: wait until it is done.
                 delay(WRAP_SETTLE_MS)
                 snapshotFlow { pagerState.isScrollInProgress }.first { !it }
-                pagerState.animateScrollToPage(target)
+                // From the last page forward the first comes in from the right, and back the other way.
+                wrap.snapTo(if (target == 0) 1f else -1f)
+                pagerState.scrollToPage(target)
+                wrap.animateTo(0f, tween(WRAP_SLIDE_MS))
             }
         }
     }
 }
 
 private val WRAP_SWIPE = 64.dp
+
+/** How far, as a part of the screen width, a wrapped-around page slides in, and how fast. */
+private const val WRAP_SLIDE = 0.35f
+private const val WRAP_SLIDE_MS = 260
 private const val WRAP_SETTLE_MS = 50L
 
 /** Whether this item takes any part of the area of [w] by [h] whole cells from [cell]. */

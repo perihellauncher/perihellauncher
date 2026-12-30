@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import kotlin.math.abs
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
 import io.github.perihellauncher.core.IconPlace
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -128,6 +132,19 @@ fun SideDock(
         }
     }
     val currentPage by rememberUpdatedState(page)
+    // A page turn slides the new page in from where the swipe came, also when it wraps around.
+    val slide = remember { Animatable(0f) }
+    var lastStep by remember { mutableIntStateOf(0) }
+    var shownBefore by remember { mutableIntStateOf(page) }
+    LaunchedEffect(page) {
+        val from = shownBefore
+        shownBefore = page
+        if (from == page || dragging) return@LaunchedEffect
+        val direction = if (lastStep != 0) lastStep else if (page > from) 1 else -1
+        lastStep = 0
+        slide.snapTo(direction.toFloat())
+        slide.animateTo(0f, tween(PAGE_SLIDE_MS))
+    }
     val currentPages by rememberUpdatedState(pages)
     val turn by rememberUpdatedState(onPageChange)
     LaunchedEffect(edge) {
@@ -154,6 +171,7 @@ fun SideDock(
             .onGloballyPositioned { drag?.dockBounds = it.boundsInRoot() }
             .dockSwipeSteps(
                 onStep = { up ->
+                    lastStep = if (up) 1 else -1
                     val count = currentPages.size
                     val to = currentPage + if (up) 1 else -1
                     when {
@@ -233,7 +251,14 @@ fun SideDock(
                     layout(shown?.width ?: 0, height) {
                         placeables.forEachIndexed { index, placeable ->
                             // The others wait far outside the screen.
-                            if (index == page) placeable.place(0, 0) else placeable.place(OFF_SCREEN, 0)
+                            if (index == page) {
+                                placeable.placeWithLayer(0, 0) {
+                                    translationY = slide.value * placeable.height * PAGE_SLIDE
+                                    alpha = 1f - abs(slide.value)
+                                }
+                            } else {
+                                placeable.place(OFF_SCREEN, 0)
+                            }
                         }
                     }
                 }
@@ -388,3 +413,7 @@ private val PAGE_SWIPE = 40.dp
 private const val DOCK_TURN_DELAY_MS = 600L
 private const val OFF_SCREEN = 100_000
 const val MAX_DOCK_PAGES = DockLayout.MAX_PAGES
+
+/** How far, as a part of the dock's height, a new dock page slides in, and how fast. */
+private const val PAGE_SLIDE = 0.3f
+private const val PAGE_SLIDE_MS = 220

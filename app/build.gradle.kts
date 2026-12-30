@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.perihellauncher"
         minSdk { version = release(31) }
         targetSdk { version = release(36) }
-        versionCode = 26
-        versionName = "0.8.3"
+        versionCode = 28
+        versionName = "0.9"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -85,6 +85,11 @@ android {
         resources {
             excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/DEPENDENCIES", "/META-INF/LICENSE*", "/META-INF/NOTICE*", "/META-INF/versions/*/module-info.class", "/META-INF/INDEX.LIST")
         }
+    }
+
+    // A text without its Dutch translation (or the other way round) fails the build.
+    lint {
+        error += listOf("MissingTranslation", "ExtraTranslation")
     }
 
     // F-Droid builds without Google's dependency metadata blob.

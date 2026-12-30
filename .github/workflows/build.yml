@@ -57,3 +57,45 @@ jobs:
           path: |
             core/build/reports
             app/build/reports
+
+  # F-Droid builds the standard edition itself and checks it against ours: two clean builds
+  # of the same commit must give the same bytes.
+  reproducible:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-disabled: true
+
+      - name: First build
+        run: |
+          ./gradlew --no-daemon --no-build-cache :app:assembleStandardRelease
+          mkdir -p /tmp/first && cp app/build/outputs/apk/standard/release/*.apk /tmp/first/
+
+      - name: Second build, from scratch
+        run: |
+          ./gradlew --no-daemon clean
+          ./gradlew --no-daemon --no-build-cache --rerun-tasks :app:assembleStandardRelease
+          mkdir -p /tmp/second && cp app/build/outputs/apk/standard/release/*.apk /tmp/second/
+
+      - name: Compare
+        run: |
+          sha256sum /tmp/first/*.apk /tmp/second/*.apk
+          for f in /tmp/first/*.apk; do
+            if ! cmp -s "$f" "/tmp/second/$(basename "$f")"; then
+              echo "::error::$(basename "$f") differs between two builds"
+              mkdir -p /tmp/a /tmp/b
+              unzip -q -o "$f" -d /tmp/a && unzip -q -o "/tmp/second/$(basename "$f")" -d /tmp/b
+              diff -rq /tmp/a /tmp/b || true
+              exit 1
+            fi
+          done
+          echo "Both builds are identical."

@@ -142,12 +142,22 @@ private fun HoldRing(at: Offset, onConfirmed: () -> Unit, onCancel: () -> Unit) 
                             progress.animateTo(1f, tween(WidgetConfirm.HOLD_MS.toInt(), easing = LinearEasing))
                             confirmed()
                         }
-                        // Until the finger lifts, also when it trembles over the edge of the ring.
+                        // Until the finger lifts. A tremble over the edge is fine; sliding off the ring is a no.
+                        val slack = RING_SLACK.toPx()
+                        var left = false
                         do {
                             val event = awaitPointerEvent()
                             event.changes.forEach { it.consume() }
+                            val off = event.changes.any { c ->
+                                c.pressed && (c.position.x < -slack || c.position.y < -slack || c.position.x > size.width + slack || c.position.y > size.height + slack)
+                            }
+                            if (off && !left && progress.value < 1f) {
+                                left = true
+                                fill.cancel()
+                                scope.launch { progress.animateTo(0f, tween(150)) }
+                            }
                         } while (event.changes.any { it.pressed })
-                        if (progress.value < 1f) {
+                        if (!left && progress.value < 1f) {
                             fill.cancel()
                             scope.launch { progress.animateTo(0f, tween(150)) }
                         }
@@ -330,3 +340,6 @@ fun ConfirmChoiceDialog(current: WidgetConfirm, onPick: (WidgetConfirm) -> Unit,
 
 /** How far the knob must go, of the whole bar. */
 private const val SLIDE_DONE = 0.9f
+
+/** How far a finger may tremble past the edge of the hold ring before the hold no longer counts. */
+private val RING_SLACK = 12.dp

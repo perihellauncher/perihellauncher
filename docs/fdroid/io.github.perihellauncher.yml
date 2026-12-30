@@ -1,0 +1,28 @@
+Categories:
+  - Theming
+License: GPL-3.0-or-later
+AuthorName: DragonHeart69
+SourceCode: https://github.com/perihellauncher/perihellauncher
+IssueTracker: https://github.com/perihellauncher/perihellauncher/issues
+Changelog: https://github.com/perihellauncher/perihellauncher/releases
+
+AutoName: Perihel Launcher
+
+RepoType: git
+Repo: https://github.com/perihellauncher/perihellauncher.git
+Binaries: https://github.com/perihellauncher/perihellauncher/releases/download/v%v/perihel-launcher-%v.apk
+
+Builds:
+  - versionName: '0.9'
+    versionCode: 28
+    commit: v0.9
+    subdir: app
+    gradle:
+      - standard
+
+AllowedAPKSigningKeys: 3484353ff7879902f91446c2a9be33156b82aab9a8b8dd920b5f2117e66662cb
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9.]+$
+CurrentVersion: '0.9'
+CurrentVersionCode: 28

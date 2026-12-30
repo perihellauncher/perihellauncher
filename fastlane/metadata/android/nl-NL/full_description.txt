@@ -1,0 +1,35 @@
+<p>Perihel is een open-source launcher met een rustig middenscherm, tabs in de app-lade en een dock opzij. Dit is de standaardeditie: ze heeft geen internettoestemming, dus er kan niets van je telefoon weg.</p>
+
+<p><b>Startscherm</b></p>
+<ul>
+<li>Een middenscherm met enkel een klok, de datum en een zoekbalk bij je duim.</li>
+<li>Een verticaal dock tegen de rand, links of rechts, met tot vijf pagina's.</li>
+<li>Desktops boven het middenscherm met een instelbaar raster, mappen, widgets en widgetstapels.</li>
+<li>Een pagina Bij de hand met je favoriete contacten, vastgepinde en meest gebruikte apps.</li>
+<li>Een eigen indeling voor staand, liggend en opengeklapt.</li>
+</ul>
+
+<p><b>App-lade</b></p>
+<ul>
+<li>Eigen tabs en automatische tabs per soort app, elk met een eigen kleur.</li>
+<li>Mappen, hernoemen, verbergen, een A-Z-balk om snel te scrollen, een Werk-tab en een vergrendelde tab Beveiligd (privéruimte).</li>
+</ul>
+
+<p><b>Zoeken, offline</b></p>
+<ul>
+<li>Apps (ook op bijnaam), contacten, snelkoppelingen van apps, instellingenpagina's, afspraken en foto's, video's en muziek.</li>
+<li>Een rekenmachine en eenheden omrekenen, laatst gezochte apps, en knoppen naar je app-winkels als er niets gevonden wordt.</li>
+</ul>
+
+<p><b>Uiterlijk</b></p>
+<ul>
+<li>Material You of een eigen kleur, licht, donker en puur zwart, doorzichtigheid en vervagen.</li>
+<li>Icon packs, vormen en groottes van iconen per plek, lettertypes.</li>
+<li>Achtergronden "Zon van vandaag" en "Maan van vandaag" met meegeleverde beelden, of je eigen foto's, ook op het vergrendelscherm.</li>
+<li>Gebaren op iconen en op het scherm, een indeling die je kan vergrendelen, en widgets die eerst vasthouden, schuiven, ja of je vingerafdruk vragen.</li>
+<li>Back-ups naar een bestand, met de hand of elke dag of week.</li>
+</ul>
+
+<p>Een volledige editie met zoeken in sms'en, meldingsbolletjes, een gebaar om het scherm te vergrendelen en internetfuncties (verse zon- en maanbeelden, wisselkoersen, gekoppelde diensten, sorteren met AI) staat op GitHub.</p>
+
+<p>Perihel is gemaakt met hulp van AI (Claude); elke versie wordt getest voor ze uitkomt. De code is GPL-3.0.</p>
