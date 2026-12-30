@@ -88,7 +88,6 @@ import io.github.perihellauncher.core.Swipe
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.ui.theme.OnWallpaper
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -633,10 +632,7 @@ private fun Modifier.endlessPages(pagerState: PagerState, enabled: Boolean, wrap
                 else -> return@awaitEachGesture
             }
             scope.launch {
-                // The pager settles its own fling after the finger lifts, and that would cancel
-                // a page turn started now: wait until it is done.
-                delay(WRAP_SETTLE_MS)
-                snapshotFlow { pagerState.isScrollInProgress }.first { !it }
+                // Right away: jumping to the page takes over from the pager's own settling.
                 // From the last page forward the first comes in from the right, and back the other way.
                 wrap.snapTo(if (target == 0) 1f else -1f)
                 pagerState.scrollToPage(target)
@@ -650,8 +646,7 @@ private val WRAP_SWIPE = 64.dp
 
 /** How far, as a part of the screen width, a wrapped-around page slides in, and how fast. */
 private const val WRAP_SLIDE = 0.35f
-private const val WRAP_SLIDE_MS = 260
-private const val WRAP_SETTLE_MS = 50L
+private const val WRAP_SLIDE_MS = 220
 
 /** Whether this item takes any part of the area of [w] by [h] whole cells from [cell]. */
 private fun UiDesktopItem.overlaps(cell: Cell, w: Int, h: Int, span: Int): Boolean {
