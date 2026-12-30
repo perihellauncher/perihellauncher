@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import androidx.compose.foundation.rememberOverscrollEffect
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.NonCancellable
 import androidx.compose.foundation.MutatePriority
@@ -214,6 +215,9 @@ fun DesktopScreen(
             // Like the middle screen: a slow swipe over a quarter of the screen turns the page,
             // instead of the default half, where short swipes sprang back.
             flingBehavior = PagerDefaults.flingBehavior(state = pagerState, snapPositionalThreshold = 0.25f),
+            // With endless pages the ends wrap around instead of stretching. A stretch cut short
+            // by the wrap kept the screen redrawing.
+            overscrollEffect = if (endless) null else rememberOverscrollEffect(),
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
