@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.perihellauncher.ui
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
@@ -632,11 +635,20 @@ private fun Modifier.endlessPages(pagerState: PagerState, enabled: Boolean, wrap
                 else -> return@awaitEachGesture
             }
             scope.launch {
-                // Right away: jumping to the page takes over from the pager's own settling.
-                // From the last page forward the first comes in from the right, and back the other way.
-                wrap.snapTo(if (target == 0) 1f else -1f)
-                pagerState.scrollToPage(target)
-                wrap.animateTo(0f, tween(WRAP_SLIDE_MS))
+                try {
+                    // Right away, ahead of the pager's own fling after the finger lifts: held with
+                    // the highest priority until the slide is done, so that fling cannot undo it.
+                    pagerState.scroll(MutatePriority.PreventUserInput) {
+                        val page = pagerState.layoutInfo.pageSize + pagerState.layoutInfo.pageSpacing
+                        // From the last page forward the first comes in from the right, and back the other way.
+                        wrap.snapTo(if (target == 0) 1f else -1f)
+                        scrollBy((target - pagerState.currentPage - pagerState.currentPageOffsetFraction) * page)
+                        wrap.animateTo(0f, tween(WRAP_SLIDE_MS))
+                    }
+                } finally {
+                    // Never leave the page see-through, also when something else took over.
+                    withContext(NonCancellable) { wrap.snapTo(0f) }
+                }
             }
         }
     }
