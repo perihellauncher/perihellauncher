@@ -289,12 +289,13 @@ private fun ColumnScope.SettingsMenu(viewModel: SettingsViewModel, state: LazyLi
                 val summary = stringResource(if (badges.enabled) R.string.on else R.string.off)
                 MenuRow(R.drawable.ic_notifications, R.string.settings_badges, summary, "menu_badges") { open(Page.BADGES) }
             } else {
+                val editionsUrl = stringResource(R.string.editions_guide_url)
                 MenuRow(
                     R.drawable.ic_notifications,
                     R.string.settings_full_edition,
                     stringResource(R.string.settings_full_edition_short),
                     "menu_full_edition",
-                ) { openPage(context, context.getString(R.string.editions_guide_url)) }
+                ) { openPage(context, editionsUrl) }
             }
         }
         item { SectionHeader(stringResource(R.string.settings_group_perihel)) }
