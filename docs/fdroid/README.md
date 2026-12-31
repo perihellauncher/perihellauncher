@@ -19,7 +19,8 @@ Steps (one time):
 1. Sign in on gitlab.com and fork https://gitlab.com/fdroid/fdroiddata.
 2. In your fork, make a branch `io.github.perihellauncher` and add the file
    `metadata/io.github.perihellauncher.yml` with the content of
-   `docs/fdroid/io.github.perihellauncher.yml`.
+   `docs/fdroid/io.github.perihellauncher.yml`. F-Droid wants the full commit hash of the tag in
+   `commit`, not the tag name, and the title of the merge request as "New app: Perihel Launcher".
 3. Open a merge request to fdroiddata with the template "App inclusion". Tick the
    boxes, and mention that the app is made with help of an AI assistant (Claude),
    as the README says.

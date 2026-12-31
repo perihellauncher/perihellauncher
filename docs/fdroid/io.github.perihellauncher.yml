@@ -1,5 +1,5 @@
 Categories:
-  - Theming
+  - Launcher
 License: GPL-3.0-or-later
 AuthorName: DragonHeart69
 SourceCode: https://github.com/perihellauncher/perihellauncher
@@ -15,7 +15,7 @@ Binaries: https://github.com/perihellauncher/perihellauncher/releases/download/v
 Builds:
   - versionName: '0.9'
     versionCode: 28
-    commit: v0.9
+    commit: 94f1dfc73d8f21949854e0607e30e47ce698b315
     subdir: app
     gradle:
       - standard
