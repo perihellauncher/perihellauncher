@@ -1,8 +1,10 @@
 # Perihel Launcher
 
-An open-source Android launcher with a tabbed app drawer and a dock on the side of the screen.
+An open-source Android launcher with a tabbed app drawer and a dock on the side of the screen. It works offline, collects nothing, and is free software.
 
-> Status: beta (0.5.4). Usable, but expect changes between versions.
+> Status: beta (0.9). Usable, but expect changes between versions.
+
+**[Read the user guide](https://perihellauncher.github.io/perihellauncher/)**: every feature, what it does and how to use it, in English and Dutch ([Nederlands](https://perihellauncher.github.io/perihellauncher/nl/)).
 
 <p><img src="docs/screenshots/home.png" width="180" alt="Middle screen with the side dock"> <img src="docs/screenshots/drawer.png" width="180" alt="App drawer with tabs"> <img src="docs/screenshots/left.png" width="180" alt="Quick page: contacts and most used apps"> <img src="docs/screenshots/search.png" width="180" alt="Search"> <img src="docs/screenshots/desktop.png" width="180" alt="Desktop"> <img src="docs/screenshots/dark.png" width="180" alt="Dark, pure black, own colour"> <img src="docs/screenshots/settings.png" width="180" alt="Appearance settings"></p>
 
@@ -14,29 +16,37 @@ Because the whole project is open, you don't have to take my word for any of thi
 
 ## Features
 
-- A calm middle screen: clock, date, a search bar at the bottom and nothing else.
-- A vertical dock against the right edge with 4 to 9 places (5 by default). Drag apps onto it from the drawer, a folder or the search results; long-press a dock icon for its menu. The app drawer button can be hidden.
-- An app drawer to the right of the middle screen: an A-Z list with letter headers and an alphabet bar.
-- **Tabs in the drawer:** make your own tabs, plus the built-in "Unsorted" (apps in none of your tabs) and "All apps" tabs. An app can be in several tabs. Swipe or tap the tab bar to switch; the drawer opens on the first tab or the one you used last.
-- **Fast scroll:** slide your thumb over the letter bar: a big letter shows where you are, apps under other letters fade (or fade and blur), and every new letter gives a short tick (each can be switched off). With "Within thumb reach" on, the drawer starts in the lower half of the screen.
-- **Folders in the drawer:** drop an app on another app to make a folder; drag apps in and out.
-- **Rename and hide apps:** the pencil in an app's menu renames it and picks its tabs; hidden apps are left out of the drawer and search.
-- **Desktops:** swipe up on the middle screen for your desktop pages, down to go back. Put apps anywhere on an adjustable grid (4 × 6 by default, up to 8 × 10, optionally on half cells), make folders by dropping one app on another (swipe up on a folder opens its first app), and add pages by holding an icon at the right edge. While dragging from the drawer or search, hold the app on the "Desktop" button to get there.
-- **Icon gestures:** on the desktops, swipe up or down on an icon; in the dock, swipe towards the screen. Each swipe can open another app, start one of the app's own shortcuts (such as a new chat) or open a hidden folder that only that swipe reaches. Set it with "Gestures" in the icon's long-press menu; an optional dot marks icons you can swipe.
-- **Screen gestures:** on the middle screen and empty spots of the desktops, double tap, pinch and two-finger swipes up or down each run an action you choose: notifications, Quick Settings, search, the drawer, Perihel's settings, an app, showing the wallpaper sharp, or (in the [full edition](#editions)) locking the screen. Two fingers down opens Quick Settings out of the box, and a double tap shows a blurred or dimmed wallpaper sharp. Optionally, swiping up or down over the dock changes the brightness or the volume, or jumps to the last desktop.
-- **Lock the layout:** one switch keeps everything on the desktops and in the dock in place, so nothing is moved or removed by accident. A separate switch locks the folders in the drawer.
-- **Quick page:** swipe right from the middle screen. Within thumb reach: your starred contacts (tap for the contact, or call and text in one tap), apps you pin there yourself and your most used apps, counted by Perihel itself. Choose which parts show, their order and their height in the settings.
-- **Search contacts and text messages:** besides apps, the search can find contacts and, in the [full edition](#editions), words in your text messages. Each source is a separate switch; contacts and messages are off until you turn them on and allow access. Everything stays on the phone.
-- **Notification badges** ([full edition](#editions)): optional, off by default. A dot or the number of notifications, in the corner you choose. Perihel only counts notifications per app and never reads them.
-- **Look:** follow the system or choose light or dark, with a Quick Settings tile and a switch in the middle screen's menu. Colours from the wallpaper (Material You), your own colour or the wallpaper's main colour, pure black for AMOLED screens, adjustable transparency for the dock, the drawer and folders/search, and an optional blur of the wallpaper behind the drawer, folders and search.
-- **Wallpaper:** "Sun of today" (fresh from NASA or NOAA in the [full edition](#editions), with pictures that come along in the standard edition), "Moon of today" in its phase of the hour, the sun by day and the moon by night, your own photo or a folder of photos with another one every day. The lock screen can show the same or a wallpaper of its own. Optional blur and dim, separately for the lock screen; double tap shows it sharp, and a long press on an empty spot tells what the picture is and shows the next one.
-- **Work profile:** work apps get their own "Work" tab with the work badge, unless you sort them into one of your tabs. Paused work apps turn grey; tapping one turns work apps back on.
-- Long-press menu with app info, uninstall and the app's own shortcuts.
-- Offline search through your apps. Accents and case are ignored, and initials work ("gm" finds Google Maps).
-- Work profile apps, marked with the briefcase badge.
-- Swipe down on the middle screen to open the notifications.
-- Settings behind the Perihel icon in the drawer.
-- English and Dutch.
+Each links to its page in the guide.
+
+- [A calm middle screen](https://perihellauncher.github.io/perihellauncher/middle-screen/) with a clock, a search bar and gestures you choose.
+- [Desktops](https://perihellauncher.github.io/perihellauncher/desktops/) above it, on an adjustable grid, with folders and [widgets](https://perihellauncher.github.io/perihellauncher/widgets/) (also in stacks, optionally behind a fingerprint).
+- [A dock on the side](https://perihellauncher.github.io/perihellauncher/dock/), with pages, on the right or the left.
+- [An app drawer with tabs](https://perihellauncher.github.io/perihellauncher/drawer/) you make yourself or let Perihel fill, folders, fast scroll, and sorting by AI.
+- [The Quick page](https://perihellauncher.github.io/perihellauncher/quick-page/) within thumb reach: starred contacts, pinned and most used apps.
+- [Search](https://perihellauncher.github.io/perihellauncher/search/) through apps, contacts, shortcuts, settings, calendar and files, with a calculator and unit conversion.
+- [Your look](https://perihellauncher.github.io/perihellauncher/look/): theme, colours, transparency, blur, icon packs, icon shapes and [fonts](https://perihellauncher.github.io/perihellauncher/fonts/).
+- [Wallpaper](https://perihellauncher.github.io/perihellauncher/wallpaper/): "Sun of today", "Moon of today" or your own photos.
+- [A layout per screen position](https://perihellauncher.github.io/perihellauncher/screen-positions/), [backups](https://perihellauncher.github.io/perihellauncher/backup/) by hand or automatic, and the [work profile and private space](https://perihellauncher.github.io/perihellauncher/work-private/).
+
+## Install
+
+Every release has two APKs on the [Releases](../../releases) page: the standard edition and the full edition (see [Editions](#editions)). Versions before 1.0 are published as pre-release (beta).
+
+Get every new beta automatically with [Obtainium](https://github.com/ImranR98/Obtainium) (install Obtainium first, then tap a button on your phone):
+
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522io.github.perihellauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fperihellauncher%252Fperihellauncher%2522%252C%2522author%2522%253A%2522perihellauncher%2522%252C%2522name%2522%253A%2522Perihel%2520Launcher%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522%255Eperihel-launcher-%255B0-9%255D%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%257D%2522%257D"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get Perihel Launcher on Obtainium" height="54"></a> &nbsp; standard edition
+
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522io.github.perihellauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fperihellauncher%252Fperihellauncher%2522%252C%2522author%2522%253A%2522perihellauncher%2522%252C%2522name%2522%253A%2522Perihel%2520Launcher%2520%2528full%2529%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522%255Eperihel-launcher-full-%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%257D%2522%257D"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get Perihel Launcher (full) on Obtainium" height="54"></a> &nbsp; full edition
+
+In F-Droid, Droid-ify or Neo Store you can add Perihel's own repository instead, one per edition. All the ways to install, and how to go back to your old launcher: [Install](https://perihellauncher.github.io/perihellauncher/install/).
+
+## Editions
+
+The standard edition has no internet permission and installs without a Play Protect warning. The full edition adds text message search, notification badges, locking the screen with a gesture, and the online extras you switch on yourself (fresh sun and moon pictures, currency rates, the font catalogue, AI sorting with your own key, searching your own online services). Both have the same app id and key, so you can switch by installing the other one over it. Details: [Standard or full edition](https://perihellauncher.github.io/perihellauncher/editions/).
+
+## Testing and feedback
+
+Testers are welcome. Found a bug or have an idea? Use **Settings → About Perihel → Give feedback** in the app, or [open an issue](../../issues/new/choose). Perihel collects nothing; see [PRIVACY.md](PRIVACY.md).
 
 ## Roadmap
 
@@ -56,7 +66,7 @@ Because the whole project is open, you don't have to take my word for any of thi
 | 0.5.7 ✓ | The left page becomes the Quick page: an extra place for apps you pin there yourself, choose the order and height of each part (favourite contacts, pinned apps, most used apps, up to the whole screen), and reset the most used apps |
 | 0.6 ✓ | Widgets on the middle screen and the desktops: add, move, resize and set up again; the clock and the app drawer button are widgets too (drag the drawer button in and out of the dock). Icon packs, with a different icon per app. A Secure tab for Android's private space (Android 15+), with lock and unlock |
 | 0.6.1 ✓ | Icons: size in % separately for every place (middle screen, dock, desktops, drawer, folders, Quick page, search). Icon shapes as in the [reference](docs/reference/nova-icon-shape.png): round, squircle, rounded square, flower, more shapes and a custom one; reshape legacy icons, icon shadow on or off, wiggle while dragging. Resize a single icon on its own, on top of the size for its place |
-| 0.6.2 ✓ | Fonts: one font for the whole launcher, with an optional own font and weight for the clock. Three open fonts ship with Perihel (Inter, Nunito, Space Grotesk), and your own .ttf/.otf file works too. The full edition adds an online catalogue with a live preview, which downloads only the font you pick (open OFL fonts, straight from the public Google Fonts collection on GitHub, without Google Play services). By default Perihel follows the system font, so the font chosen on the phone itself (for example the Samsung font style) is used. Label size and weight adjustable. [Where to find open fonts](docs/fonts.md) |
+| 0.6.2 ✓ | Fonts: one font for the whole launcher, with an optional own font and weight for the clock. Three open fonts ship with Perihel (Inter, Nunito, Space Grotesk), and your own .ttf/.otf file works too. The full edition adds an online catalogue with a live preview, which downloads only the font you pick (open OFL fonts, straight from the public Google Fonts collection on GitHub, without Google Play services). By default Perihel follows the system font, so the font chosen on the phone itself (for example the Samsung font style) is used. Label size and weight adjustable. [Where to find open fonts](https://perihellauncher.github.io/perihellauncher/fonts/) |
 | 0.6.3 ✓ | Widget stacks: drag a widget onto another of the same size to stack them, and swipe through a stack up and down or sideways, with dots that show where you are. Manage a stack: order, take one out, swipe direction, take it apart. Widgets without the default margin, and a switch that lets widgets overlap, for tight custom setups |
 | 0.6.4 ✓ | Layout per screen position: a separate arrangement and alignment for portrait, landscape and unfolded (foldables and tablets), for the desktops, the dock, the drawer and the middle screen. Each position remembers its own grid; a new position starts from the one you already have. Sideways the dock has two columns, the search bar keeps clear of it and the Quick page stands in two columns. A switch decides whether the home screen may rotate |
 | 0.6.5 ✓ | Automatic backup: pick a folder or one backup file once (through Android's file picker: a folder on the phone, also one that a sync app such as FolderSync keeps in OneDrive or Nextcloud, or a file in Google Drive, Proton Drive and other apps that show up there), and Perihel writes a fresh backup there every day or week by itself, at night and only when something changed. A folder keeps the last few (1 to 10, 5 by default); a single file is replaced each time. Settings show when the last backup was made, and a notification only appears when one fails. Restoring lists the backups in the chosen folder, newest first. No internet permission needed, so it works in both editions |
@@ -66,7 +76,7 @@ Because the whole project is open, you don't have to take my word for any of thi
 | 0.8 ✓ | Confirmation lock, per widget: long-press it, then Confirmation. The first tap does not reach the widget until you confirm, for switches you don't want to hit by accident, such as a garage door. Choose how: hold a ring for a second, slide a bar, answer Yes or No, or use your fingerprint (or face, or screen lock). The tap then goes on to the spot you touched, and the widget stays open for 5 seconds. Scrolling and sliders inside it wait for the confirmation too. Every widget in a stack has its own lock; a small lock in the corner shows it (can be switched off) |
 | 0.8.1 ✓ | Wider search, inspired by the [reference](docs/reference/nova-search-integrations.png): app shortcuts (such as "New message"), pages of the phone's settings and of Perihel (found by name or by words such as "brightness"), appointments in the coming year, and photos, videos and music by name (also in Download; other files Android keeps to their own app). Shortcuts to people, such as a chat with someone, only show with the contacts search on. Each source has its own switch; calendar and files are off until you turn them on and allow them. With more than one kind of result, each shows its first three and "More". When nothing is found, the search shows the app stores on the phone (for example Play Store, F-Droid or Aurora Store); one tap searches that store for what you typed |
 | 0.8.2 ✓ | A smarter search bar. It works as a calculator: type a sum such as `12*7+3`, `(2,5+1)^2` or `50+10%` and see the answer at the top, tap to copy it. Unit conversion such as `150 km in miles` or `20 C to F` (length, weight, temperature, volume, speed, area, data and time; without a target it goes to the other system), and currency conversion such as `100 usd in eur` with the daily exchange rates of the European Central Bank (full edition, off by default, only fetched while it is on). With nothing typed, the search shows the last 5 apps you opened from it (kept only on the phone, never in a backup, can be cleared). Nicknames for apps in Edit: extra search words such as "b" for your banking app, found like the name, while the app keeps its normal name. Option, off by default: open the app straight away when after 2 letters it is the only result left |
-| 0.8.3 ✓ | Search in your own content at connected services (full edition, each off until you sign in): GitHub (your repositories and pull requests), Twitch (channels you follow), Dropbox and OneDrive (your files by name), Slack (messages and channels) and Spotify (your playlists, with a free client ID of your own because Spotify allows only five users per app; see [docs/spotify.md](docs/spotify.md)). Perihel asks a service only from 3 letters on and after a pause in typing. Sign-ins stay encrypted on the phone and are never part of a backup. Not possible: Google Drive (searching all files needs a restricted permission with a paid security review, and Google no longer lets Android apps without Play services sign in through the browser), Discord (does not let apps search your own messages) and Deezer (gives no new API access to individuals). No web search: for that you can place the Google search bar widget |
+| 0.8.3 ✓ | Search in your own content at connected services (full edition, each off until you sign in): GitHub (your repositories and pull requests), Twitch (channels you follow), Dropbox and OneDrive (your files by name), Slack (messages and channels) and Spotify (your playlists, with a free client ID of your own because Spotify allows only five users per app; see [Spotify](https://perihellauncher.github.io/perihellauncher/spotify/)). Perihel asks a service only from 3 letters on and after a pause in typing. Sign-ins stay encrypted on the phone and are never part of a backup. Not possible: Google Drive (searching all files needs a restricted permission with a paid security review, and Google no longer lets Android apps without Play services sign in through the browser), Discord (does not let apps search your own messages) and Deezer (gives no new API access to individuals). No web search: for that you can place the Google search bar widget |
 | 0.8.4 | A shorter settings menu: one row per subject, in four groups (look, screens, controls, Perihel), with every setting in a clear page behind it, and a search in the settings |
 | 0.9 ✓ | Polish: smooth animations everywhere (for example endless scrolling from the last desktop or dock page to the first slides on instead of rewinding back), translations checked, ready for F-Droid |
 | 1.0 | More languages next to English and Dutch: Chinese (Mandarin, simplified), Hindi, Spanish, French, Arabic, Bengali, Portuguese, Russian, Urdu, Indonesian, German, Japanese and Turkish. Right-to-left support for Arabic and Urdu, with a mirrored layout. Translations can come in through an open translation platform such as Weblate |
@@ -84,76 +94,30 @@ Ideas without a version number yet:
 
 The order can still change.
 
-## Releases
-
-Signed APKs (standard and full, see [Editions](#editions)) are on the [Releases](../../releases) page. Versions before 1.0 are published as pre-release (beta). Debug builds from the Actions tab are called "Perihel-debug" and install next to a release, so both can be on one phone.
-
-## Editions
-
-Every release has two APKs, signed with the same key and with the same app id, so you can switch by installing the other one over it; your layout stays.
-
-| | Standard | Full |
-|---|---|---|
-| Everything else | ✓ | ✓ |
-| Search in text messages | | ✓ |
-| Notification badges | | ✓ |
-| Lock the screen with a gesture | | ✓ |
-| Sort the drawer through an AI chat (copy the question, paste the answer; free, no API key) | ✓ | ✓ |
-| Sort the drawer with AI (your own API key: Claude, ChatGPT, Gemini, Mistral or a server of your own) | | ✓ |
-| Fresh "Sun of today" images every few hours (standard: sun images that come with Perihel) | | ✓ |
-| NASA's "Moon of today" picture of the hour (standard: Perihel draws the moon's phase itself) | | ✓ |
-| Play Protect warning | no | likely, see below |
-| File | `perihel-launcher-<version>.apk` | `perihel-launcher-full-<version>.apk` |
-
-Searching text messages, counting notifications and locking the screen need permissions (`READ_SMS`, notification access and an accessibility service) that Google treats as risky for apps from outside the Play Store. Play Protect looks at the permissions in the APK, not at whether you switch the features on, so the standard edition simply leaves them out. Take the full edition if you want those features. The accessibility service only locks the screen: it reads nothing and gets no events.
-
-The standard edition has no internet permission at all. The full edition has it only for AI sorting and for fetching "Sun of today" and "Moon of today" (public images from NASA and NOAA; the standard edition uses sun images that come with Perihel and draws the moon itself). For AI sorting, when you start it, Perihel shows the app names it will send to the AI service you picked, and nothing goes out before you confirm. How to get an API key and set it up: [docs/ai-sorting.md](docs/ai-sorting.md).
-
-## Testing and feedback
-
-Testers are welcome. Get every new beta automatically with [Obtainium](https://github.com/ImranR98/Obtainium) (install Obtainium first, then tap a button on your phone):
-
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522io.github.perihellauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fperihellauncher%252Fperihellauncher%2522%252C%2522author%2522%253A%2522perihellauncher%2522%252C%2522name%2522%253A%2522Perihel%2520Launcher%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522%255Eperihel-launcher-%255B0-9%255D%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%257D%2522%257D"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get Perihel Launcher on Obtainium" height="54"></a> &nbsp; standard edition
-
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522io.github.perihellauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fperihellauncher%252Fperihellauncher%2522%252C%2522author%2522%253A%2522perihellauncher%2522%252C%2522name%2522%253A%2522Perihel%2520Launcher%2520%2528full%2529%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Atrue%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522%255Eperihel-launcher-full-%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%257D%2522%257D"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get Perihel Launcher (full) on Obtainium" height="54"></a> &nbsp; full edition
-
-Or add `https://github.com/perihellauncher/perihellauncher` in Obtainium yourself, switch on "Include prereleases" and set the APK filter to `^perihel-launcher-[0-9]` (standard) or `^perihel-launcher-full-` (full). You can also download the APK from the [Releases](../../releases) page.
-
-In F-Droid, Droid-ify or Neo Store you can add Perihel's own repository, one per edition: see [docs/fdroid/own-repo.md](docs/fdroid/own-repo.md).
-
-Perihel replaces your home screen. To go back to your old launcher, tap **Default home app** in Perihel's settings, under **About Perihel**, and pick it again (or use the phone's Settings → Apps → Default apps → Home app). Before a reinstall, make a backup in Perihel's settings (Backup → Make a backup) and restore it afterwards; otherwise a reinstall starts from scratch.
-
-### Play Protect warning (full edition)
-
-The standard edition installs without a warning. The full edition may get one from Google Play Protect, or be blocked, because of the two permissions above. The code is open, so you can check what Perihel does with them: it only reads messages to show matches in the search, and only counts notifications per app without reading them. Both features stay off until you switch them on.
-
-1. When Play Protect warns, tap **More details → Install anyway**.
-2. If it blocks the install, open the Play Store → your profile picture → **Play Protect** → ⚙ and switch off **Scan apps with Play Protect** for a moment. Install Perihel, then switch it back on.
-3. When Android says a setting is restricted while you switch on badges or SMS search, open **Settings → Apps → Perihel Launcher → ⋮ → Allow restricted settings**, then switch the feature on again in Perihel.
-
-Found a bug or have an idea? Use **Settings → About Perihel → Give feedback** in the app, or [open an issue](../../issues/new/choose). Perihel collects nothing; see [PRIVACY.md](PRIVACY.md).
-
 ## Building
 
 Requirements: JDK 17 or newer and the Android SDK (Android Studio installs both).
 
 ```
-./gradlew assembleDebug
+./gradlew assembleStandardDebug           # or assembleFullDebug
 ```
 
-The APK ends up in `app/build/outputs/apk/debug/`. Every push to GitHub also builds a debug APK; download it from the run's artifacts on the Actions tab.
+The APK ends up in `app/build/outputs/apk/`. Every push to GitHub also builds a debug APK; download it from the run's artifacts on the Actions tab. Debug builds are called "Perihel-debug" and install next to a release.
 
 Tests:
 
 ```
-./gradlew :core:test                      # logic: sorting, search, dock, tabs, folders
-./gradlew connectedDebugAndroidTest       # on an emulator or phone
+./gradlew :core:test                              # logic: sorting, search, dock, tabs, folders
+./gradlew connectedStandardDebugAndroidTest       # on an emulator or phone
 ```
+
+The user guide is built with MkDocs from `docs/guide` (`pip install -r docs/guide/requirements.txt`, then `mkdocs serve`). A change to a feature updates its page in the guide, in English and Dutch, in the same pull request.
 
 ## Project layout
 
 - `core/`: plain Kotlin logic without Android, unit-tested on any JVM.
 - `app/`: the Android app (Kotlin, Jetpack Compose, Material 3).
+- `docs/guide/`: the user guide (`en/` and `nl/`).
 
 ## Translations
 

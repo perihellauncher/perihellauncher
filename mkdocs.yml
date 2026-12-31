@@ -1,0 +1,97 @@
+# The user guide on https://perihellauncher.github.io/perihellauncher/ (built by .github/workflows/fdroid-repo.yml).
+site_name: Perihel Launcher
+site_url: https://perihellauncher.github.io/perihellauncher/
+site_description: An open-source Android launcher with a tabbed app drawer and a side dock
+repo_url: https://github.com/perihellauncher/perihellauncher
+repo_name: perihellauncher/perihellauncher
+edit_uri: edit/main/docs/guide/
+docs_dir: docs/guide
+site_dir: site
+copyright: Perihel Launcher, GPL-3.0-or-later. Made with the help of Claude.
+
+theme:
+  name: material
+  logo: assets/icon.png
+  favicon: assets/icon.png
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.action.edit
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: deep orange
+      accent: amber
+      toggle:
+        icon: material/weather-night
+        name: Dark
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep orange
+      accent: amber
+      toggle:
+        icon: material/weather-sunny
+        name: Light
+
+extra_css:
+  - assets/extra.css
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+
+plugins:
+  - search
+  - i18n:
+      docs_structure: folder
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: nl
+          name: Nederlands
+          build: true
+          nav_translations:
+            Start: Start
+            Get started: Aan de slag
+            Screens: Schermen
+            Features: Functies
+            Full edition: Volledige editie
+            More: Meer
+
+nav:
+  - Start:
+      - index.md
+      - install.md
+      - editions.md
+  - Screens:
+      - middle-screen.md
+      - desktops.md
+      - dock.md
+      - quick-page.md
+      - drawer.md
+  - Features:
+      - search.md
+      - widgets.md
+      - look.md
+      - fonts.md
+      - wallpaper.md
+      - screen-positions.md
+      - backup.md
+      - work-private.md
+  - Full edition:
+      - full-edition.md
+      - ai-sorting.md
+      - spotify.md
+  - More:
+      - privacy.md
+      - faq.md
+      - roadmap.md

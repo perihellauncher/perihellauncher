@@ -35,7 +35,7 @@ One-time setup:
    `FDROID_KEYSTORE_BASE64` and `FDROID_KEYSTORE_PASSWORD` for the standard edition,
    `FDROID_FULL_KEYSTORE_BASE64` and `FDROID_FULL_KEYSTORE_PASSWORD` for the full edition.
 4. Settings > Pages: Source "GitHub Actions".
-5. Actions > F-Droid repo > Run workflow.
+5. Actions > Site > Run workflow.
 
 Keep both `.p12` files safe and out of the repository: losing it means users have
 to add the repository again with a new fingerprint.

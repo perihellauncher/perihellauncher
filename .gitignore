@@ -22,3 +22,6 @@ signing.properties
 # OS files
 .DS_Store
 Thumbs.db
+
+# MkDocs output (the user guide site)
+/site/

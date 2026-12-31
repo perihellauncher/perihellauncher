@@ -1,0 +1,20 @@
+# Privacy
+
+Perihel Launcher verzamelt niets.
+
+- De standaardeditie heeft geen internettoestemming. Ze kan niets naar ergens versturen.
+- De volledige editie heeft de internettoestemming voor enkel vijf dingen. Ten eerste de lade sorteren met AI, wat je zelf start met je eigen API-sleutel. Perihel toont eerst de app-namen die het zal versturen, en stuurt ze pas na je bevestiging naar de dienst die je koos (Anthropic, OpenAI, Google, Mistral of een eigen server). Ten tweede, als je "Zon van vandaag" of "Maan van vandaag" aanzet, haalt het het laatste openbare beeld van de zon bij NASA (sdo.gsfc.nasa.gov) of NOAA (services.swpc.noaa.gov), of NASA's beeld van de maan voor het uur (svs.gsfc.nasa.gov, geleverd vanaf assets.science.nasa.gov); zoals bij elke download ziet die server je IP-adres, en er wordt niets over jou verstuurd. Ten derde, als je valuta in het zoeken aanzet, haalt het één keer per dag de wisselkoersen van de Europese Centrale Bank (www.ecb.europa.eu); er wordt niets over jou of wat je typt verstuurd. Ten vierde, als je je in het zoeken aanmeldt bij een gekoppelde dienst (GitHub, Twitch, Dropbox, OneDrive, Slack of Spotify), gaat wat je in de zoekbalk typt, vanaf 3 letters, naar die dienst om je eigen spullen daar te vinden. Er gaat niets naar Perihel of naar iemand anders; de aanmelding blijft versleuteld op je telefoon, komt nooit in een back-up, en Afmelden wist ze. Ten vijfde, als je de lettertypecatalogus opent, haalt het de lijst met open lettertypes, en het lettertype dat je kiest, uit de Google Fonts-collectie op GitHub (api.github.com en raw.githubusercontent.com); GitHub ziet je IP-adres en welk lettertype je haalt. Verder wordt er niets verstuurd. De sleutel wordt versleuteld op je telefoon bewaard en komt nooit in een back-up. Wat de dienst met het verzoek doet, valt onder het privacybeleid van die dienst.
+- Geen analyse, geen reclame, geen tracking, geen Google-diensten.
+- Een back-up is een bestand dat je zelf bewaart, waar je wil, of dat Perihel zelf elke dag of week bewaart in een map of bestand dat je één keer koos. Het bevat je indeling en instellingen, niet je API-sleutel, en niet de apps in je privéruimte. Perihel toont enkel een melding als een automatische back-up mislukt.
+- Wat Perihel bijhoudt (je indeling, tabs, mappen, instellingen en hoe vaak je elke app opent) blijft op je telefoon, in de eigen opslag van de app.
+- "Zon en maan" berekent zonsopgang en zonsondergang uit de tijdzone van de telefoon, niet uit de locatie: Perihel vraagt nooit om je locatie.
+- Een foto die je als achtergrond kiest, wordt in de eigen opslag van Perihel gekopieerd, zodat ze blijft als het origineel verhuist. Bij een map met foto's leest Perihel enkel de map die je koos, om er elke dag één foto uit te tonen.
+- Een widget die om je vingerafdruk vraagt, gebruikt de eigen vraag van Android. Perihel hoort enkel ja of nee; het ziet nooit je vingerafdruk, gezicht of schermvergrendeling.
+- Zoeken in je agenda en in je foto's, video's en muziek staat uit tot je het aanzet, en vraagt pas dan Android om toegang. Het leest ze op de telefoon terwijl je typt; er wordt niets bewaard of verstuurd.
+- Sommen, eenheden en valuta worden op de telefoon berekend. De apps die je laatst via het zoeken opende, blijven enkel op de telefoon en komen nooit in een back-up; je kan ze wissen in de instellingen.
+- Contacten en sms'en worden enkel gelezen als je het zoeken erin aanzet, en enkel om resultaten op je scherm te tonen.
+- Meldingsbolletjes tellen enkel meldingen per app. Perihel leest nooit hun inhoud.
+- De schermvergrendeling (volledige editie) gebruikt een toegankelijkheidsdienst enkel om het scherm te vergrendelen. Ze krijgt geen gebeurtenissen en leest niets op je scherm.
+- Helderheid door over de rand te vegen verandert enkel de instelling voor de schermhelderheid, nadat je dat toestaat.
+
+De knop "Feedback geven" in de instellingen opent de GitHub-pagina van dit project in je browser. Wat je daar plaatst, is openbaar en valt onder het privacybeleid van GitHub.
