@@ -1,0 +1,130 @@
+name: F-Droid repo
+
+# After every release, two F-Droid repositories on GitHub Pages, one per edition:
+#   https://perihellauncher.github.io/perihellauncher/fdroid/standard/repo
+#   https://perihellauncher.github.io/perihellauncher/fdroid/full/repo
+# Both editions share one app id, so one repository cannot hold them both.
+# The APKs keep the app's own signature; only the repository index is signed with the
+# repository key from the FDROID_* secrets.
+on:
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fdroid-repo
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SITE: https://perihellauncher.github.io/perihellauncher
+      KEEP: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install fdroidserver
+        run: |
+          python3 -m pip install --user fdroidserver==2.4.6
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          # apksigner, used to check the APKs
+          echo "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)" >> "$GITHUB_PATH"
+
+      - name: Repository key
+        env:
+          FDROID_KEYSTORE_BASE64: ${{ secrets.FDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$FDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::The secret FDROID_KEYSTORE_BASE64 is missing, see docs/fdroid/own-repo.md"
+            exit 1
+          fi
+          echo "$FDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/repo.p12"
+
+      - name: Build both repositories
+        env:
+          FDROID_KEYSTORE_PASSWORD: ${{ secrets.FDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '.[] | select(.draft | not) | .tag_name' | head -n "$KEEP")
+          mkdir -p site
+          for edition in standard full; do
+            if [ "$edition" = standard ]; then pattern='perihel-launcher-[0-9]*.apk'; name="Perihel Launcher"; else pattern='perihel-launcher-full-*.apk'; name="Perihel Launcher (full edition)"; fi
+            dir="work/$edition"
+            mkdir -p "$dir/repo" "$dir/metadata"
+            for tag in $tags; do
+              gh release download "$tag" -R "$GITHUB_REPOSITORY" -p "$pattern" -D "$dir/repo" || true
+            done
+            # Name, summary, description, icon and screenshots come from the fastlane folder.
+            mkdir -p "$dir/metadata/io.github.perihellauncher"
+            cp -r fastlane/metadata/android/. "$dir/metadata/io.github.perihellauncher/"
+            cat > "$dir/metadata/io.github.perihellauncher.yml" <<YML
+          Categories:
+            - Launcher
+          License: GPL-3.0-or-later
+          AuthorName: DragonHeart69
+          SourceCode: https://github.com/$GITHUB_REPOSITORY
+          IssueTracker: https://github.com/$GITHUB_REPOSITORY/issues
+          Changelog: https://github.com/$GITHUB_REPOSITORY/releases
+          AutoName: $name
+          YML
+            cat > "$dir/config.yml" <<YML
+          repo_url: $SITE/fdroid/$edition/repo
+          repo_name: $name
+          repo_description: >-
+            Releases of $name, built and signed by the project itself from
+            https://github.com/$GITHUB_REPOSITORY
+          archive_older: 0
+          repo_keyalias: perihelrepo
+          keystore: $RUNNER_TEMP/repo.p12
+          keystorepass: '$FDROID_KEYSTORE_PASSWORD'
+          keypass: '$FDROID_KEYSTORE_PASSWORD'
+          keydname: CN=Perihel Launcher
+          YML
+            chmod 600 "$dir/config.yml"
+            (cd "$dir" && fdroid update --pretty --use-date-from-apk)
+            mkdir -p "site/fdroid/$edition"
+            cp -r "$dir/repo" "site/fdroid/$edition/"
+          done
+          fingerprint=$(keytool -list -v -keystore "$RUNNER_TEMP/repo.p12" -storetype PKCS12 -storepass "$FDROID_KEYSTORE_PASSWORD" -alias perihelrepo | sed -n 's/.*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f')
+          cat > site/index.html <<HTML
+          <!DOCTYPE html>
+          <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+          <title>Perihel Launcher F-Droid repositories</title></head>
+          <body style="font-family:sans-serif;max-width:40em;margin:2em auto;padding:0 1em">
+          <h1>Perihel Launcher</h1>
+          <p>Add one of these repositories in F-Droid, Droid-ify or Neo Store. Open the link on your phone, or copy it.</p>
+          <ul>
+          <li>Standard edition (no internet): <a href="$SITE/fdroid/standard/repo?fingerprint=$fingerprint">$SITE/fdroid/standard/repo</a></li>
+          <li>Full edition: <a href="$SITE/fdroid/full/repo?fingerprint=$fingerprint">$SITE/fdroid/full/repo</a></li>
+          </ul>
+          <p>Fingerprint: <code>$fingerprint</code></p>
+          <p><a href="https://github.com/$GITHUB_REPOSITORY">Source code and other ways to install</a></p>
+          </body></html>
+          HTML
+          echo "Repository fingerprint: $fingerprint"
+          rm -f "$RUNNER_TEMP/repo.p12"
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

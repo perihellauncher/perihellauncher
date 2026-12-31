@@ -119,6 +119,8 @@ Testers are welcome. Get every new beta automatically with [Obtainium](https://g
 
 Or add `https://github.com/perihellauncher/perihellauncher` in Obtainium yourself, switch on "Include prereleases" and set the APK filter to `^perihel-launcher-[0-9]` (standard) or `^perihel-launcher-full-` (full). You can also download the APK from the [Releases](../../releases) page.
 
+In F-Droid, Droid-ify or Neo Store you can add Perihel's own repository, one per edition: see [docs/fdroid/own-repo.md](docs/fdroid/own-repo.md).
+
 Perihel replaces your home screen. To go back to your old launcher, tap **Default home app** in Perihel's settings, under **About Perihel**, and pick it again (or use the phone's Settings → Apps → Default apps → Home app). Before a reinstall, make a backup in Perihel's settings (Backup → Make a backup) and restore it afterwards; otherwise a reinstall starts from scratch.
 
 ### Play Protect warning (full edition)
