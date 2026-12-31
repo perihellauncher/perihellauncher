@@ -2,6 +2,8 @@
 
 The middle screen is where Perihel starts: a clock widget, the date and a search bar near your thumb, and nothing else. The clock is a [widget](widgets.md) like any other, so you can move, resize, replace or remove it.
 
+![Middle screen](../assets/screens/middle-screen.png){ width="220" }
+
 ## Getting around
 
 - **Swipe up** for the [desktops](desktops.md); swipe down there to come back.
@@ -10,6 +12,8 @@ The middle screen is where Perihel starts: a clock widget, the date and a search
 - **Long-press an empty spot** for a menu: add a widget, switch light or dark, information about the wallpaper and the next picture, and Perihel's settings.
 
 ## Screen gestures
+
+![Gesture settings](../assets/screens/gestures.png){ width="220" }
 
 On the middle screen and on empty spots of the desktops you can give these gestures an action of your own:
 

@@ -1,6 +1,6 @@
 # Uiterlijk: thema, iconen en lettertypes
 
-![Donker, puur zwart en een eigen kleur](../assets/dark.png){ width="220" }
+![Donker, puur zwart en een eigen kleur](../assets/screens/look-dark.png){ width="220" }
 
 ## Thema en kleuren
 
@@ -11,6 +11,8 @@
 - **Kleuren:** Material You (uit de achtergrond, standaard), een van 12 kleuren of een eigen hexcode, of de hoofdkleur van de achtergrond.
 
 ## Doorzichtigheid en vervagen
+
+![Perihel-instellingen](../assets/screens/settings.png){ width="220" }
 
 **Instellingen → Uiterlijk → Doorzichtigheid en vervagen**: doorzichtigheid van 0 tot 100 % voor het dock, de lade en mappen/zoeken, en een optionele vervaging van de achtergrond achter de lade, mappen en het zoeken.
 

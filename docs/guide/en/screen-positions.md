@@ -2,6 +2,8 @@
 
 Perihel keeps a separate layout for **portrait**, **landscape** and **unfolded** (a foldable or tablet with a wide screen, in either direction).
 
+![Middle screen in landscape](../assets/screens/landscape.png){ width="480" }
+
 - Each position has its own grid for the desktops and the middle screen, its own place for every icon and widget, its own number of drawer columns and dock places, and its own alignment (left, centre or right).
 - Adding or removing an app counts everywhere; in the other positions it goes to the first free spot.
 - The first time you use a position, it starts as a copy of the one you came from; what doesn't fit moves to the next page.

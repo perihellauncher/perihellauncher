@@ -2,6 +2,8 @@
 
 **Settings → Perihel → Backup**
 
+![Backup settings](../assets/screens/backup.png){ width="220" }
+
 A backup is a file with your whole layout and settings: desktops, dock, tabs, folders, widgets, every screen position and your choices. It does not hold API keys, sign-ins to services, the recent searches, or the apps in your private space.
 
 ## By hand

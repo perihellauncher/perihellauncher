@@ -2,6 +2,8 @@
 
 Widgets kunnen op de desktops en op het middenscherm, overal op het raster.
 
+![Lang-drukmenu van een widget](../assets/screens/widgets.png){ width="220" }
+
 ## Widgets toevoegen en aanpassen
 
 - **Toevoegen:** druk lang op een lege plek → **Widget toevoegen**. De lijst is per app gegroepeerd, met een voorbeeld en de grootte, en heeft een zoekveld. Heeft de widget een eigen instelscherm, dan opent dat meteen.

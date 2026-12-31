@@ -2,6 +2,8 @@
 
 **Instellingen → Perihel → Back-up**
 
+![Instellingen voor back-up](../assets/screens/backup.png){ width="220" }
+
 Een back-up is een bestand met je hele indeling en instellingen: desktops, dock, tabs, mappen, widgets, elke schermstand en je keuzes. Er zitten geen API-sleutels in, geen aanmeldingen bij diensten, niet de laatst gezochte apps, en niet de apps uit je privéruimte.
 
 ## Met de hand

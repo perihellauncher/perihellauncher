@@ -2,6 +2,8 @@
 
 The dock is a panel against the side of the screen that is always there on the middle screen. It holds 4 to 9 apps (5 by default) and the button that opens the app drawer.
 
+![Dock on the left](../assets/screens/dock.png){ width="220" }
+
 ## Using the dock
 
 - **Add apps:** drag them onto it from the drawer, a folder, a desktop or the search results.

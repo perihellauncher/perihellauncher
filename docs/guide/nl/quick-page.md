@@ -2,7 +2,7 @@
 
 Veeg op het middenscherm van het dock weg voor Bij de hand. Alles staat in het onderste deel van het scherm, binnen bereik van je duim.
 
-![Bij de hand](../assets/left.png){ width="220" }
+![Bij de hand](../assets/screens/quick-page.png){ width="220" }
 
 Er zijn drie delen, elk met een eigen schakelaar, volgorde en hoogte (in rijen, tot het hele scherm):
 

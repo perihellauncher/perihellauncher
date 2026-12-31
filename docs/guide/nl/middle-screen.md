@@ -2,6 +2,8 @@
 
 Het middenscherm is waar Perihel begint: een klokwidget, de datum en een zoekbalk bij je duim, en verder niets. De klok is een [widget](widgets.md) zoals elke andere, dus je kan hem verplaatsen, groter maken, vervangen of weghalen.
 
+![Middenscherm](../assets/screens/middle-screen.png){ width="220" }
+
 ## Je weg vinden
 
 - **Veeg omhoog** voor de [desktops](desktops.md); veeg daar omlaag om terug te komen.
@@ -10,6 +12,8 @@ Het middenscherm is waar Perihel begint: een klokwidget, de datum en een zoekbal
 - **Druk lang op een lege plek** voor een menu: widget toevoegen, licht of donker, uitleg over de achtergrond en het volgende beeld, en de instellingen van Perihel.
 
 ## Schermgebaren
+
+![Instellingen voor gebaren](../assets/screens/gestures.png){ width="220" }
 
 Op het middenscherm en op lege plekken van de desktops kan je deze gebaren een eigen actie geven:
 

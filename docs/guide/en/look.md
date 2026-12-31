@@ -1,6 +1,6 @@
 # Look: theme, icons and fonts
 
-![Dark, pure black and an own colour](../assets/dark.png){ width="220" }
+![Dark, pure black and an own colour](../assets/screens/look-dark.png){ width="220" }
 
 ## Theme and colours
 
@@ -11,6 +11,8 @@
 - **Colours:** Material You (from the wallpaper, the default), one of 12 colours or a hex code of your own, or the main colour of the wallpaper.
 
 ## Transparency and blur
+
+![Perihel settings](../assets/screens/settings.png){ width="220" }
 
 **Settings → Appearance → Transparency and blur**: transparency from 0 to 100 % for the dock, the drawer and folders/search, and an optional blur of the wallpaper behind the drawer, folders and search.
 

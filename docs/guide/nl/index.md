@@ -3,10 +3,12 @@
 Een open-source startscherm voor Android met een rustig middenscherm, tabs in de app-lade en een dock opzij. Het werkt offline, verzamelt niets en is vrije software (GPL-3.0).
 
 <div class="shots" markdown>
-![Middenscherm met het dock opzij](../assets/home.png){ width="180" }
-![App-lade met tabs](../assets/drawer.png){ width="180" }
-![Bij de hand](../assets/left.png){ width="180" }
-![Zoeken](../assets/search.png){ width="180" }
+![Middenscherm met het dock opzij](../assets/screens/middle-screen.png){ width="180" }
+![App-lade met tabs](../assets/screens/drawer.png){ width="180" }
+![Bij de hand](../assets/screens/quick-page.png){ width="180" }
+![Zoeken](../assets/screens/search.png){ width="180" }
+![Desktop](../assets/screens/desktops.png){ width="180" }
+![Donker, puur zwart](../assets/screens/look-dark.png){ width="180" }
 </div>
 
 [Perihel installeren](install.md){ .md-button .md-button--primary } [Standaard of volledige editie?](editions.md){ .md-button }

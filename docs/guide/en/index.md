@@ -3,10 +3,12 @@
 An open-source home screen for Android with a calm middle screen, tabs in the app drawer and a dock on the side of the screen. It works offline, collects nothing, and is free software (GPL-3.0).
 
 <div class="shots" markdown>
-![Middle screen with the side dock](../assets/home.png){ width="180" }
-![App drawer with tabs](../assets/drawer.png){ width="180" }
-![Quick page](../assets/left.png){ width="180" }
-![Search](../assets/search.png){ width="180" }
+![Middle screen with the side dock](../assets/screens/middle-screen.png){ width="180" }
+![App drawer with tabs](../assets/screens/drawer.png){ width="180" }
+![Quick page](../assets/screens/quick-page.png){ width="180" }
+![Search](../assets/screens/search.png){ width="180" }
+![Desktop](../assets/screens/desktops.png){ width="180" }
+![Dark, pure black](../assets/screens/look-dark.png){ width="180" }
 </div>
 
 [Install Perihel](install.md){ .md-button .md-button--primary } [Standard or full edition?](editions.md){ .md-button }

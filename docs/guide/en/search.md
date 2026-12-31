@@ -2,7 +2,7 @@
 
 Tap the search bar at the bottom of the middle screen and type. Everything is searched on the phone, while you type. Accents and capitals don't matter, and initials work: "gm" finds Google Maps.
 
-![Search](../assets/search.png){ width="220" }
+![Search](../assets/screens/search.png){ width="220" }
 
 ## What it finds
 
@@ -23,6 +23,8 @@ When nothing is found, Perihel shows buttons for the app stores on your phone (f
 Long-press a result for its menu: app info, uninstall, edit, pin, and dragging it to the dock or a desktop.
 
 ## Calculator and units
+
+![Calculator in the search](../assets/screens/search-calculator.png){ width="220" }
 
 - **Sums:** type `12*7+3`, `(2,5+1)^2` or `50+10%` and the answer shows at the top; tap it to copy. A comma or a point both work as the decimal mark.
 - **Units:** `150 km in miles`, `20 C to F`, `3 cups to ml`. Length, weight, temperature, volume, speed, area, data and time. Without a target, it converts to the other system.

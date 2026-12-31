@@ -2,7 +2,7 @@
 
 Swipe towards the dock on the middle screen, or tap the drawer button in the dock. The drawer is a list from A to Z with letter headers, in 3 to 7 columns (4 by default).
 
-![App drawer with tabs](../assets/drawer.png){ width="220" }
+![App drawer with tabs](../assets/screens/drawer.png){ width="220" }
 
 ## Tabs
 
@@ -16,6 +16,8 @@ The tab bar sits at the bottom. Swipe sideways or tap a tab to switch; on the fi
 - The drawer opens on the first tab or on the tab you used last; your choice.
 
 ## Fast scroll
+
+![Fast scroll with the big letter](../assets/screens/drawer-fastscroll.png){ width="220" }
 
 Slide your thumb over the letter bar: a big letter shows where you are, apps under other letters fade (or fade and blur), and each new letter gives a short tick. Each of these can be switched off. With **Within thumb reach** on, the drawer starts in the lower half of the screen.
 

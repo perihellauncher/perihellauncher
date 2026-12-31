@@ -2,6 +2,8 @@
 
 Het dock is een paneel tegen de zijkant van het scherm dat op het middenscherm altijd zichtbaar is. Er passen 4 tot 9 apps in (standaard 5), plus de knop die de app-lade opent.
 
+![Dock aan de linkerkant](../assets/screens/dock.png){ width="220" }
+
 ## Het dock gebruiken
 
 - **Apps toevoegen:** sleep ze erop vanuit de lade, een map, een desktop of de zoekresultaten.

@@ -2,7 +2,7 @@
 
 Swipe away from the dock on the middle screen for the Quick page. Everything sits in the lower part of the screen, within reach of your thumb.
 
-![Quick page](../assets/left.png){ width="220" }
+![Quick page](../assets/screens/quick-page.png){ width="220" }
 
 It has three parts, each with its own switch, order and height (in rows, up to the full screen):
 

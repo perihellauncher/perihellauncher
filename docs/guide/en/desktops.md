@@ -2,7 +2,7 @@
 
 Swipe up on the middle screen for your desktop pages. Swipe sideways between pages, and down to go back to the middle screen. Dots show which page you are on.
 
-![Desktop](../assets/desktop.png){ width="220" }
+![Desktop](../assets/screens/desktops.png){ width="220" }
 
 ## Putting things on a desktop
 

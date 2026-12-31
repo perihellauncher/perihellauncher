@@ -2,6 +2,8 @@
 
 Widgets can go on the desktops and on the middle screen, anywhere on the grid.
 
+![A widget's long-press menu](../assets/screens/widgets.png){ width="220" }
+
 ## Adding and changing widgets
 
 - **Add:** long-press an empty spot → **Add widget**. The list is grouped by app, with a preview and the size, and has a search field. If the widget has its own setup screen, it opens straight away.

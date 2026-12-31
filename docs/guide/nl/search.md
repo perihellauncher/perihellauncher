@@ -2,7 +2,7 @@
 
 Tik op de zoekbalk onderaan het middenscherm en typ. Alles wordt op de telefoon doorzocht, terwijl je typt. Accenten en hoofdletters maken niet uit, en beginletters werken: "gm" vindt Google Maps.
 
-![Zoeken](../assets/search.png){ width="220" }
+![Zoeken](../assets/screens/search.png){ width="220" }
 
 ## Wat het vindt
 
@@ -23,6 +23,8 @@ Vindt het niets, dan toont Perihel knoppen voor de app-winkels op je telefoon (b
 Druk lang op een resultaat voor zijn menu: app-info, verwijderen, bewerken, vastpinnen, en slepen naar het dock of een desktop.
 
 ## Rekenmachine en eenheden
+
+![Rekenmachine in het zoeken](../assets/screens/search-calculator.png){ width="220" }
 
 - **Sommen:** typ `12*7+3`, `(2,5+1)^2` of `50+10%` en de uitkomst staat bovenaan; tik erop om ze te kopiëren. Een komma of een punt werken allebei als decimaalteken.
 - **Eenheden:** `150 km in mijl`, `20 C naar F`, `3 cups naar ml`. Lengte, gewicht, temperatuur, inhoud, snelheid, oppervlakte, data en tijd. Zonder doel rekent het om naar het andere stelsel.

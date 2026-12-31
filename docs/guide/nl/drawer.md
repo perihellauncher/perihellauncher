@@ -2,7 +2,7 @@
 
 Veeg op het middenscherm naar het dock toe, of tik op de ladeknop in het dock. De lade is een lijst van A tot Z met letterkoppen, in 3 tot 7 kolommen (standaard 4).
 
-![App-lade met tabs](../assets/drawer.png){ width="220" }
+![App-lade met tabs](../assets/screens/drawer.png){ width="220" }
 
 ## Tabs
 
@@ -16,6 +16,8 @@ De tabbalk staat onderaan. Veeg opzij of tik op een tab om te wisselen; op de ee
 - De lade opent op de eerste tab of op de tab die je laatst gebruikte; jij kiest.
 
 ## Snel scrollen
+
+![Snel scrollen met de grote letter](../assets/screens/drawer-fastscroll.png){ width="220" }
 
 Schuif met je duim over de letterbalk: een grote letter toont waar je bent, apps onder andere letters vervagen (of vervagen en worden wazig), en elke nieuwe letter geeft een kort tikje. Elk daarvan kan uit. Met **Binnen duimbereik** aan begint de lade in de onderste helft van het scherm.
 

@@ -2,7 +2,7 @@
 
 Veeg omhoog op het middenscherm voor je desktoppagina's. Veeg opzij tussen de pagina's, en omlaag om terug te gaan naar het middenscherm. Stipjes tonen op welke pagina je bent.
 
-![Desktop](../assets/desktop.png){ width="220" }
+![Desktop](../assets/screens/desktops.png){ width="220" }
 
 ## Iets op een desktop zetten
 
