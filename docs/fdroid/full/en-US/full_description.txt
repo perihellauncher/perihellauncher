@@ -1,0 +1,35 @@
+<p>Perihel is an open-source launcher with a calm middle screen, a tabbed app drawer and a dock on the side of the screen. This is the full edition: next to everything of the standard edition it can search your text messages, show notification badges, lock the screen with a gesture, and use the internet for fresh sun and moon pictures, exchange rates, connected services and AI sorting. Each internet feature is off until you turn it on.</p>
+
+<p><b>Home screen</b></p>
+<ul>
+<li>A middle screen with only a clock, the date and a search bar near your thumb.</li>
+<li>A vertical dock against the edge, left or right, with up to five pages.</li>
+<li>Desktops above the middle screen with an adjustable grid, folders, widgets and widget stacks.</li>
+<li>A Quick page with your starred contacts, pinned and most used apps.</li>
+<li>A separate layout for portrait, landscape and unfolded.</li>
+</ul>
+
+<p><b>App drawer</b></p>
+<ul>
+<li>Your own tabs and automatic tabs by kind of app, each with its own colour.</li>
+<li>Folders, renaming, hiding, an A-Z bar with fast scroll, a Work tab and a locked Secure tab (private space).</li>
+</ul>
+
+<p><b>Search, offline</b></p>
+<ul>
+<li>Apps (also by nickname), contacts, app shortcuts, settings pages, appointments and photos, videos and music.</li>
+<li>A calculator and unit conversion, recently searched apps, and buttons for your app stores when nothing is found.</li>
+</ul>
+
+<p><b>Look and feel</b></p>
+<ul>
+<li>Material You or your own colour, light, dark and pure black, transparency and blur.</li>
+<li>Icon packs, icon shapes and sizes per place, fonts.</li>
+<li>"Sun of today" and "Moon of today" wallpapers with pictures that come along, or your own photos, also on the lock screen.</li>
+<li>Gestures on icons and on the screen, a lockable layout, and widgets that ask for a hold, a slide, a yes or your fingerprint before they react.</li>
+<li>Backups to a file, by hand or every day or week.</li>
+</ul>
+
+<p>Prefer a launcher without internet permission? The standard edition has its own repository: see the project page on GitHub.</p>
+
+<p>Perihel is made with the help of AI (Claude); every version is tested before release. The code is GPL-3.0.</p>

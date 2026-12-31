@@ -62,18 +62,22 @@ jobs:
           latest=$(echo "$tags" | head -n 1)
           # The newest release, so F-Droid shows its changelog under "What's new".
           code=$(gh api "repos/$GITHUB_REPOSITORY/contents/app/build.gradle.kts?ref=$latest" --jq .content | base64 -d | sed -n 's/.*versionCode = \([0-9]*\).*/\1/p')
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$latest" --jq .sha)
           mkdir -p site
           for edition in standard full; do
             if [ "$edition" = standard ]; then pattern='perihel-launcher-[0-9]*.apk'; name="Perihel Launcher"; password="$STANDARD_PASSWORD"; else pattern='perihel-launcher-full-*.apk'; name="Perihel Launcher (full edition)"; password="$FULL_PASSWORD"; fi
             dir="work/$edition"
-            mkdir -p "$dir/repo/icons" "$dir/metadata"
-            cp fastlane/metadata/android/en-US/images/icon.png "$dir/repo/icons/icon.png"
+            mkdir -p "$dir/repo" "$dir/metadata"
+            # fdroid copies repo_icon (icon.png next to config.yml) into repo/icons.
+            cp fastlane/metadata/android/en-US/images/icon.png "$dir/icon.png"
             for tag in $tags; do
               gh release download "$tag" -R "$GITHUB_REPOSITORY" -p "$pattern" -D "$dir/repo" || true
             done
             # Name, summary, description, icon and screenshots come from the fastlane folder.
             mkdir -p "$dir/metadata/io.github.perihellauncher"
             cp -r fastlane/metadata/android/. "$dir/metadata/io.github.perihellauncher/"
+            # The full edition has its own descriptions.
+            if [ "$edition" = full ]; then cp -r docs/fdroid/full/. "$dir/metadata/io.github.perihellauncher/"; fi
             cat > "$dir/metadata/io.github.perihellauncher.yml" <<YML
           Categories:
             - Launcher
@@ -85,6 +89,11 @@ jobs:
           AutoName: $name
           CurrentVersion: '${latest#v}'
           CurrentVersionCode: $code
+          # Only so the index lists the changelog with the newest version; nothing is built.
+          Builds:
+            - versionName: '${latest#v}'
+              versionCode: $code
+              commit: $commit
           YML
             cat > "$dir/config.yml" <<YML
           repo_url: $SITE/fdroid/$edition/repo
@@ -101,6 +110,9 @@ jobs:
           YML
             chmod 600 "$dir/config.yml"
             (cd "$dir" && fdroid update --pretty --use-date-from-apk)
+            # The icon and "What's new" must have made it into the index.
+            cmp -s "$dir/icon.png" "$dir/repo/icons/icon.png" || { echo "::error::$edition: repository icon is not the app icon"; exit 1; }
+            python3 -c 'import json,sys; v=json.load(open(sys.argv[1]))["packages"]["io.github.perihellauncher"]["versions"]; sys.exit(0 if any("whatsNew" in x for x in v.values()) else "no whatsNew in index-v2")' "$dir/repo/index-v2.json"
             mkdir -p "site/fdroid/$edition"
             cp -r "$dir/repo" "site/fdroid/$edition/"
             printf '%s' "$(keytool -list -v -keystore "$RUNNER_TEMP/$edition.p12" -storetype PKCS12 -storepass "$password" -alias perihelrepo | sed -n 's/.*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f')" > "work/$edition.fingerprint"
