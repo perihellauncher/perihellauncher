@@ -1,12 +1,20 @@
-name: F-Droid repo
+name: Site
 
-# After every release, two F-Droid repositories on GitHub Pages, one per edition:
+# Builds the GitHub Pages site: the user guide (MkDocs, from docs/guide) at the root, and
+# under /fdroid two F-Droid repositories, one per edition:
 #   https://perihellauncher.github.io/perihellauncher/fdroid/standard/repo
 #   https://perihellauncher.github.io/perihellauncher/fdroid/full/repo
 # Both editions share one app id, so one repository cannot hold them both. F-Droid knows a
 # repository by its key, so each has its own: FDROID_KEYSTORE_* for the standard edition,
 # FDROID_FULL_KEYSTORE_* for the full one. The APKs keep the app's own signature.
+# It runs after every release, and when the guide changes on main.
 on:
+  push:
+    branches: [main]
+    paths:
+      - docs/guide/**
+      - mkdocs.yml
+      - .github/workflows/fdroid-repo.yml
   workflow_run:
     workflows: ["Release"]
     types: [completed]
@@ -21,7 +29,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -30,6 +38,13 @@ jobs:
       KEEP: 3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the user guide
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+        run: |
+          python3 -m pip install --user -r docs/guide/requirements.txt
+          python3 -m mkdocs build --strict
 
       - name: Install fdroidserver
         run: |
@@ -119,21 +134,6 @@ jobs:
           done
           standard=$(cat work/standard.fingerprint)
           full=$(cat work/full.fingerprint)
-          cat > site/index.html <<HTML
-          <!DOCTYPE html>
-          <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-          <title>Perihel Launcher F-Droid repositories</title></head>
-          <body style="font-family:sans-serif;max-width:40em;margin:2em auto;padding:0 1em">
-          <h1>Perihel Launcher</h1>
-          <p>Add one of these repositories in F-Droid, Droid-ify or Neo Store. Open the link on your phone, or copy it.</p>
-          <ul>
-          <li>Standard edition (no internet): <a href="$SITE/fdroid/standard/repo?fingerprint=$standard">$SITE/fdroid/standard/repo</a><br>Fingerprint: <code>$standard</code></li>
-          <li>Full edition: <a href="$SITE/fdroid/full/repo?fingerprint=$full">$SITE/fdroid/full/repo</a><br>Fingerprint: <code>$full</code></li>
-          </ul>
-          <p>Add only one of the two: both hold the same app.</p>
-          <p><a href="https://github.com/$GITHUB_REPOSITORY">Source code and other ways to install</a></p>
-          </body></html>
-          HTML
           echo "Standard repository fingerprint: $standard"
           echo "Full repository fingerprint: $full"
           rm -f "$RUNNER_TEMP/standard.p12" "$RUNNER_TEMP/full.p12"

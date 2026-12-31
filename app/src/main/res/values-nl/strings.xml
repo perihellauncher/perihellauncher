@@ -364,7 +364,7 @@
     <string name="ai_key_optional">API-sleutel (als de server er een vraagt)</string>
     <string name="ai_model">Model</string>
     <string name="ai_guide">Hoe krijg ik een sleutel?</string>
-    <string name="ai_guide_url">https://github.com/perihellauncher/perihellauncher/blob/main/docs/ai-sorting.nl.md</string>
+    <string name="ai_guide_url">https://perihellauncher.github.io/perihellauncher/nl/ai-sorting/</string>
     <string name="ai_manual">Sorteren via een AI-chat</string>
     <string name="ai_manual_hint">Geen API-sleutel of betaald abonnement nodig, de gratis versie van de chat volstaat. Kopieer de vraag met je app-namen, stel ze in ChatGPT, Gemini, Claude of een andere chat, en plak het antwoord terug.</string>
     <string name="ai_manual_step1">1. Kopieer de vraag met de namen van %1$d apps die nog in geen tab zitten, en plak ze in een AI-chat.</string>
@@ -487,7 +487,7 @@
     <string name="fonts_catalogue_failed">De catalogus is niet bereikbaar. Kijk je verbinding na en probeer het later opnieuw.</string>
     <string name="fonts_catalogue_use">Gebruiken</string>
     <string name="fonts_where">Waar vind ik lettertypes?</string>
-    <string name="fonts_guide_url">https://github.com/perihellauncher/perihellauncher/blob/main/docs/fonts.nl.md</string>
+    <string name="fonts_guide_url">https://perihellauncher.github.io/perihellauncher/nl/fonts/</string>
     <string name="widget_stack_manage">Stapel beheren</string>
     <string name="widget_stack_take_out">Uit de stapel halen</string>
     <string name="widget_stack_direction">Bladeren door de stapel</string>
@@ -652,7 +652,8 @@
     <string name="services_what_spotify">Je afspeellijsten. Spotify laat maar 5 gebruikers per app toe, dus je hebt een eigen client-ID nodig.</string>
     <string name="services_client_id">Je client-ID</string>
     <string name="services_client_id_help">Hoe kom ik daaraan?</string>
-    <string name="services_spotify_help_url">https://github.com/perihellauncher/perihellauncher/blob/main/docs/spotify.nl.md</string>
+    <string name="services_spotify_help_url">https://perihellauncher.github.io/perihellauncher/nl/spotify/</string>
+    <string name="editions_guide_url">https://perihellauncher.github.io/perihellauncher/nl/editions/</string>
     <string name="services_sign_in">Aanmelden</string>
     <string name="services_sign_out">Afmelden</string>
     <string name="services_signed_in_as">Aangemeld als %1$s</string>

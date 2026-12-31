@@ -289,12 +289,13 @@ private fun ColumnScope.SettingsMenu(viewModel: SettingsViewModel, state: LazyLi
                 val summary = stringResource(if (badges.enabled) R.string.on else R.string.off)
                 MenuRow(R.drawable.ic_notifications, R.string.settings_badges, summary, "menu_badges") { open(Page.BADGES) }
             } else {
+                val editionsUrl = stringResource(R.string.editions_guide_url)
                 MenuRow(
                     R.drawable.ic_notifications,
                     R.string.settings_full_edition,
                     stringResource(R.string.settings_full_edition_short),
                     "menu_full_edition",
-                ) { openPage(context, EDITIONS_URL) }
+                ) { openPage(context, editionsUrl) }
             }
         }
         item { SectionHeader(stringResource(R.string.settings_group_perihel)) }
@@ -419,7 +420,6 @@ private fun openPage(context: Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
-private const val EDITIONS_URL = "https://github.com/perihellauncher/perihellauncher#editions"
 private const val FEEDBACK_URL = "https://github.com/perihellauncher/perihellauncher/issues/new/choose"
 
 /** The default home app, feedback and the version. */
