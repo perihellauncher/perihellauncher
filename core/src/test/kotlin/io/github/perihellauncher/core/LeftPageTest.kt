@@ -25,6 +25,21 @@ class LeftPageTest {
     }
 
     @Test
+    fun collapsedPartsAreKept() {
+        val setup = LeftPageSetup().withCollapsed(LeftPart.PINNED, true)
+        assertEquals(listOf(LeftPart.PINNED), setup.parts.filter { it.collapsed }.map { it.part })
+        assertEquals(setup, LeftPageSetup.parse(setup.serialize()))
+        assertEquals(LeftPageSetup(), setup.withCollapsed(LeftPart.PINNED, false))
+        // Folding a part does not take it off the page.
+        assertEquals(3, setup.shown.size)
+    }
+
+    @Test
+    fun setupsFromBeforeCollapsingAreOpen() {
+        assertEquals(LeftPageSetup(), LeftPageSetup.parse("CONTACTS:1:4,PINNED:1:1,MOST_USED:1:3"))
+    }
+
+    @Test
     fun followsTheOlderChoice() {
         assertEquals(
             listOf(LeftPart.PINNED, LeftPart.MOST_USED, LeftPart.CONTACTS),

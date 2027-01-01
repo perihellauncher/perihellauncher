@@ -211,6 +211,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val leftSetup: StateFlow<LeftPageSetup> = optionsStore.leftSetup
         .stateIn(viewModelScope, SharingStarted.Eagerly, LeftPageSetup())
 
+    /** Folds a part of the Quick page to its header, or opens it again. */
+    fun setQuickPartCollapsed(part: LeftPart, collapsed: Boolean) {
+        viewModelScope.launch { optionsStore.editLeftSetup { it.withCollapsed(part, collapsed) } }
+    }
+
     /** The keys of the apps pinned to the Quick page. */
     val pinnedKeys: StateFlow<List<AppKey>> = optionsStore.pinned
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())

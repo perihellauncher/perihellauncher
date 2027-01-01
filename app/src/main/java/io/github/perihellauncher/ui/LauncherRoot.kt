@@ -954,6 +954,7 @@ fun LauncherRoot(
                 when (page) {
                     Page.LEFT -> LeftScreen(
                         setup = leftSetup,
+                        onCollapse = viewModel::setQuickPartCollapsed,
                         contacts = favourites,
                         contactsAllowed = contactsAllowed,
                         pinned = pinnedApps,

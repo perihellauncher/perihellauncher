@@ -2,7 +2,7 @@
 
 An open-source Android launcher with a tabbed app drawer and a dock on the side of the screen. It works offline, collects nothing, and is free software.
 
-> Status: beta (0.9.1). Usable, but expect changes between versions.
+> Status: beta (0.9.2). Usable, but expect changes between versions.
 
 **[Read the user guide](https://perihellauncher.github.io/perihellauncher/)**: every feature, what it does and how to use it, in English and Dutch ([Nederlands](https://perihellauncher.github.io/perihellauncher/nl/)).
 
@@ -80,6 +80,7 @@ Testers are welcome. Found a bug or have an idea? Use **Settings → About Perih
 | 0.8.4 | A shorter settings menu: one row per subject, in four groups (look, screens, controls, Perihel), with every setting in a clear page behind it, and a search in the settings |
 | 0.9 ✓ | Polish: smooth animations everywhere (for example endless scrolling from the last desktop or dock page to the first slides on instead of rewinding back), translations checked, ready for F-Droid |
 | 0.9.1 ✓ | Fix: tapping the clock could crash Perihel instead of opening the alarms. New setting: a tap on the clock opens the alarms or the clock app itself |
+| 0.9.2 ✓ | Each part of the Quick page (contacts, pinned, most used) folds away and opens again with a tap on the line above it, and stays that way |
 | 1.0 | More languages next to English and Dutch: Chinese (Mandarin, simplified), Hindi, Spanish, French, Arabic, Bengali, Portuguese, Russian, Urdu, Indonesian, German, Japanese and Turkish. Right-to-left support for Arabic and Urdu, with a mirrored layout. Translations can come in through an open translation platform such as Weblate |
 
 ### After 1.0

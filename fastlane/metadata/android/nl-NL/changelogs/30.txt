@@ -1,0 +1,2 @@
+0.9.2: Bij de hand inklappen.
+• Tik op de lijn boven de contacten, vastgepinde of meest gebruikte apps om dat deel dicht te klappen, en tik nog eens om het te openen. Perihel onthoudt dit.
