@@ -1,0 +1,2 @@
+0.9.1: herstelling.
+• Een tik op de klok opent de wekkers weer; bij sommige klok-apps liet die Perihel crashen.

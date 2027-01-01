@@ -1,0 +1,2 @@
+0.9.1: fix.
+• Tapping the clock opens the alarms again; with some clock apps it crashed Perihel.
