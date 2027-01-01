@@ -71,6 +71,7 @@ internal object SettingsIndex {
         SettingEntry(Page.GESTURES, R.string.screen_gesture_two_down),
         SettingEntry(Page.GESTURES, R.string.screen_gesture_two_up),
         SettingEntry(Page.GESTURES, R.string.setting_dock_swipe),
+        SettingEntry(Page.GESTURES, R.string.setting_clock_tap, R.string.clock_tap_app),
         SettingEntry(Page.GESTURES, R.string.setting_gesture_dots, R.string.setting_gesture_dots_summary),
         SettingEntry(Page.SEARCH_SOURCES, R.string.settings_search_apps, R.string.settings_search_apps_summary),
         SettingEntry(Page.SEARCH_SOURCES, R.string.settings_search_contacts, R.string.settings_search_contacts_summary),

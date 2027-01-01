@@ -8,6 +8,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.media.AudioManager
 import android.net.Uri
@@ -126,8 +127,38 @@ object SystemActions {
         }
     }
 
+    /**
+     * Opens the alarms in the clock app. Clock apps may guard this screen with a permission
+     * (the AOSP clock asks for SET_ALARM); when one still refuses, the app itself opens.
+     */
     fun openAlarms(context: Context) {
-        startSafely(context, Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val alarms = Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(alarms)
+            return
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "No app shows alarms", e)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "The clock app refuses to show alarms", e)
+        }
+        openClockApp(context)
+    }
+
+    /**
+     * Opens the clock app on its own start screen, with its timer and stopwatch at hand. Android
+     * has no "clock app" role: it is the app that shows alarms, the chosen one when there are more.
+     */
+    fun openClockApp(context: Context) {
+        val packages = context.packageManager
+        val alarms = Intent(AlarmClock.ACTION_SHOW_ALARMS)
+        val found = listOfNotNull(packages.resolveActivity(alarms, PackageManager.MATCH_DEFAULT_ONLY)) +
+            packages.queryIntentActivities(alarms, 0)
+        val clock = found.firstNotNullOfOrNull { packages.getLaunchIntentForPackage(it.activityInfo.packageName) }
+        if (clock != null) {
+            startSafely(context, clock)
+        } else {
+            Toast.makeText(context, R.string.app_not_available, Toast.LENGTH_SHORT).show()
+        }
     }
 
     fun openCalendar(context: Context) {
@@ -246,6 +277,10 @@ object SystemActions {
             context.startActivity(intent)
         } catch (e: ActivityNotFoundException) {
             Log.w(TAG, "No app for $intent", e)
+            Toast.makeText(context, R.string.app_not_available, Toast.LENGTH_SHORT).show()
+        } catch (e: SecurityException) {
+            // The other app guards this screen with a permission Perihel does not have.
+            Log.w(TAG, "Not allowed to open $intent", e)
             Toast.makeText(context, R.string.app_not_available, Toast.LENGTH_SHORT).show()
         }
     }

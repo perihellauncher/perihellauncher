@@ -29,6 +29,7 @@ import io.github.perihellauncher.core.GestureAction
 import io.github.perihellauncher.core.ScreenAction
 import io.github.perihellauncher.core.IconGestures
 import io.github.perihellauncher.core.Swipe
+import io.github.perihellauncher.data.ClockTap
 import io.github.perihellauncher.data.Shortcuts
 import io.github.perihellauncher.data.DockStore
 import io.github.perihellauncher.data.ScreenPositions
@@ -194,6 +195,7 @@ fun LauncherRoot(
     val badgeOptions by viewModel.badgeOptions.collectAsStateWithLifecycle()
     val badgeCounts by viewModel.badgeCounts.collectAsStateWithLifecycle()
     val gestures by viewModel.gestures.collectAsStateWithLifecycle()
+    val clockTap by viewModel.clockTap.collectAsStateWithLifecycle()
     val gestureDots by viewModel.gestureDots.collectAsStateWithLifecycle()
     val allApps by viewModel.allApps.collectAsStateWithLifecycle()
     val screenGestures by viewModel.screenGestures.collectAsStateWithLifecycle()
@@ -710,7 +712,12 @@ fun LauncherRoot(
         if (desktopVisible) closeDesktop()
         scope.launch { pager.animateScrollToPage(Page.DRAWER) }
     }
-    val openAlarms = { SystemActions.openAlarms(context) }
+    val openClock = {
+        when (clockTap) {
+            ClockTap.ALARMS -> SystemActions.openAlarms(context)
+            ClockTap.CLOCK_APP -> SystemActions.openClockApp(context)
+        }
+    }
     val openCalendar = { SystemActions.openCalendar(context) }
     val resizeLabel = stringResource(R.string.widget_resize)
     val reconfigureLabel = stringResource(R.string.widget_reconfigure)
@@ -963,7 +970,7 @@ fun LauncherRoot(
                         onOpenSearch = { searchOpen = true },
                         onSwipeDown = { SystemActions.expandNotifications(context) },
                         onSwipeUp = ::openDesktop,
-                        onClockClick = openAlarms,
+                        onClockClick = openClock,
                         onDateClick = openCalendar,
                         onSetDark = viewModel::setDark,
                         onOpenSettings = { context.startActivity(SettingsActivity.intent(context)) },
@@ -1015,7 +1022,7 @@ fun LauncherRoot(
                     emptySpotActions = emptySpotActions,
                     widgetActions = widgetActions,
                     onOpenDrawer = openDrawer,
-                    onClockClick = openAlarms,
+                    onClockClick = openClock,
                     onDateClick = openCalendar,
                     onResizeWidget = viewModel::resizeWidget,
                     screenGestures = screenHandlers,

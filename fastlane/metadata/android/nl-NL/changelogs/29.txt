@@ -1,0 +1,3 @@
+0.9.1: herstelling.
+• Een tik op de klok opent de wekkers weer; bij sommige klok-apps liet die Perihel crashen.
+• Nieuw bij Instellingen > Bediening > Gebaren: laat een tik op de klok de klok-app zelf openen, met timer en stopwatch.

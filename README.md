@@ -2,7 +2,7 @@
 
 An open-source Android launcher with a tabbed app drawer and a dock on the side of the screen. It works offline, collects nothing, and is free software.
 
-> Status: beta (0.9). Usable, but expect changes between versions.
+> Status: beta (0.9.1). Usable, but expect changes between versions.
 
 **[Read the user guide](https://perihellauncher.github.io/perihellauncher/)**: every feature, what it does and how to use it, in English and Dutch ([Nederlands](https://perihellauncher.github.io/perihellauncher/nl/)).
 
@@ -79,6 +79,7 @@ Testers are welcome. Found a bug or have an idea? Use **Settings → About Perih
 | 0.8.3 ✓ | Search in your own content at connected services (full edition, each off until you sign in): GitHub (your repositories and pull requests), Twitch (channels you follow), Dropbox and OneDrive (your files by name), Slack (messages and channels) and Spotify (your playlists, with a free client ID of your own because Spotify allows only five users per app; see [Spotify](https://perihellauncher.github.io/perihellauncher/spotify/)). Perihel asks a service only from 3 letters on and after a pause in typing. Sign-ins stay encrypted on the phone and are never part of a backup. Not possible: Google Drive (searching all files needs a restricted permission with a paid security review, and Google no longer lets Android apps without Play services sign in through the browser), Discord (does not let apps search your own messages) and Deezer (gives no new API access to individuals). No web search: for that you can place the Google search bar widget |
 | 0.8.4 | A shorter settings menu: one row per subject, in four groups (look, screens, controls, Perihel), with every setting in a clear page behind it, and a search in the settings |
 | 0.9 ✓ | Polish: smooth animations everywhere (for example endless scrolling from the last desktop or dock page to the first slides on instead of rewinding back), translations checked, ready for F-Droid |
+| 0.9.1 ✓ | Fix: tapping the clock could crash Perihel instead of opening the alarms. New setting: a tap on the clock opens the alarms or the clock app itself |
 | 1.0 | More languages next to English and Dutch: Chinese (Mandarin, simplified), Hindi, Spanish, French, Arabic, Bengali, Portuguese, Russian, Urdu, Indonesian, German, Japanese and Turkish. Right-to-left support for Arabic and Urdu, with a mirrored layout. Translations can come in through an open translation platform such as Weblate |
 
 ### After 1.0

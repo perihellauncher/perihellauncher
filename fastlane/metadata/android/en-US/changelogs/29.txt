@@ -1,0 +1,3 @@
+0.9.1: fix.
+• Tapping the clock opens the alarms again; with some clock apps it crashed Perihel.
+• New under Settings > Controls > Gestures: let a tap on the clock open the clock app itself, with its timer and stopwatch.

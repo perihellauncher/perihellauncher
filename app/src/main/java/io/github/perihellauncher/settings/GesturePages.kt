@@ -18,6 +18,7 @@ import io.github.perihellauncher.core.DockSwipe
 import io.github.perihellauncher.core.ScreenGesture
 import io.github.perihellauncher.data.BadgeCorner
 import io.github.perihellauncher.data.BadgeStyle
+import io.github.perihellauncher.data.ClockTap
 import io.github.perihellauncher.system.Badges
 import io.github.perihellauncher.system.SystemActions
 
@@ -26,6 +27,7 @@ import io.github.perihellauncher.system.SystemActions
 internal fun ColumnScope.GesturesPage(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val screenGestures by viewModel.screenGestures.collectAsStateWithLifecycle()
     val dockSwipe by viewModel.dockSwipe.collectAsStateWithLifecycle()
+    val clockTap by viewModel.clockTap.collectAsStateWithLifecycle()
     val gestureDots by viewModel.gestureDots.collectAsStateWithLifecycle()
     val allApps by viewModel.apps.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -73,6 +75,17 @@ internal fun ColumnScope.GesturesPage(viewModel: SettingsViewModel, onBack: () -
                 onClick = { editingDockSwipe = true },
                 chevron = true,
                 modifier = Modifier.testTag("setting_dock_swipe"),
+            )
+        }
+        item {
+            ChoiceRow(
+                title = stringResource(R.string.setting_clock_tap),
+                options = listOf(
+                    ClockTap.ALARMS to stringResource(R.string.clock_tap_alarms),
+                    ClockTap.CLOCK_APP to stringResource(R.string.clock_tap_app),
+                ),
+                selected = clockTap,
+                onPick = viewModel::setClockTap,
             )
         }
         item {
