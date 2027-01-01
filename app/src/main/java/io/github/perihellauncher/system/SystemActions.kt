@@ -8,6 +8,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.media.AudioManager
 import android.net.Uri
@@ -140,9 +141,19 @@ object SystemActions {
         } catch (e: SecurityException) {
             Log.w(TAG, "The clock app refuses to show alarms", e)
         }
+        openClockApp(context)
+    }
+
+    /**
+     * Opens the clock app on its own start screen, with its timer and stopwatch at hand. Android
+     * has no "clock app" role: it is the app that shows alarms, the chosen one when there are more.
+     */
+    fun openClockApp(context: Context) {
         val packages = context.packageManager
-        val clock = packages.queryIntentActivities(alarms, 0)
-            .firstNotNullOfOrNull { packages.getLaunchIntentForPackage(it.activityInfo.packageName) }
+        val alarms = Intent(AlarmClock.ACTION_SHOW_ALARMS)
+        val found = listOfNotNull(packages.resolveActivity(alarms, PackageManager.MATCH_DEFAULT_ONLY)) +
+            packages.queryIntentActivities(alarms, 0)
+        val clock = found.firstNotNullOfOrNull { packages.getLaunchIntentForPackage(it.activityInfo.packageName) }
         if (clock != null) {
             startSafely(context, clock)
         } else {

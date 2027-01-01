@@ -57,6 +57,7 @@ import io.github.perihellauncher.data.DesktopStore
 import io.github.perihellauncher.data.DockStore
 import io.github.perihellauncher.data.DrawerStore
 import io.github.perihellauncher.data.ScrubFocus
+import io.github.perihellauncher.data.ClockTap
 import io.github.perihellauncher.data.GestureStore
 import io.github.perihellauncher.data.LoadedApp
 import kotlinx.coroutines.Dispatchers
@@ -695,6 +696,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     val gestures: StateFlow<IconGestures> = gestureStore.gestures
         .stateIn(viewModelScope, SharingStarted.Eagerly, IconGestures.EMPTY)
+
+    val clockTap: StateFlow<ClockTap> = gestureStore.clockTap
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ClockTap.ALARMS)
 
     val gestureDots: StateFlow<Boolean> = gestureStore.dots
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)

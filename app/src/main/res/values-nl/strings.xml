@@ -233,6 +233,9 @@
         <item quantity="one">Verborgen map met %d app</item>
         <item quantity="other">Verborgen map met %d apps</item>
     </plurals>
+    <string name="setting_clock_tap">Tik op de klok opent</string>
+    <string name="clock_tap_alarms">Wekkers</string>
+    <string name="clock_tap_app">Klok-app</string>
     <string name="setting_gesture_dots">Iconen met een gebaar aanduiden</string>
     <string name="setting_gesture_dots_summary">Een puntje onder iconen die je kunt vegen. Gebaren stel je in door lang te drukken op een icoon op de desktops of in het dock</string>
     <string name="settings_gestures">Gebaren</string>

@@ -32,6 +32,10 @@ Instellen in **Instellingen → Bediening → Gebaren**.
 
 Wil je dat, dan verandert omhoog of omlaag vegen langs de schermrand tegenover het dock de **helderheid** of het **volume**, of springt het naar de **laatste desktop**. Voor de helderheid vraagt Android de eerste keer de toestemming "systeeminstellingen wijzigen". Aanzetten in **Instellingen → Bediening → Gebaren**.
 
+## Tik op de klok
+
+Een tik op het uur opent je **wekkers**. Heb je liever de **klok-app** zelf, met de timer en de stopwatch, kies dat dan in **Instellingen → Bediening → Gebaren**, bij **Tik op de klok opent**. Een tik op de datum opent de agenda.
+
 ## Icoongebaren
 
 Veeg omhoog of omlaag op een icoon op een desktop, of naar het scherm toe op een icoon in het dock, om:

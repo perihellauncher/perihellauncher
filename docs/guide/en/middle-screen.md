@@ -32,6 +32,10 @@ Set them in **Settings → Controls → Gestures**.
 
 Optionally, swiping up or down along the screen edge opposite the dock changes the **brightness** or the **volume**, or jumps to the **last desktop**. Brightness asks for Android's "modify system settings" permission the first time you choose it. Turn it on in **Settings → Controls → Gestures**.
 
+## Tap on the clock
+
+A tap on the time opens your **alarms**. If you would rather have the **clock app** itself, with its timer and stopwatch, choose that in **Settings → Controls → Gestures**, under **Tap on the clock opens**. A tap on the date opens the calendar.
+
 ## Icon gestures
 
 Swipe up or down on an icon on a desktop, or towards the screen on a dock icon, to:

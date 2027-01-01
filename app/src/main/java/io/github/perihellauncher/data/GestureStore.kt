@@ -15,6 +15,9 @@ import kotlinx.coroutines.flow.map
 
 internal val Context.gestureDataStore by preferencesDataStore(name = "gestures")
 
+/** What a tap on the time of the clock widget opens: the list of alarms, or the clock app where it was left. */
+enum class ClockTap { ALARMS, CLOCK_APP }
+
 /** Saves the gestures: swipes on icons (and their dots), screen gestures, dock swipes, and the layout lock. */
 class GestureStore(context: Context) {
     private val store = context.applicationContext.gestureDataStore
@@ -22,6 +25,7 @@ class GestureStore(context: Context) {
     private val dotsKey = booleanPreferencesKey("dots")
     private val screenKey = stringPreferencesKey("screen")
     private val dockSwipeKey = stringPreferencesKey("dock_swipe")
+    private val clockTapKey = stringPreferencesKey("clock_tap")
     private val lockedKey = booleanPreferencesKey("layout_locked")
 
     /** The gestures on the empty background of the middle screen and the desktops. */
@@ -42,6 +46,15 @@ class GestureStore(context: Context) {
 
     suspend fun setDockSwipe(value: DockSwipe) {
         store.edit { it[dockSwipeKey] = value.name }
+    }
+
+    /** What a tap on the clock opens; the alarms by default. */
+    val clockTap: Flow<ClockTap> = store.data
+        .map { prefs -> ClockTap.entries.firstOrNull { it.name == prefs[clockTapKey] } ?: ClockTap.ALARMS }
+        .distinctUntilChanged()
+
+    suspend fun setClockTap(value: ClockTap) {
+        store.edit { it[clockTapKey] = value.name }
     }
 
     /** While locked, nothing on the desktops and in the dock can be moved, removed or added. */

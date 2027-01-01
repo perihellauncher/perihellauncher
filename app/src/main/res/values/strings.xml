@@ -233,6 +233,9 @@
         <item quantity="one">Hidden folder with %d app</item>
         <item quantity="other">Hidden folder with %d apps</item>
     </plurals>
+    <string name="setting_clock_tap">Tap on the clock opens</string>
+    <string name="clock_tap_alarms">Alarms</string>
+    <string name="clock_tap_app">Clock app</string>
     <string name="setting_gesture_dots">Mark icons with a gesture</string>
     <string name="setting_gesture_dots_summary">A small dot under icons you can swipe. Set gestures with a long press on an icon on the desktops or in the dock</string>
     <string name="settings_gestures">Gestures</string>

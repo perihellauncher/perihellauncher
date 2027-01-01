@@ -32,6 +32,7 @@ import io.github.perihellauncher.icons.IconPackInfo
 import io.github.perihellauncher.icons.IconPacks
 import io.github.perihellauncher.data.DrawerStore
 import io.github.perihellauncher.data.ScrubFocus
+import io.github.perihellauncher.data.ClockTap
 import io.github.perihellauncher.data.GestureStore
 import io.github.perihellauncher.core.DockSwipe
 import io.github.perihellauncher.core.ScreenAction
@@ -234,6 +235,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val mirrored: StateFlow<Boolean> = dockStore.mirror.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun setMirrored(value: Boolean) = launch { dockStore.setMirror(value) }
+
+    val clockTap: StateFlow<ClockTap> = gestureStore.clockTap
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ClockTap.ALARMS)
+
+    fun setClockTap(value: ClockTap) = launch { gestureStore.setClockTap(value) }
 
     val gestureDots: StateFlow<Boolean> = gestureStore.dots
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
