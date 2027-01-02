@@ -1,0 +1,2 @@
+0.9.2: fold the Quick page.
+• Tap the line above the contacts, pinned apps or most used apps to fold that part away, and tap again to open it. Perihel remembers it.

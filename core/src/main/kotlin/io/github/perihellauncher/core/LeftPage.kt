@@ -8,8 +8,13 @@ enum class LeftPart(val maxRows: Int, val defaultRows: Int) {
     MOST_USED(maxRows = 6, defaultRows = 3),
 }
 
-/** One part: shown or not, and how many rows high. */
-data class LeftPartSetting(val part: LeftPart, val shown: Boolean = true, val rows: Int = part.defaultRows)
+/** One part: shown or not, how many rows high, and whether it is folded to just its header. */
+data class LeftPartSetting(
+    val part: LeftPart,
+    val shown: Boolean = true,
+    val rows: Int = part.defaultRows,
+    val collapsed: Boolean = false,
+)
 
 /**
  * Which parts the Favourites page shows, in which order from top to bottom, and how high.
@@ -24,6 +29,8 @@ data class LeftPageSetup(val parts: List<LeftPartSetting> = DEFAULT) {
 
     fun withRows(part: LeftPart, rows: Int) = change(part) { it.copy(rows = rows.coerceIn(1, part.maxRows)) }
 
+    fun withCollapsed(part: LeftPart, collapsed: Boolean) = change(part) { it.copy(collapsed = collapsed) }
+
     /** Moves [part] one place up (-1) or down (+1). */
     fun moved(part: LeftPart, by: Int): LeftPageSetup {
         val from = parts.indexOfFirst { it.part == part }
@@ -37,8 +44,10 @@ data class LeftPageSetup(val parts: List<LeftPartSetting> = DEFAULT) {
     private fun change(part: LeftPart, how: (LeftPartSetting) -> LeftPartSetting) =
         LeftPageSetup(parts.map { if (it.part == part) how(it) else it })
 
-    /** "CONTACTS:1:4,PINNED:1:1,MOST_USED:0:3": part, shown, rows. */
-    fun serialize(): String = parts.joinToString(",") { "${it.part.name}:${if (it.shown) 1 else 0}:${it.rows}" }
+    /** "CONTACTS:1:4:0,PINNED:1:1:1,MOST_USED:0:3:0": part, shown, rows, collapsed (since 0.9.2). */
+    fun serialize(): String = parts.joinToString(",") {
+        "${it.part.name}:${if (it.shown) 1 else 0}:${it.rows}:${if (it.collapsed) 1 else 0}"
+    }
 
     companion object {
         val DEFAULT = listOf(
@@ -61,6 +70,7 @@ data class LeftPageSetup(val parts: List<LeftPartSetting> = DEFAULT) {
                     part = part,
                     shown = bits.getOrNull(1) != "0",
                     rows = (bits.getOrNull(2)?.toIntOrNull() ?: part.defaultRows).coerceIn(1, part.maxRows),
+                    collapsed = bits.getOrNull(3) == "1",
                 )
             }.distinctBy { it.part }
             val missing = LeftPart.entries.filter { p -> read.none { it.part == p } }.map { LeftPartSetting(it) }

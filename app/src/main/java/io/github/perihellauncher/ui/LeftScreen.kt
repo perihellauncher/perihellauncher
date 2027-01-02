@@ -2,6 +2,8 @@
 package io.github.perihellauncher.ui
 
 import io.github.perihellauncher.core.IconPlace
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,9 +36,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
@@ -45,13 +49,16 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.perihellauncher.R
 import io.github.perihellauncher.core.LeftPageSetup
 import io.github.perihellauncher.core.LeftPart
+import io.github.perihellauncher.core.LeftPartSetting
 import io.github.perihellauncher.data.Contact
 import io.github.perihellauncher.data.LoadedApp
 import io.github.perihellauncher.ui.theme.OnWallpaper
@@ -59,12 +66,14 @@ import io.github.perihellauncher.ui.theme.OnWallpaper
 /**
  * The Quick page, beside the middle screen. Its parts sit at the bottom, within reach of the
  * thumb: the starred contacts, the apps pinned here and the most used apps, each under its own
- * line with an icon. [setup] picks which parts show, in which order and how many rows high;
+ * line with an icon. A tap on that line folds the part away or opens it again ([onCollapse]),
+ * and it stays that way. [setup] picks which parts show, in which order and how many rows high;
  * together they may fill the whole screen. When they don't fit, the contacts give way first.
  */
 @Composable
 fun LeftScreen(
     setup: LeftPageSetup,
+    onCollapse: (LeftPart, Boolean) -> Unit,
     contacts: List<Contact>,
     contactsAllowed: Boolean,
     pinned: List<LoadedApp>,
@@ -89,8 +98,7 @@ fun LeftScreen(
                 .fillMaxSize()
                 .padding(bottom = 16.dp),
         ) {
-            val contactsSection: @Composable ColumnScope.(Int) -> Unit = { rows ->
-                SectionHeader(R.drawable.ic_person, stringResource(R.string.favourite_contacts), Modifier.testTag("contacts_header"))
+            val contactsContent: @Composable (Int) -> Unit = { rows ->
                 when {
                     !contactsAllowed -> TextButton(onClick = onAllowContacts, modifier = Modifier.padding(horizontal = 12.dp)) {
                         Text(stringResource(R.string.contacts_allow))
@@ -98,7 +106,7 @@ fun LeftScreen(
                     contacts.isEmpty() -> Hint(stringResource(R.string.contacts_none))
                     // Only whole contacts: the list gets the height of as many rows as fit, so
                     // no contact is cut in two by another part or the top of the screen.
-                    else -> BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+                    else -> BoxWithConstraints {
                         val fit = (maxHeight / CONTACT_ROW_HEIGHT).toInt().coerceIn(1, rows)
                         LazyColumn(Modifier.heightIn(max = CONTACT_ROW_HEIGHT * fit).testTag("favourite_contacts")) {
                             items(contacts, key = { it.id }) { contact ->
@@ -115,16 +123,14 @@ fun LeftScreen(
                     }
                 }
             }
-            val pinnedSection: @Composable ColumnScope.(Int) -> Unit = { rows ->
-                SectionHeader(R.drawable.ic_pin, stringResource(R.string.pinned_apps), Modifier.testTag("pinned_header"))
+            val pinnedContent: @Composable (Int) -> Unit = { rows ->
                 if (pinned.isEmpty()) {
                     Hint(stringResource(R.string.pinned_none))
                 } else {
                     AppRows(pinned, rows, onLaunch, pinnedActions, DragSource.PINNED, "pinned")
                 }
             }
-            val usedSection: @Composable ColumnScope.(Int) -> Unit = { rows ->
-                SectionHeader(R.drawable.ic_history, stringResource(R.string.most_used_apps), Modifier.testTag("most_used_header"))
+            val usedContent: @Composable (Int) -> Unit = { rows ->
                 if (mostUsed.isEmpty()) {
                     Hint(stringResource(R.string.most_used_none))
                 } else {
@@ -139,12 +145,20 @@ fun LeftScreen(
                         .testTag("left_column_$column"),
                     verticalArrangement = Arrangement.Bottom,
                 ) {
-                    parts.forEachIndexed { index, part ->
-                        if (index > 0) Spacer(Modifier.height(12.dp))
+                    parts.forEach { part ->
+                        val toggle = { onCollapse(part.part, !part.collapsed) }
                         when (part.part) {
-                            LeftPart.CONTACTS -> contactsSection(part.rows)
-                            LeftPart.PINNED -> pinnedSection(part.rows)
-                            LeftPart.MOST_USED -> usedSection(part.rows)
+                            LeftPart.CONTACTS -> Section(
+                                part, R.drawable.ic_person, R.string.favourite_contacts, "contacts", toggle,
+                                // The contacts give way first: they get the room the other parts leave.
+                                Modifier.weight(1f, fill = false),
+                            ) { contactsContent(part.rows) }
+                            LeftPart.PINNED -> Section(
+                                part, R.drawable.ic_pin, R.string.pinned_apps, "pinned", toggle,
+                            ) { pinnedContent(part.rows) }
+                            LeftPart.MOST_USED -> Section(
+                                part, R.drawable.ic_history, R.string.most_used_apps, "most_used", toggle,
+                            ) { usedContent(part.rows) }
                         }
                     }
                 }
@@ -153,12 +167,45 @@ fun LeftScreen(
     }
 }
 
-/** A thin line across the page with an icon in front, above the contacts or the apps. */
+/** A part of the page: its header, and below it the [content] unless the part is folded. */
 @Composable
-private fun SectionHeader(icon: Int, description: String, modifier: Modifier = Modifier) {
+private fun ColumnScope.Section(
+    setting: LeftPartSetting,
+    icon: Int,
+    title: Int,
+    tag: String,
+    onToggle: () -> Unit,
+    contentModifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    SectionHeader(icon, stringResource(title), setting.collapsed, onToggle, Modifier.testTag("${tag}_header"))
+    AnimatedVisibility(visible = !setting.collapsed, modifier = contentModifier) { content() }
+}
+
+/**
+ * A thin line across the page with an icon in front and an arrow behind it, above the contacts
+ * or the apps. The whole line is the button that folds the part: the arrow points down while
+ * it is open and aside when it is folded.
+ */
+@Composable
+private fun SectionHeader(
+    icon: Int,
+    description: String,
+    collapsed: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val turn by animateFloatAsState(if (collapsed) 0f else 90f, label = "fold arrow")
+    val state = stringResource(if (collapsed) R.string.part_collapsed else R.string.part_expanded)
+    val action = stringResource(if (collapsed) R.string.part_expand else R.string.part_collapse)
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = action, role = Role.Button, onClick = onToggle)
+            .semantics { stateDescription = state }
+            .height(HEADER_HEIGHT)
+            .padding(horizontal = 16.dp),
     ) {
         Image(
             painter = painterResource(icon),
@@ -168,6 +215,13 @@ private fun SectionHeader(icon: Int, description: String, modifier: Modifier = M
         )
         Spacer(Modifier.width(12.dp))
         HorizontalDivider(color = OnWallpaper.textColor.copy(alpha = 0.4f), modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        Image(
+            painter = painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(OnWallpaper.textColor),
+            modifier = Modifier.size(24.dp).rotate(turn),
+        )
     }
 }
 
@@ -323,3 +377,6 @@ private val APP_ROW_HEIGHT = 88.dp
 
 /** A contact row: 48 dp buttons plus 6 dp above and below. */
 private val CONTACT_ROW_HEIGHT = 60.dp
+
+/** The line above a part: high enough to tap, which also keeps the parts apart. */
+private val HEADER_HEIGHT = 48.dp

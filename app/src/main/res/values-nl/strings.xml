@@ -383,6 +383,10 @@
     <string name="pin_to_quick_page">Vastpinnen bij de hand</string>
     <string name="unpin_from_quick_page">Losmaken</string>
     <string name="hide_from_most_used">Hier niet meer tonen</string>
+    <string name="part_expanded">Opengeklapt</string>
+    <string name="part_collapsed">Dichtgeklapt</string>
+    <string name="part_expand">Openklappen</string>
+    <string name="part_collapse">Dichtklappen</string>
     <string name="reset_most_used">Meest gebruikte apps wissen</string>
     <string name="reset_most_used_summary">Vergeet hoe vaak elke app geopend werd, en toon weggelaten apps weer</string>
     <string name="reset_most_used_confirm">De meest gebruikte apps beginnen opnieuw te tellen vanaf nul.</string>
