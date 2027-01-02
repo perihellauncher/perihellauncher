@@ -106,7 +106,7 @@
     <string name="settings_search_shortcuts">App shortcuts</string>
     <string name="settings_search_shortcuts_summary">Find the actions apps offer themselves, such as \"New message\". Works while Perihel is the home app.</string>
     <string name="settings_search_settings">Settings pages</string>
-    <string name="settings_search_settings_summary">Find pages of the phone\'s settings and of Perihel, such as Wi‑Fi or Battery</string>
+    <string name="settings_search_settings_summary">Find pages of the phone\'s settings, such as Wi‑Fi or Battery, and every setting of Perihel</string>
     <string name="settings_search_calendar">Calendar</string>
     <string name="settings_search_calendar_summary">Find appointments in the coming year. Asks for access to your calendar.</string>
     <string name="settings_search_files">Files</string>

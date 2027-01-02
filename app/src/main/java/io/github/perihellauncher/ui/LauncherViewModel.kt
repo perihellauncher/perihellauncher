@@ -44,6 +44,7 @@ import io.github.perihellauncher.data.ContactsRepository
 import io.github.perihellauncher.data.MessageHit
 import io.github.perihellauncher.data.CalendarHit
 import io.github.perihellauncher.data.FileHit
+import io.github.perihellauncher.data.PerihelHit
 import io.github.perihellauncher.data.PhoneSearch
 import io.github.perihellauncher.data.SettingHit
 import io.github.perihellauncher.data.ShortcutHit
@@ -98,12 +99,20 @@ data class OtherResults(
     val messages: List<MessageHit> = emptyList(),
     val shortcuts: List<ShortcutHit> = emptyList(),
     val settings: List<SettingHit> = emptyList(),
+    /** Perihel's own settings. */
+    val perihel: List<PerihelHit> = emptyList(),
     val calendar: List<CalendarHit> = emptyList(),
     val files: List<FileHit> = emptyList(),
     /** The app stores that can look for what was typed, for when nothing is found. */
     val stores: List<StoreHit> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = contacts.isEmpty() && messages.isEmpty() && shortcuts.isEmpty() && settings.isEmpty() && calendar.isEmpty() && files.isEmpty()
+    val isEmpty: Boolean get() = perihel.isEmpty() && onlyApps
+
+    /** Nothing that keeps the only app left from opening by itself; a mere mention in a setting's explanation does not. */
+    val leavesAppAlone: Boolean get() = perihel.none { it.byName } && onlyApps
+
+    private val onlyApps: Boolean
+        get() = contacts.isEmpty() && messages.isEmpty() && shortcuts.isEmpty() && settings.isEmpty() && calendar.isEmpty() && files.isEmpty()
 }
 
 /**
@@ -647,6 +656,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 messages = if (request.messages) contacts.searchMessages(q, MESSAGE_LIMIT) else emptyList(),
                 shortcuts = if (request.shortcuts) phoneSearch.searchShortcuts(request.apps, q, OTHER_LIMIT, people = request.contacts) else emptyList(),
                 settings = if (request.settings) phoneSearch.searchSettings(q, OTHER_LIMIT) else emptyList(),
+                perihel = if (request.settings) phoneSearch.searchPerihel(q, PERIHEL_LIMIT) else emptyList(),
                 calendar = if (request.calendar) phoneSearch.searchCalendar(q, OTHER_LIMIT) else emptyList(),
                 files = if (request.files) phoneSearch.searchFiles(q, OTHER_LIMIT) else emptyList(),
                 stores = phoneSearch.stores(q),
@@ -957,6 +967,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         const val CONTACT_LIMIT = 8
         const val MESSAGE_LIMIT = 10
         const val OTHER_LIMIT = 10
+        const val PERIHEL_LIMIT = 30
         const val SERVICE_LIMIT = 8
         const val SERVICE_MIN = 3
         const val SERVICE_DEBOUNCE_MS = 400L

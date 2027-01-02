@@ -106,7 +106,7 @@
     <string name="settings_search_shortcuts">App-snelkoppelingen</string>
     <string name="settings_search_shortcuts_summary">Vind de acties die apps zelf aanbieden, zoals \"Nieuw bericht\". Werkt als Perihel het startscherm is.</string>
     <string name="settings_search_settings">Instellingenpagina\'s</string>
-    <string name="settings_search_settings_summary">Vind pagina\'s van de instellingen van je telefoon en van Perihel, zoals Wifi of Batterij</string>
+    <string name="settings_search_settings_summary">Vind pagina\'s van de instellingen van je telefoon, zoals Wifi of Batterij, en elke instelling van Perihel</string>
     <string name="settings_search_calendar">Agenda</string>
     <string name="settings_search_calendar_summary">Vind afspraken in het komende jaar. Vraagt toegang tot je agenda.</string>
     <string name="settings_search_files">Bestanden</string>

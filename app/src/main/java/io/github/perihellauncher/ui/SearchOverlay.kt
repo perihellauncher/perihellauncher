@@ -127,7 +127,7 @@ fun SearchOverlay(
     LaunchedEffect(single?.key, query) {
         if (single == null) return@LaunchedEffect
         delay(AUTO_OPEN_WAIT_MS)
-        if (latestOthers.isEmpty && latestServices.isEmpty()) latestLaunch(single)
+        if (latestOthers.leavesAppAlone && latestServices.isEmpty()) latestLaunch(single)
     }
 
     Box(
@@ -152,7 +152,7 @@ fun SearchOverlay(
                 if (others.stores.isNotEmpty()) StoreButtons(others.stores, onClick = { onOpen(phoneSearch.openStore(it, query)) })
             }
             // With more than one kind of result, each shows its first few, and "More" shows the rest.
-            val groups = listOf(results.isNotEmpty(), others.contacts.isNotEmpty(), others.shortcuts.isNotEmpty(), others.settings.isNotEmpty(), others.calendar.isNotEmpty(), others.messages.isNotEmpty(), others.files.isNotEmpty())
+            val groups = listOf(results.isNotEmpty(), others.contacts.isNotEmpty(), others.shortcuts.isNotEmpty(), others.settings.isNotEmpty(), others.perihel.isNotEmpty(), others.calendar.isNotEmpty(), others.messages.isNotEmpty(), others.files.isNotEmpty())
             val byService = serviceHits.groupBy { it.service }
             val several = groups.count { it } + byService.size > 1
             val open = remember(query.isBlank()) { mutableStateMapOf<String, Boolean>() }
@@ -208,6 +208,14 @@ fun SearchOverlay(
                 }
                 more("settings", others.settings.size)
                 header("settings", others.settings.size, R.string.search_settings)
+                items(others.perihel.shown("perihel"), key = { "o" + it.page + "_" + it.label }) { hit ->
+                    IconTextRow(title = hit.label, subtitle = hit.where, onClick = { onOpen(hit.intent(context)) }, tag = "perihel_row") {
+                        SmallIcon(R.drawable.ic_settings)
+                    }
+                }
+                more("perihel", others.perihel.size)
+                // Always with its header: "Theme" alone could be the phone's.
+                if (others.perihel.isNotEmpty()) item(key = "h_perihel") { ResultHeader(stringResource(R.string.settings_title)) }
                 items(others.calendar.shown("calendar"), key = { "e" + it.eventId + "_" + it.begin }) { hit ->
                     val `when` = whenText(context, hit)
                     IconTextRow(
