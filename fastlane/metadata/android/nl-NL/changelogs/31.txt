@@ -1,0 +1,2 @@
+0.9.3: instellingen van Perihel vinden via de zoekbalk.
+• Typ bijvoorbeeld "dock" of "vervagen" op het startscherm en tik op de instelling: haar pagina opent meteen. Terug brengt je weer op het startscherm.

@@ -13,12 +13,15 @@ Elke bron heeft een eigen schakelaar in **Instellingen → Bediening → Zoeken*
 | Apps | aan | Ook op bijnaam; ook apps uit werkprofiel en privéruimte |
 | Contacten | uit | Vraagt toegang als je het aanzet; bellen of sms'en vanuit het resultaat |
 | Snelkoppelingen van apps | aan | Zoals "Nieuw bericht"; snelkoppelingen naar personen enkel met contacten aan |
-| Instellingen | aan | Pagina's van de Android-instellingen en van Perihel, ook op woorden zoals "helderheid" |
+| Instellingen | aan | Pagina's van de Android-instellingen, ook op woorden zoals "helderheid" |
+| Perihel-instellingen | aan | Elke instelling van Perihel zelf, vanaf 2 letters; zelfde schakelaar als Instellingen |
 | Agenda | uit | Afspraken in het komende jaar |
 | Sms'en | uit | Enkel volledige editie |
 | Bestanden | uit | Foto's, video's en muziek op naam (ook in Download) |
 
 Vindt het niets, dan toont Perihel knoppen voor de app-winkels op je telefoon (bijvoorbeeld Play Store, F-Droid of Aurora Store); één tik zoekt daar naar wat je typte.
+
+Tik op een instelling van Perihel zelf, bijvoorbeeld na "dock" of "vervagen", en haar pagina opent meteen. Terug brengt je weer op het startscherm.
 
 Druk lang op een resultaat voor zijn menu: app-info, verwijderen, bewerken, vastpinnen, en slepen naar het dock of een desktop.
 

@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.DrawableRes
@@ -35,6 +36,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +56,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.util.Consumer
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -86,7 +89,7 @@ class SettingsActivity : ComponentActivity() {
         setContent {
             PerihelTheme {
                 BarsFollowTheme()
-                SettingsRoot()
+                SettingsRoot(startPage = askedPage(intent))
             }
         }
     }
@@ -95,9 +98,17 @@ class SettingsActivity : ComponentActivity() {
         /** Set when Perihel opens this screen from its own icon. */
         const val EXTRA_FROM_PERIHEL = "io.github.perihellauncher.extra.FROM_PERIHEL"
 
-        fun intent(context: Context): Intent =
+        /** The page to open at once, for a setting found from the search bar. */
+        private const val EXTRA_PAGE = "io.github.perihellauncher.extra.PAGE"
+
+        /** The page [intent] asks for; null for the menu. Other apps can start this screen too, so only pages that exist. */
+        internal fun askedPage(intent: Intent): String? = intent.getStringExtra(EXTRA_PAGE)?.takeIf(SettingsIndex::knows)
+
+        /** Opens the settings, on [page] when a setting was found from the search bar. */
+        fun intent(context: Context, page: String? = null): Intent =
             Intent(context, SettingsActivity::class.java)
                 .putExtra(EXTRA_FROM_PERIHEL, true)
+                .putExtra(EXTRA_PAGE, page)
                 // Reuse a settings screen that is still open instead of stacking a second one.
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     }
@@ -140,8 +151,11 @@ internal object Page {
 }
 
 @Composable
-private fun SettingsRoot(viewModel: SettingsViewModel = viewModel()) {
-    var page by rememberSaveable { mutableStateOf(Page.MENU) }
+private fun SettingsRoot(startPage: String?, viewModel: SettingsViewModel = viewModel()) {
+    val activity = LocalActivity.current as? ComponentActivity
+    var page by rememberSaveable { mutableStateOf(startPage ?: Page.MENU) }
+    // The page the search bar of the home screen opened: back from there returns to the home screen.
+    var homePage by rememberSaveable { mutableStateOf(startPage) }
     // Kept here, so that back returns to the same place in the menu.
     val menuState = rememberLazyListState()
     // What is typed in the search of the settings; null while the search is closed.
@@ -149,9 +163,33 @@ private fun SettingsRoot(viewModel: SettingsViewModel = viewModel()) {
     val open = { to: String -> page = to }
     // The page a search result opened: back from there returns to the results in one step.
     var foundPage by rememberSaveable { mutableStateOf<String?>(null) }
-    val back = { page = if (page == foundPage) Page.MENU else Page.above(page) }
+    val back: () -> Unit = {
+        when (page) {
+            homePage -> activity?.finish()
+            foundPage -> page = Page.MENU
+            else -> page = Page.above(page)
+        }
+    }
     BackHandler(enabled = page != Page.MENU || query != null) {
         if (page != Page.MENU) back() else query = null
+    }
+    // Opened again while it was still open in the background.
+    DisposableEffect(activity) {
+        val listener = Consumer<Intent> { intent ->
+            val asked = SettingsActivity.askedPage(intent)
+            when {
+                asked != null -> {
+                    page = asked
+                    foundPage = null
+                    query = null
+                }
+                // What the search opened was a side step: the settings themselves start at the menu.
+                homePage != null -> page = Page.MENU
+            }
+            homePage = asked
+        }
+        activity?.addOnNewIntentListener(listener)
+        onDispose { activity?.removeOnNewIntentListener(listener) }
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.systemBarsPadding()) {

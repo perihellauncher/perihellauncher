@@ -1,0 +1,2 @@
+0.9.3: find Perihel's settings from the search bar.
+• Type for example "dock" or "blur" on the home screen and tap the setting: its page opens right away. Back returns to the home screen.

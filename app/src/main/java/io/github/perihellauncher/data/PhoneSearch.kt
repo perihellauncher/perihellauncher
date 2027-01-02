@@ -20,6 +20,7 @@ import androidx.annotation.StringRes
 import io.github.perihellauncher.R
 import io.github.perihellauncher.core.AppSearch
 import io.github.perihellauncher.settings.SettingsActivity
+import io.github.perihellauncher.settings.SettingsIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -40,6 +41,14 @@ data class ShortcutHit(val app: LoadedApp, val label: String, val info: Shortcut
 
 /** A page of Android's settings, or of Perihel's, that matched. */
 data class SettingHit(val page: SettingsPage, val label: String)
+
+/**
+ * One of Perihel's own settings that matched: [where] it is, and the [page] it opens. [byName] is
+ * false when only its explanation matched.
+ */
+data class PerihelHit(val label: String, val where: String?, val page: String, val byName: Boolean) {
+    fun intent(context: Context): Intent = SettingsActivity.intent(context, page)
+}
 
 /** An app store on the phone that can search for what was typed. */
 data class StoreHit(val packageName: String, val label: String, val icon: Drawable?)
@@ -252,6 +261,17 @@ class PhoneSearch(context: Context) {
             .filter { (page) -> page.action == null || Intent(page.action).resolveActivity(context.packageManager) != null }
             .take(limit)
             .map { SettingHit(it.first, it.second) }
+    }
+
+    /** Perihel's own settings that match [query], best first. */
+    fun searchPerihel(query: String, limit: Int): List<PerihelHit> {
+        val res = context.resources
+        return SettingsIndex.searchFromHome(query) { res.getString(it) }.take(limit).map { (entry, byName) ->
+            val label = res.getString(entry.title)
+            // A whole page says what is on it; a setting says which page it is on.
+            val where = res.getString(SettingsIndex.pageTitle(entry.page)).takeIf { it != label } ?: entry.summary?.let { res.getString(it) }
+            PerihelHit(label, where, entry.page, byName)
+        }
     }
 
     /** The app stores on the phone that can search for [query]: their own search page opens. */
